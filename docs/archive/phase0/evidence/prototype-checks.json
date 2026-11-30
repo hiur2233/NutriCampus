@@ -1,0 +1,70 @@
+{
+  "scope": "Original pure functions only; no browser UI or model API execution",
+  "source_read_bytes": 59311,
+  "sha256_read_copy": "13cd973754c63cd2c855c4f51e95c61102430af608132fe3e2763bc0293a79c6",
+  "script_syntax": "passed",
+  "observations": [
+    {
+      "name": "demo_count",
+      "actual": 27
+    },
+    {
+      "name": "default_candidates",
+      "actual": 156
+    },
+    {
+      "name": "budget_and_canteen",
+      "actual": true
+    },
+    {
+      "name": "unknown_egg_excluded",
+      "actual": true
+    },
+    {
+      "name": "goal_has_no_candidate_effect",
+      "actual": true
+    },
+    {
+      "name": "parse_example",
+      "actual": {
+        "budget": 20,
+        "prefs": [],
+        "excludedIds": [],
+        "canteen": "二食堂",
+        "taste": "mild",
+        "notes": "预算20元，不吃辣，只去二食堂"
+      }
+    },
+    {
+      "name": "import_missing_provenance",
+      "actual": {
+        "name": "导入菜单",
+        "kind": "collected",
+        "dishes": [
+          {
+            "id": "x",
+            "name": "审查合成数据",
+            "price": 1,
+            "category": "套餐",
+            "canteen": "测试",
+            "window": "测试",
+            "source": "来源待补充",
+            "date": "日期待补充",
+            "spicy": null,
+            "meat": null,
+            "mushroom": null,
+            "egg": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "model_order_rejected",
+      "actual": true
+    },
+    {
+      "name": "invalid_time_accepted",
+      "actual": "99:99"
+    }
+  ]
+}

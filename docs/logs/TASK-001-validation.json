@@ -1,0 +1,8 @@
+{
+  "archive_members_byte_equal": 20,
+  "prototype_sha256": "13cd973754c63cd2c855c4f51e95c61102430af608132fe3e2763bc0293a79c6",
+  "missing_local_markdown_links": [],
+  "required_root_files_and_prompts": "passed",
+  "model_example_values": "empty",
+  "scope": "repository documents only"
+}
