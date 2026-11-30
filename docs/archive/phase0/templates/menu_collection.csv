@@ -1,0 +1,2 @@
+offering_id,dish_id,school_id,canteen_id,window_id,name_raw,name_normalized,category,price_fen,price_basis,serving_weight_g,spicy,meat,egg,mushroom,available_date,meal_slot,availability,record_origin,review_state,source_ids,collected_at,reviewer_id,verified_at,notes
+

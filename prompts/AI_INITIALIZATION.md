@@ -1,0 +1,1 @@
+请根据我提供的 NutriCampus 仓库链接、本地目录或附件接入本项目。本次资料版本为【分支/提交号】，任务为【TASK 编号或仅了解项目】。先读 AI_START_HERE、AGENTS、PROJECT_STATUS、TASKS、DECISION_LOG；只有附件时先读 AI_CONTEXT。列出实际可见文件，准确复述项目目标、当前阶段、已确认决定、待确认事项及允许工作范围。资料缺失时列出需要我补传的具体文件。仅了解项目时到此结束。
