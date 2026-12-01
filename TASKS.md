@@ -8,12 +8,13 @@
 |TASK-002 课程条件与授权|A 进行中|确认预算、评分与采集许可，记入决定|
 |TASK-003 菜单小样|E 待开始|见 E 包，依赖采集许可|
 |TASK-004 模型与环境冒烟|A/B 阻塞|A 管环境、B 管调用；需付费授权与凭据；留脱敏 usage 和失败证据|
-|TASK-005 接口设计|A 待审核|本次 TASK-007 提交 v1 合同与 Mock|
+|TASK-005 接口设计|A 已完成|本次 TASK-007 提交 v1 合同与 Mock|
 |TASK-006 实验协议|A/E 待开始|冻结合同后 E 交 cases，A 组织规则/LLM 对比及原始输出|
-|TASK-007 公共协议|A 待审核|[任务包](taskpacks/A-CONTROL-BACKEND.md) 包含文件边界、依赖和验收|
+|TASK-007 公共协议|A 已完成|[任务包](taskpacks/A-CONTROL-BACKEND.md) 包含文件边界、依赖和验收|
 |TASK-009 智能体|B 待开始|[任务包](taskpacks/B-AGENT.md) 包含文件边界、依赖和验收|
 |TASK-010 优化|C 待开始|[任务包](taskpacks/C-OPTIMIZATION.md) 包含文件边界、依赖和验收|
 |TASK-011 页面|D 待开始|[任务包](taskpacks/D-FRONTEND.md) 包含文件边界、依赖和验收|
 |TASK-012 知识与样例|E 待开始|[任务包](taskpacks/E-DATA.md) 包含文件边界、依赖和验收|
 |TASK-008 后端与集成|A 进行中|读取 A 包；已有 SQLite 基线，合同合并后接 HTTP，完成集成回归|
 |TASK-013 最终交付|A 待开始|依赖 D5 冻结；reports/ 交课程报告、PPT、讲稿及真实/断网演示，D6–7 复现通过|
+|TASK-014 开发证据与自动统计|A 待审核|校验五组独立 JSONL，生成十二份可筛选报告，复用任务日志；不阻塞业务开发|

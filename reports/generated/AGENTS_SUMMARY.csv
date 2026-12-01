@@ -1,0 +1,3 @@
+﻿类别,名称,平台,模型,来源,版本,环境,方式,状态,事件数,实际使用事件数,事件编号,成果
+dev_agent,summary,Codex Work,,unittest,,development,native,used,1,1,TASK-014-A-summary,提交汇总器及2项测试
+dev_agent,validate,Codex Work,,unittest,,development,native,used,1,1,TASK-014-A-validate,提交校验器及7项测试

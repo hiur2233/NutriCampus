@@ -1,0 +1,2 @@
+﻿事件,组,任务,名称,平台,模型,方式,状态,环境,run_id,passed,failed,skipped,duration_ms,原始指标,成果,证据
+TASK-014-A-validation-suite,A,TASK-014,证据校验与统计回归,Codex Work,gpt-6.2-astra,local,verified,test,evidence-suite-20261201-141658,9,0,0,,"{""failed"": 0, ""passed"": 9, ""run_id"": ""evidence-suite-20261201-141658"", ""skipped"": 0}",9 项通过。,"[""docs/logs/TASK-014.md""]"
