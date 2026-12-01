@@ -216,6 +216,15 @@ def run() -> None:
         client.screenshot(EVIDENCE / "desktop-04-swap-preview.png")
 
         client.evaluate("document.querySelector('[data-swap-action=\"apply\"]').click()")
+        client.evaluate(
+            "(() => { const input = document.querySelector('#chat-input'); input.value = '蔬菜想换一种'; input.dispatchEvent(new Event('input', {bubbles:true})); document.querySelector('#chat-form').requestSubmit(); })()"
+        )
+        client.wait_for(
+            "(() => { const card = document.querySelector('.swap-preview-card'); return Boolean(card && card.innerText.includes('换菜预览')); })()",
+            timeout=20,
+        )
+        assert client.evaluate("document.querySelectorAll('#assistant-thread .message').length >= 5")
+        client.evaluate("document.querySelector('[data-swap-action=\"apply\"]').click()")
         client.evaluate("document.querySelector('[data-action=\"save-plan\"]').click()")
         client.evaluate("document.querySelector('.nav-item[data-view=\"records\"]').click()")
         client.wait_for("Boolean(document.querySelector('.record-card'))")
@@ -230,6 +239,64 @@ def run() -> None:
         desktop_width = client.evaluate("Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)")
         assert desktop_width <= 1440, f"desktop document overflows: {desktop_width}px"
         client.screenshot(EVIDENCE / "desktop-06-menu.png", full_page=False)
+
+        client.evaluate(
+            "(() => { const input = document.querySelector('#menu-search'); input.value = '番茄'; input.dispatchEvent(new Event('input', {bubbles:true})); })()"
+        )
+        client.wait_for("document.querySelectorAll('.menu-list-item').length === 1")
+        assert "番茄炒蛋" in client.evaluate("document.querySelector('.menu-list-item').innerText")
+        client.evaluate(
+            "(() => { const input = document.querySelector('#menu-search'); input.value = ''; input.dispatchEvent(new Event('input', {bubbles:true})); const select = document.querySelector('#menu-canteen'); select.value = '一食堂'; select.dispatchEvent(new Event('change', {bubbles:true})); const category = document.querySelector('#menu-category'); category.value = '配菜'; category.dispatchEvent(new Event('change', {bubbles:true})); })()"
+        )
+        filtered = client.evaluate(
+            "[...document.querySelectorAll('.menu-list-item')].map(node => node.innerText)"
+        )
+        assert filtered and all("一食堂" in text and "配菜" in text for text in filtered)
+        client.screenshot(EVIDENCE / "desktop-11-menu-filtered.png", full_page=False)
+        client.evaluate(
+            "(() => { const canteen = document.querySelector('#menu-canteen'); canteen.value = ''; canteen.dispatchEvent(new Event('change', {bubbles:true})); const category = document.querySelector('#menu-category'); category.value = ''; category.dispatchEvent(new Event('change', {bubbles:true})); })()"
+        )
+        client.wait_for("document.querySelectorAll('.menu-list-item').length === 27")
+
+        client.evaluate(
+            """(() => {
+              window.__task011OriginalFetch = window.fetch.bind(window);
+              window.fetch = async (url, options = {}) => {
+                if (String(url).endsWith('/api/chat')) {
+                  const before = window.NutriCampus.state.currentPlan;
+                  const replacement = window.NutriCampus.state.menu.find(d =>
+                    d.available && d.category === '配菜' && !before.ids.includes(d.id)
+                  );
+                  const items = before.items.map(d => d.category === '配菜' ? replacement : d);
+                  const plan = {
+                    ...before,
+                    ids: items.map(d => d.id),
+                    items,
+                    price_fen: items.reduce((sum, d) => sum + d.price_fen, 0),
+                    title: items.map(d => d.name).join(' · '),
+                    reason: '显式测试替身：模拟模型返回的候选餐盘。'
+                  };
+                  return new Response(JSON.stringify({
+                    status: 'ok', mode: 'live_model', plans: [plan], warnings: [],
+                    events: [
+                      {node: 'test_double_agent', status: 'completed', detail: '测试替身：模拟真实模型方案返回'},
+                      {node: 'validate', status: 'completed', detail: '测试替身：模拟服务端复核'}
+                    ]
+                  }), {status: 200, headers: {'Content-Type': 'application/json'}});
+                }
+                return window.__task011OriginalFetch(url, options);
+              };
+              const input = document.querySelector('#chat-input');
+              input.value = '按模型建议换一道配菜';
+              input.dispatchEvent(new Event('input', {bubbles: true}));
+              document.querySelector('#chat-form').requestSubmit();
+            })()"""
+        )
+        client.wait_for("Boolean(document.querySelector('.swap-preview-card'))", timeout=15)
+        assert "对话服务" in client.evaluate("document.querySelector('#swap-preview').innerText")
+        assert "test_double_agent" in client.evaluate("document.querySelector('#events-list').innerText")
+        client.evaluate("document.querySelector('[data-swap-action=\"cancel\"]').click()")
+        client.evaluate("window.fetch = window.__task011OriginalFetch")
 
         image_script = """(() => {
           const bytes = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='), c => c.charCodeAt(0));
@@ -336,6 +403,26 @@ def run() -> None:
         client.evaluate("window.scrollTo(0, 0)")
         client.evaluate("document.querySelector('#toast-region').replaceChildren()")
         client.screenshot(EVIDENCE / "mobile-04-offline.png", full_page=False)
+        accessibility = json.loads(client.evaluate(
+            """JSON.stringify({
+              unnamedButtons: [...document.querySelectorAll('button')].filter(button =>
+                !(button.innerText.trim() || button.getAttribute('aria-label') || button.title)
+              ).length,
+              unlabeledFields: [...document.querySelectorAll('input:not([type="hidden"]), select, textarea')].filter(field =>
+                !(field.getAttribute('aria-label') || field.getAttribute('aria-labelledby') || field.closest('label') ||
+                  (field.id && document.querySelector(`label[for="${CSS.escape(field.id)}"]`)))
+              ).length
+            })"""
+        ))
+        assert accessibility == {"unnamedButtons": 0, "unlabeledFields": 0}, accessibility
+        client.call(
+            "Emulation.setEmulatedMedia",
+            {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]},
+        )
+        reduced_motion = client.evaluate(
+            "getComputedStyle(document.querySelector('.view.is-active')).animationDuration"
+        )
+        assert reduced_motion in {"0s", "0.01ms", "1e-05s"}, reduced_motion
         exceptions = [event for event in client.events if event.get("method") == "Runtime.exceptionThrown"]
         console_errors = [
             event for event in client.events
