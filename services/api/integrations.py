@@ -63,7 +63,7 @@ def checked_result(result, payload, dishes, *, agent=False, validator=None):
         if not check["pass"]:
             raise InvalidResult("plan violates confirmed constraints")
         if validator is not None:
-            independent = validator(list(ids), dict(payload), _copy_dishes(dishes))
+            independent = validator(list(ids), deepcopy(payload), _copy_dishes(dishes))
             if not isinstance(independent, dict) or independent.get("pass") is not True:
                 raise InvalidResult("optimization validator rejected plan")
             if independent.get("price_fen") != check["price_fen"]:

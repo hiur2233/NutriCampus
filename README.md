@@ -14,7 +14,7 @@
 | [datasets](datasets/) · [experiments](experiments/) · [tests](tests/) | 数据来源、实验记录、验收入口 |
 | [docs/logs](docs/logs/) | 按任务保存的实际开发记录 |
 
-正式决策见 [DECISION_LOG.md](DECISION_LOG.md)，协作流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。原型可单独运行，正式应用的安装命令待首次可运行版本补入。
+正式决策见 [DECISION_LOG.md](DECISION_LOG.md)，协作流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。从仓库根目录运行 `python -m services.api.server --port 8000` 启动本地 HTTP 与 SQLite 演示，可访问 [API 状态](http://127.0.0.1:8000/api/status)。环境、核验菜单导入和模块接入方式参见 [后端运行说明](services/api/README.md)。
 
 
 当前五组已确定，按 [任务表](TASKS.md) 进入各自任务包。组员以任务分支和 PR 报告进度，A 统一更新任务表，取代此前自行编辑任务行的领取步骤。

@@ -109,6 +109,24 @@ class IntegrationTests(unittest.TestCase):
         body = json.dumps({"text": "fixture", "excluded_ids": blocked}).encode()
         self.assertEqual(self.request("/api/chat", body)[1]["status"], "degraded")
 
+    def test_optimizer_validation_failure_keeps_confirmed_exclusions(self):
+        dishes = core.menu()
+        excluded = core.plan({}, dishes)["plans"][0]["ids"][0]
+        attempted = []
+
+        def broken_validator(ids, payload, dishes):
+            attempted.append(payload["excluded_ids"][:])
+            payload["excluded_ids"].clear()
+            raise RuntimeError("validator failed after editing its input")
+
+        self.start(Integrations(core.plan, broken_validator))
+        status, result = self.request("/api/plan", json.dumps({"excluded_ids": [excluded]}).encode())
+        self.assertEqual((status, result["status"], result["mode"]), (200, "ok", "rule"))
+        self.assertEqual(attempted, [[excluded]])
+        self.assertEqual(result["events"][0]["status"], "failed")
+        self.assertTrue(result["plans"])
+        self.assertTrue(all(excluded not in plan["ids"] for plan in result["plans"]))
+
     def test_preview_is_draft_and_never_imports(self):
         def preview(image, mime):
             self.assertEqual(mime, "image/png")
