@@ -1,0 +1,1 @@
+A 组使用 Codex Work，实际委派开发子 Agent validate（校验与 schema）、summary（汇总与回归）及 backend（独立 TASK-008，PR #3）。前两者的单测文件和脚本随本 PR 提供。用户要求以正式 JSONL 汇总真实使用证据。没有安装外部 Skills 或调用产品模型。Git CLI 克隆遇到证书吊销服务离线，改用 GitHub 连接获取 main 快照。2026-12-01T14:16:58+08:00 在项目目录执行 python -m unittest discover -s tests/backend -p 'test_evidence*.py'，输出 Ran 9 tests in 0.280s / OK。尚需成员持续登记其业务证据，自动扫描不能判断图片许可。

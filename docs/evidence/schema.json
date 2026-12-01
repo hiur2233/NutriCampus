@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NutriCampus evidence event v1",
+  "type": "object",
+  "required": [
+    "event_id",
+    "task_id",
+    "member",
+    "timestamp",
+    "category",
+    "name",
+    "platform",
+    "model",
+    "source",
+    "version",
+    "status",
+    "mode",
+    "environment",
+    "description",
+    "outcome",
+    "evidence",
+    "metrics",
+    "limitations"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "task_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "member": {
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ]
+    },
+    "timestamp": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "category": {
+      "enum": [
+        "model",
+        "skill",
+        "dev_agent",
+        "product_agent",
+        "prompt",
+        "tool",
+        "algorithm",
+        "code",
+        "bugfix",
+        "data",
+        "model_call",
+        "test",
+        "experiment",
+        "human",
+        "visual",
+        "framework",
+        "tool_function",
+        "knowledge"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "platform": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "model": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "enum": [
+        "planned",
+        "recommended",
+        "installed",
+        "used",
+        "verified",
+        "failed",
+        "not_used",
+        "simulated"
+      ]
+    },
+    "mode": {
+      "enum": [
+        "native",
+        "manual",
+        "live",
+        "mock",
+        "demo",
+        "local",
+        null
+      ]
+    },
+    "environment": {
+      "enum": [
+        "development",
+        "product_runtime",
+        "test",
+        null
+      ]
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "outcome": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "evidence": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "metrics": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "limitations": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
