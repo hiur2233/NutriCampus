@@ -65,3 +65,13 @@ E 的真实菜单、知识片段和模型连通性结果尚未在本轮发现；
 尚无产品密钥、调用预算和真实调用授权，因此未做实时冒烟或真实模型实验；没有全前端端到端验证。BM25 RAG、E 语料适配、菜单图像草稿识别尚未实现，不计为已完成；TASK-009 不标为全部完成。未推送或创建 PR，公共任务表和其他成员文件保持原样。
 
 交付前检查：正式 scripts/validate_evidence.py 退出码 0，当前全仓42条事件通过格式核验（不是42项B测试）；git diff --check 退出码0。仅本人授权范围有改动。
+
+## 2026-12-01 · GitHub 提交能力验证
+
+用户要求优先完成12月7日汇报第一版，并明确要求验证GitHub提交操作。说明菜单图像识别仅指菜单价目表转待核验草稿，不是逐菜称重或识别人像。
+
+- 本地阶段成功：仅暂存B所属9个文件，git diff --cached --check通过；建立提交 d3c7af71a994bf5d72fb25494c9f7399f6618a8c，分支 task/TASK-009-agent。没有提交 main 或其他成员文件。
+- 远程阶段未成功：git fetch origin main 返回 Connection was reset；HTTP/1.1重试长时间未完成，已中止。实际 git push --set-upstream origin HEAD:refs/heads/task/TASK-009-agent 返回无法连接 github.com 的443端口。因此不能确认写权限，不声称已上传或创建PR。未强推。
+- 使用 plugin-management:plugin-management 0.1.0，手动读取 C:/Users/Dell/.codex/plugins/cache/openai-curated-remote/plugin-management/0.1.0/skills/plugin-management/SKILL.md。实际执行搜索和建议步骤；找到GitHub插件但未安装/连接，需要用户通过正规授权界面操作。没有索取密码或Token。
+- 开发模型版本仍未知；没有创建子Agent或发起真实产品模型调用。
+- 该段是本地提交后的记录；后续将作为独立记录提交，不将本地SHA冒充远程GitHub链接。
