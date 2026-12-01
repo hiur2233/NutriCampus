@@ -1,11 +1,14 @@
-# 膳知 · NutriCampus｜网页 AI 上下文
+# 膳知 · 七天版上下文
+GitHub main 是统一工程中心。目标是依据真实校园菜单和硬约束完成可解释单餐推荐与对话换菜。Phase 0.5 已合并。七天开发以 contracts/API.md 和 contracts/mock.json 为唯一接口基线。本合同经组长审核合并后并行实施。
 
-摘要版 0.5.1，一并提供本次下载的分支与提交号。来源为同版本 README、AGENTS、PROJECT_STATUS、TASKS、DECISION_LOG。切换任务或分支时重新下载。
+A：冻结协议、提供 SQLite 菜单和本地 HTTP 服务、集成三段工作流，负责最终课程报告/PPT/讲稿。 任务指令见 taskpacks/A-CONTROL-BACKEND.md。
 
-大学生 AI 课程大作业面向校园健康饮食与运动日用餐。计划用真实食堂菜单、预算、饮食偏好和运动安排生成可行餐盘，通过换菜和引用解释给出选择依据。课程最终交付软件、实验和 AI 开发过程汇报。
+B：实现 Supervisor、Planning、Review 的真实决策与工具事件；对话换菜、BM25 引用及菜单价目表识别。 任务指令见 taskpacks/B-AGENT.md。
 
-**已确认** GitHub 为唯一正式工程中心。工具自选，所有成员读取仓库，通过任务分支和 PR 协作。保留原型及筹备资料。健康功能面向一般教育。用户核验真实采集数据和最终成果。
-**本版阶段** Phase 0 已交付；Phase 0.5 初始化提交审核；Phase 1 待组长授权。尚未分工。V3 有本地规则、27道演示菜、前端模型接口。真实 API、正式系统、实验成绩待验证。技术栈、工期、预算和评分标准仍待确认。
-**工作规则** 先核对任务编号、状态和范围。使用来源字段区分真实、公开、估算、演示。密钥只在后端环境中配置。每项实际 Skill、模型、Agent 和验证都有日志。输出包含修改文件、验证结果及未验证项。
-**索引** 阶段读 PROJECT_STATUS.md；任务读 TASKS.md；决定读 DECISION_LOG.md；总控读 AGENTS.md；提交读 CONTRIBUTING.md；新手读 docs/MEMBER_GUIDE.md。研究资料在 docs/archive/phase0/，运行记录在 docs/logs/。
-**同步机制** 当上述正式文件改变项目背景、阶段、范围、决策或核心规范时，同一 PR 更新本摘要与摘要版号。任务逐条状态只维护于 TASKS.md。审核者核对摘要与正式文件；发现差异先采用对应正式文件并修正摘要。
+C：复用现有枚举与营养逻辑，建立 CSP、CP-SAT 优化与独立校验。 任务指令见 taskpacks/C-OPTIMIZATION.md。
+
+D：开发响应式配餐工作台、自然语言换菜、营养区间和可展开的真实执行事件。 任务指令见 taskpacks/D-FRONTEND.md。
+
+E：采集菜单价目表与窗口信息，提供清洗数据、知识证据和实验样例。 任务指令见 taskpacks/E-DATA.md。
+
+各组只写任务包授权目录与独立日志。状态读 TASKS.md，排期读 PROJECT_STATUS.md，变更读 DECISION_LOG.md。采价目表、窗口、价格单位与套餐规格。演示数据与真实数据分开，真实模型调用需要授权。测试、Skills 和 Agent 使用据实留证。A 同步更新本摘要及版本对应的主文档。

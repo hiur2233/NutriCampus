@@ -3,7 +3,7 @@
 
 膳知是大学生 AI 课程项目。学生输入预算、食堂、运动安排和口味，平台拟从真实供餐菜单中计算可行餐盘，支持对话换菜，并说明价格、营养估算与知识依据。
 
-**当前为 Phase 0.5 工程初始化审核阶段。** 阶段变化见 [项目状态](PROJECT_STATUS.md)。首次参与请看[组员指南](docs/MEMBER_GUIDE.md)。使用任意 AI 请从 [AI 接入指南](AI_START_HERE.md) 开始。每次工作先查 [任务表](TASKS.md)。
+**当前为七天交付阶段。** 阶段变化见 [项目状态](PROJECT_STATUS.md)。首次参与请看[组员指南](docs/MEMBER_GUIDE.md)。使用任意 AI 请从 [AI 接入指南](AI_START_HERE.md) 开始。每次工作先查 [任务表](TASKS.md)。
 
 | 目录 | 内容 |
 |---|---|
@@ -15,3 +15,6 @@
 | [docs/logs](docs/logs/) | 按任务保存的实际开发记录 |
 
 正式决策见 [DECISION_LOG.md](DECISION_LOG.md)，协作流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。原型可单独运行，正式应用的安装命令待首次可运行版本补入。
+
+
+当前五组已确定，按 [任务表](TASKS.md) 进入各自任务包。组员以任务分支和 PR 报告进度，A 统一更新任务表，取代此前自行编辑任务行的领取步骤。

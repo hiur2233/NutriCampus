@@ -1,0 +1,16 @@
+# 单餐接口 v1 · 组长维护
+传输使用同源 HTTP JSON UTF-8；金额为人民币整数分。统一样例见 [mock.json](mock.json)。样例为人工构造的演示合同，不是实际调用。单机架构采用浏览器 UI → Python HTTP → SQLite，求解、工作流由后端注入。前端可独立编译静态资源。首版用标准库 HTTP 与精确枚举跑通；CP-SAT 对照枚举，LangGraph/向量库不作为启动前置。模型走服务端环境变量，默认关闭付费请求。
+
+| 路由 | 请求 | 成功结果 |
+|---|---|---|
+| GET /api/status | 无 | {api_version:"1",model_configured:boolean}，configured 只表示配置齐全 |
+| GET /api/menu | 无 | {dishes:[Dish]} |
+| POST /api/plan | Conditions | Result，执行确定性规划 |
+| POST /api/chat | Conditions 加必填 text | Result，使用最近已选 previous_ids，无法确认则追问 |
+| POST /api/menu-preview | multipart/form-data，image 单张 JPEG/PNG，最多 5 MiB | {status:"draft",rows:[{name,price_text,unit,spec,window}],warnings:[]}；未知字段 null，人工核验后再由 A 导入 |
+
+Conditions：budget_fen 为1到100000整数，默认2000；canteen 空字符串表示不限；taste 为 all/mild/spicy；goal 为 balanced/strength/activity；prefs 为 noEgg/noMeat/noMushroom 子集；excluded_ids、previous_ids 是菜品ID数组，默认空。text 最长500字。未知的明确排除配料不得入选。
+Dish：id 为供餐记录ID；name/canteen/window/category 为字符串；category 为 主食/配菜/蔬菜/套餐；price_fen 正整数固定份价，available 布尔，spicy/meat/egg/mushroom 均可为 null。origin 为 demo/collected，source 为证据引用。供餐列表可含售罄项。
+Result：status 为 ok/infeasible/needs_clarification/degraded，mode 为 rule/live_model；plans、events、warnings 始终为数组。无解 plans=[]；追问文案写 warnings。每个方案含 ids、title、items（Dish数组）、price_fen、reason、nutrition。营养项 protein/carbs/fiber/fat 为每份克数上下限或 null，method 为 template_demo/recipe_estimate/unknown。前端只渲染实际返回事件 {node,status,detail}，status 为 started/completed/failed/skipped；演示夹具显式标记。无供应商凭据时降级为 rule；图片无法识别返回 503。
+所有失败统一 {error:{code,message}}，错参400、过大413、格式415、依赖不可用503。服务端独立复核可售、同食堂、排除及预算。模型输出不得覆盖权威金额。
+模块合同：A 调 B.run(payload,solve,menu)，menu()返回 Dish[]，solve(payload,dishes) 返回 Result。A 调 C.solve(payload,dishes) 及 C.validate_plan(ids,payload,dishes) → {pass,violations,price_fen}。事件由执行节点产生。v1 变更在 A 的 PR 同步本文件、Mock 与消费者。

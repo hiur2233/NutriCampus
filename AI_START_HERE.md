@@ -9,3 +9,6 @@
 正式阅读顺序为 [项目背景](README.md) → [总控规范](AGENTS.md) → [阶段](PROJECT_STATUS.md) → [任务](TASKS.md) → [决定](DECISION_LOG.md) → [贡献流程](CONTRIBUTING.md)。只读网页工具可先用 [上下文摘要](AI_CONTEXT.md) 建立背景，涉及关键决策再补原文件。完整技术背景从 [Phase 0 索引](docs/archive/phase0/README.md) 按需取用。
 
 复制 [首次接入提示词](prompts/AI_INITIALIZATION.md)。AI 应列出已获得的文件、当前阶段、允许做什么和任务缺口。无法读仓库时，只上传完成任务必需且允许分享的资料。由成员将 AI 给出的完整文件保存到任务分支，实际验证后发 PR。
+
+
+当前五组已确定，按 [任务表](TASKS.md) 进入各自任务包。组员以任务分支和 PR 报告进度，A 统一更新任务表，取代此前自行编辑任务行的领取步骤。
