@@ -11,6 +11,7 @@ import re
 import sqlite3
 from collections import defaultdict
 from contextlib import closing
+from datetime import date, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -189,10 +190,10 @@ def _preference(items, goal):
     return int(protein) + int(grain)
 
 
-def plan(payload):
+def plan(payload, dishes=None):
     """Exact feasible-set enumeration for the one-combo or three-slot MVP model."""
     c = _conditions(payload)
-    dishes = menu()
+    dishes = menu() if dishes is None else dishes
     pools = defaultdict(lambda: defaultdict(list))
     for d in dishes:
         if not d["available"] or d["id"] in c["excluded"] or d["price_fen"] > c["budget"]:
@@ -239,22 +240,41 @@ def plan(payload):
                 objective="按保留原菜数、运动日食物类别偏好、价格、菜品编号依次排序")
 
 
-def import_menu(path):
-    """Replace the active snapshot atomically with one verified serving session."""
+def read_verified_menu(path):
+    """Validate an intake CSV without touching SQLite."""
     cats = dict(zip(("staple", "protein_side", "vegetable", "combo"), (*CATEGORIES, "套餐")))
+    required = {"offering_id", "name_normalized", "canteen_id", "window_id", "source_ids",
+                "available_date", "meal_slot", "reviewer_id", "verified_at", "review_state",
+                "record_origin", "price_basis", "category", "availability", "price_fen", *TAGS}
     with open(path, encoding="utf-8-sig", newline="") as stream:
-        rows = list(csv.DictReader(stream))
+        reader = csv.DictReader(stream, strict=True)
+        fields = reader.fieldnames or []
+        if not required.issubset(fields) or len(set(fields)) != len(fields):
+            raise ValueError("CSV 表头缺少必要字段或包含重复字段")
+        rows = list(itertools.islice(reader, 501))
     if not 1 <= len(rows) <= 500:
         raise ValueError("每次导入应包含 1–500 条已核验的单餐供餐记录")
     periods = set()
     batch = []
     for n, row in enumerate(rows, 2):
-        required = ("offering_id", "name_normalized", "canteen_id", "window_id", "source_ids",
-                    "available_date", "meal_slot", "reviewer_id", "verified_at")
-        if any(not (row.get(k) or "").strip() for k in required) or (
+        if None in row or any(v is None for v in row.values()):
+            raise ValueError(f"第 {n} 行列数不符")
+        row = {k: v.strip() for k, v in row.items()}
+        if any(not row[k] for k in required - set(TAGS)) or (
             row.get("review_state"), row.get("record_origin"), row.get("price_basis")
         ) != ("verified", "collected", "serving"):
             raise ValueError(f"第 {n} 行缺少核验依据、供应时段或每份计价")
+        if any(len(row[k]) > 100 for k in ("offering_id", "canteen_id")):
+            raise ValueError(f"第 {n} 行菜品或食堂编号超过 100 字")
+        try:
+            day = date.fromisoformat(row["available_date"])
+            if day.isoformat() != row["available_date"]:
+                raise ValueError("expected YYYY-MM-DD")
+            checked_at = datetime.fromisoformat(row["verified_at"].replace("Z", "+00:00"))
+            if checked_at.utcoffset() is None:
+                raise ValueError("expected timezone")
+        except ValueError:
+            raise ValueError(f"第 {n} 行日期须为 YYYY-MM-DD，核验时刻须为带时区的 ISO 8601") from None
         cat = cats.get(row.get("category"))
         if not cat or row.get("availability") not in ("available", "sold_out", "unknown"):
             raise ValueError(f"第 {n} 行类别或供应状态不支持")
@@ -273,6 +293,12 @@ def import_menu(path):
         batch.append(item)
     if len(periods) != 1 or len({d["id"] for d in batch}) != len(batch):
         raise ValueError("请导入单一日期和餐次，供餐编号必须唯一")
+    return batch
+
+
+def import_menu(path):
+    """Replace the active snapshot atomically with one verified serving session."""
+    batch = read_verified_menu(path)
     with closing(_connect()) as db, db:
         db.execute("DELETE FROM dishes")
         db.executemany(INSERT, batch)
@@ -281,5 +307,19 @@ def import_menu(path):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description="将当前 SQLite 菜单快照替换为已核验的单餐供餐记录")
-    cli.add_argument("--import-menu", type=Path, required=True)
-    print(f"已导入 {import_menu(cli.parse_args().import_menu)} 条供餐记录")
+    action = cli.add_mutually_exclusive_group(required=True)
+    action.add_argument("--import-menu", type=Path)
+    action.add_argument("--check-menu", type=Path)
+    cli.add_argument("--env-file", type=Path)
+    args = cli.parse_args()
+    try:
+        if args.env_file is not None or Path(".env").is_file():
+            from .config import load_env
+            load_env(args.env_file or ".env")
+        if args.check_menu:
+            rows = read_verified_menu(args.check_menu)
+            print(f"格式通过 {len(rows)} 条，其中 {sum(row['available'] for row in rows)} 条可参与配餐；未写入数据库")
+        else:
+            print(f"已导入 {import_menu(args.import_menu)} 条供餐记录")
+    except (ValueError, csv.Error, OSError, sqlite3.Error) as error:
+        cli.exit(1, f"菜单处理失败：{error}\n")

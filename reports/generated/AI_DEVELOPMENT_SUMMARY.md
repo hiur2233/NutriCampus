@@ -1,23 +1,23 @@
 # AI 开发统计
 
-筛选条件：{'member': None, 'task': None, 'category': None, 'since': None, 'until': None}。共 13 条唯一事件。
+筛选条件：{'member': None, 'task': None, 'category': None, 'since': None, 'until': None}。共 21 条唯一事件。
 
 - algorithm：暂无证据
 - bugfix：1
-- code：2
+- code：3
 - data：暂无证据
-- dev_agent：3
+- dev_agent：4
 - experiment：暂无证据
-- framework：2
+- framework：3
 - human：1
 - knowledge：暂无证据
-- model：2
+- model：3
 - model_call：暂无证据
 - product_agent：暂无证据
-- prompt：暂无证据
-- skill：暂无证据
-- test：2
-- tool：暂无证据
+- prompt：1
+- skill：1
+- test：3
+- tool：1
 - tool_function：暂无证据
 - visual：暂无证据
 
@@ -29,6 +29,8 @@
 
 ## Git 提交（按提交标题中的任务关联，不能推断个人作者或 AI 生成比例）
 
+- 59b20fd39169 · 2026-12-01T21:02:07+08:00 · fix(TASK-008): 完善后端参数校验、回归测试及AI开发证据
+- d41e23c755df · 2026-12-01T20:53:55+08:00 · fix(TASK-008): sync main, verify HTTP contract and record development evidence
 - bf2687dd9a87 · 2026-12-01T14:48:47+08:00 · Merge pull request #3 from hiur2233/task/TASK-008-local-http
 - 0ceebb806403 · 2026-12-01T14:22:37+08:00 · Merge pull request #4 from hiur2233/task/TASK-014-evidence
 - 879dcfd37ebd · 2026-12-01T14:17:49+08:00 · feat(TASK-014): 统一五组 AI 开发证据校验与自动汇总

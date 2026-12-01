@@ -3,3 +3,9 @@ A 组使用 Codex 开发子 Agent backend 接通本地 HTTP 和 SQLite。实际�
 合并后同步与回归 2026-12-01T20:52:20+08:00
 PR #3已经合并。最新main为bf2687dd，开发分支快进同步，无冲突。保留PR #4全部内容。模型与backend委派按原会话补录，本轮未再启动子Agent。人工记录仅证明GitHub合并操作。未安装外部Skill，未发产品模型请求。
 接口status/menu/plan已实现。chat返回needs_clarification，menu-preview返回503，等待B模块。新增重复键及非标准数值拒绝。13项测试通过，输出见TASK-008-regression.txt。证据未知字段为null。
+
+
+## A 组系统集成 2026-12-01T21:11:00+08:00
+GitHub 主分支基线 59b20fd。PR #1 至 #5 均合并，PR #5 北京时间 21:02:08 合并。远端分支和提交尚无 B–E 的独立交付，无法核验组员的本地进度。
+实际使用 Codex Work（GPT-6.2-sol）、GitHub 连接、Git 与 Python。未使用独立开发子 Agent 或专门 Skill。开发指令为本轮《A组下一阶段开发指令》，核心约束为沿用 API v1 和 A 组边界，落实适配、启动、导入、联调及 CI。
+实际执行标准库回归 19 项及统一启动冒烟（状态与 27 条演示菜单）。测试替身模拟 B/C/D 接入及失败，导入用合成的单餐 CSV；真实模块、菜单、模型与人工验收待组员交付。截图、模型 tokens、费用均无本次记录。

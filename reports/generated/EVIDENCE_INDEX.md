@@ -13,3 +13,11 @@
 - TASK-008-A-model-review · model · GPT-6.1-sol （未知，used/local） 本轮同步、接口复查和证据补录。 → 完成可审核的后续修改。。 限制：tokens和费用未知。。证据：docs/logs/TASK-008.md、https://github.com/hiur2233/NutriCampus/pull/3
 - TASK-008-A-regression · test · HTTP与证据回归 （未知，verified/local） python -m unittest discover -s tests/backend -v → 13项通过，含4项HTTP及9项证据回归。。 限制：使用临时库与演示菜单，产品模型API和浏览器未测试。。证据：docs/logs/TASK-008-regression.txt
 - TASK-008-A-strict-json · bugfix · 严格JSON入口 （未知，used/local） 原入口允许重复键覆盖前值及NaN/Infinity。 → 现在返回400且不会调用求解器。。 限制：未知。证据：docs/logs/TASK-008.md、https://github.com/hiur2233/NutriCampus/pull/3、services/api/server.py、tests/backend/test_http.py
+- TASK-008-A-integration-adapter · code · 可选模块适配及菜单预检 （未知，used/local） 注入统一菜单快照，校验外部结果并回退。 → v1 入口通过回归，真实 CSV 可先校验再替换快照。。 限制：未知。证据：docs/logs/TASK-008.md、services/api/integrations.py、services/api/core.py
+- TASK-008-A-integration-agent · dev_agent · 本轮无开发子 Agent （未知，not_used/未知） 本轮集成工作由当前开发会话执行。 → 无新的委派。。 限制：未知。证据：docs/logs/TASK-008.md
+- TASK-008-A-integration-model · model · GPT-6.2-sol （未知，used/local） 在 Work 内实现 A 组后端与 CI 集成。 → 交付真实本机 HTTP 入口与模块适配。。 限制：开发会话用量未知。。证据：docs/logs/TASK-008.md
+- TASK-008-A-integration-prompt · prompt · A组下一阶段开发指令 （未知，used/local） 沿用现有 v1 接口和 A 组权限进行集成。 → 模块适配、导入预检、回归及 CI。。 限制：未知。证据：docs/logs/TASK-008.md
+- TASK-008-A-integration-regression · test · A 组集成回归 （未知，verified/local） unittest discover 执行后端与证据回归，另启动 CLI 冒烟。 → 19 项通过，状态和菜单 HTTP 200。。 限制：使用合成 CSV 与本地替身，无供应商调用。。证据：docs/logs/TASK-008-integration.txt、tests/backend/test_integration.py
+- TASK-008-A-integration-skill · skill · 本轮无专门 Skill （未知，not_used/未知） 使用常规仓库和测试工具。 → 无实际 Skill 执行。。 限制：未知。证据：docs/logs/TASK-008.md
+- TASK-008-A-integration-stdlib · framework · Python 标准库 （3.13.9，used/local） 使用 HTTP、SQLite、CSV 与本机回归。 → 可选模块缺席时可直接启动。。 限制：未知。证据：docs/logs/TASK-008.md、services/api/server.py、docs/logs/TASK-008-integration.txt
+- TASK-008-A-integration-tool · tool · GitHub 与 Git （未知，used/local） 核验远端 PR、分支、提交，在最新 main 开发。 → 确认 PR #5 已合并。。 限制：未知。证据：docs/logs/TASK-008.md、https://github.com/hiur2233/NutriCampus/pull/5

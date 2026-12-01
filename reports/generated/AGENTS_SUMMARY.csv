@@ -2,3 +2,4 @@
 dev_agent,backend,Codex Work,,,,development,native,used,1,1,TASK-008-A-backend-agent,server.py/test_http.py随PR #3合并。
 dev_agent,summary,Codex Work,,unittest,,development,native,used,1,1,TASK-014-A-summary,提交汇总器及2项测试
 dev_agent,validate,Codex Work,,unittest,,development,native,used,1,1,TASK-014-A-validate,提交校验器及7项测试
+dev_agent,本轮无开发子 Agent,Codex Work,,,,development,,not_used,1,0,TASK-008-A-integration-agent,无新的委派。
