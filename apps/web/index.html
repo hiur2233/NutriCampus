@@ -13,7 +13,7 @@
 
     <div class="app-shell">
       <aside class="sidebar" aria-label="主导航">
-        <a class="brand" href="#plan" data-view-link="plan" aria-label="膳知首页">
+        <a class="brand" href="#overview" data-view-link="overview" aria-label="膳知首页">
           <span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 32 32" role="img">
               <path d="M16 4c2.5 4.8 2.4 10.2-.2 15.8C13.2 14.4 13.4 9 16 4Z" fill="currentColor"></path>
@@ -30,7 +30,11 @@
 
         <p class="nav-label">工作台</p>
         <nav class="primary-nav">
-          <button class="nav-item is-active" type="button" data-view="plan" aria-current="page">
+          <button class="nav-item is-active" type="button" data-view="overview" aria-current="page">
+            <span class="nav-icon" data-icon="home"></span>
+            <span>今日概览</span>
+          </button>
+          <button class="nav-item" type="button" data-view="plan">
             <span class="nav-icon" data-icon="sparkles"></span>
             <span>今日配餐</span>
           </button>
@@ -43,6 +47,10 @@
             <span class="nav-icon" data-icon="notebook"></span>
             <span>我的记录</span>
           </button>
+          <button class="nav-item" type="button" data-view="decision">
+            <span class="nav-icon" data-icon="flask"></span>
+            <span>决策实验室</span>
+          </button>
         </nav>
 
         <div class="sidebar-spacer"></div>
@@ -53,7 +61,10 @@
             <strong id="service-mini-title">正在连接</strong>
           </div>
           <p id="service-mini-copy">检查本地菜单与配餐服务</p>
-          <button class="text-button" type="button" id="retry-connection">重新检查</button>
+          <div class="service-actions">
+            <button class="text-button" type="button" id="retry-connection">重新检查</button>
+            <button class="text-button" type="button" id="adapter-mode-toggle">切换 Mock</button>
+          </div>
         </section>
 
         <div class="profile-mini">
@@ -67,7 +78,7 @@
 
       <div class="workspace">
         <header class="topbar">
-          <a class="mobile-brand" href="#plan" data-view-link="plan" aria-label="膳知首页">
+          <a class="mobile-brand" href="#overview" data-view-link="overview" aria-label="膳知首页">
             <span class="brand-mark" aria-hidden="true">
               <svg viewBox="0 0 32 32">
                 <path d="M16 4c2.5 4.8 2.4 10.2-.2 15.8C13.2 14.4 13.4 9 16 4Z" fill="currentColor"></path>
@@ -106,8 +117,85 @@
             <code>python -m services.api.server --port 8000 --web-dir apps/web</code>
             <button class="button button-small button-dark" type="button" id="offline-retry">重新连接</button>
           </div>
+          <div class="mock-banner" id="mock-banner" role="status" hidden>
+            <span data-icon="test-tube"></span>
+            <p><strong>Mock 合同演示模式</strong> 页面读取 <code>apps/web/mock-contract.json</code>，不会调用 <code>/api/plan</code> 或 <code>/api/chat</code>。所有结果均为明确标注的测试夹具，可随时切回真实 HTTP。</p>
+            <button class="text-button" type="button" id="mock-to-http">切回真实 HTTP</button>
+          </div>
 
-          <section class="view is-active" id="view-plan" data-view-panel="plan" aria-labelledby="plan-page-title">
+          <section class="view is-active" id="view-overview" data-view-panel="overview" aria-labelledby="overview-title">
+            <div class="overview-hero">
+              <div>
+                <p class="eyebrow"><span></span> TODAY AT A GLANCE</p>
+                <h1 id="overview-title">今天，从真实数据开始。</h1>
+                <p class="hero-copy">菜单、供应、数据来源与当前餐盘在这里汇合。没有读取到的数据会保持空白，不使用演示内容冒充真实采集。</p>
+              </div>
+              <div class="overview-actions">
+                <button class="button button-primary button-large" type="button" data-view-link="plan">
+                  <span data-icon="sparkles"></span><span>开始配餐</span><span data-icon="arrow-right"></span>
+                </button>
+                <button class="button button-secondary" type="button" data-view-link="decision">
+                  <span data-icon="flask"></span><span>查看执行详情</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="overview-metrics" aria-label="真实数据摘要">
+              <article class="metric-card metric-green">
+                <span class="metric-icon" data-icon="bowl"></span>
+                <div><small>菜单菜品</small><strong id="overview-dish-count">—</strong><span>道当前记录</span></div>
+              </article>
+              <article class="metric-card metric-blue">
+                <span class="metric-icon" data-icon="building"></span>
+                <div><small>覆盖食堂</small><strong id="overview-canteen-count">—</strong><span>个可筛选食堂</span></div>
+              </article>
+              <article class="metric-card metric-amber">
+                <span class="metric-icon" data-icon="check-circle"></span>
+                <div><small>供应已确认</small><strong id="overview-available-count">—</strong><span>道当前可选</span></div>
+              </article>
+              <article class="metric-card metric-purple">
+                <span class="metric-icon" data-icon="notebook"></span>
+                <div><small>本机记录</small><strong id="overview-record-count">—</strong><span>次主动记录</span></div>
+              </article>
+            </div>
+
+            <div class="overview-grid">
+              <section class="panel overview-data-panel" aria-labelledby="overview-data-title">
+                <div class="panel-heading">
+                  <div>
+                    <span class="step-kicker">DATA COVERAGE</span>
+                    <h2 id="overview-data-title">数据构成与来源</h2>
+                  </div>
+                  <span class="mode-tag" id="overview-mode">读取中</span>
+                </div>
+                <div class="source-mix" id="overview-source-mix"></div>
+                <div class="data-footnote" id="overview-data-note">正在读取菜单来源。</div>
+              </section>
+
+              <section class="panel overview-today-panel" aria-labelledby="overview-today-title">
+                <div class="panel-heading">
+                  <div>
+                    <span class="step-kicker">CURRENT MEAL</span>
+                    <h2 id="overview-today-title">这一餐</h2>
+                  </div>
+                  <span class="quiet-badge"><span data-icon="clock"></span> 午餐</span>
+                </div>
+                <div id="overview-meal"></div>
+              </section>
+
+              <section class="panel overview-quality-panel" aria-labelledby="overview-quality-title">
+                <div class="panel-heading">
+                  <div>
+                    <span class="step-kicker">HONEST STATES</span>
+                    <h2 id="overview-quality-title">数据质量</h2>
+                  </div>
+                </div>
+                <div id="overview-quality"></div>
+              </section>
+            </div>
+          </section>
+
+          <section class="view" id="view-plan" data-view-panel="plan" aria-labelledby="plan-page-title" hidden>
             <div class="hero">
               <div>
                 <p class="eyebrow"><span></span> LUNCH, MADE CLEAR</p>
@@ -310,6 +398,32 @@
               </div>
             </div>
 
+            <section class="panel draft-panel" aria-labelledby="draft-title">
+              <div class="draft-copy">
+                <span class="step-kicker">IMAGE → DRAFT</span>
+                <h2 id="draft-title">菜单识别草稿</h2>
+                <p>上传单张 JPEG/PNG 价目表，由服务端返回待核对字段。草稿不会自动写入菜单，未知值保持为空。</p>
+                <div class="draft-safety">
+                  <span data-icon="shield-check"></span>
+                  <span>最多 5 MiB · 人工核对后才能导入</span>
+                </div>
+              </div>
+              <div class="draft-workspace">
+                <input type="file" id="menu-image-input" accept="image/jpeg,image/png" hidden>
+                <button class="upload-zone" type="button" id="menu-image-button">
+                  <span class="upload-icon" data-icon="upload"></span>
+                  <strong>选择菜单照片</strong>
+                  <span id="menu-image-name">JPEG 或 PNG，单张上传</span>
+                </button>
+                <button class="button button-primary" type="button" id="menu-preview-submit" disabled>
+                  <span data-icon="scan"></span><span>提交识别</span>
+                </button>
+              </div>
+              <div class="draft-result" id="draft-result" aria-live="polite">
+                <div class="events-empty"><span data-icon="info"></span><p>识别结果会显示在这里，包括低置信度警告和未知字段。</p></div>
+              </div>
+            </section>
+
             <div class="panel menu-panel">
               <div class="menu-toolbar">
                 <label class="search-field">
@@ -341,6 +455,44 @@
             </div>
           </section>
 
+          <section class="view" id="view-decision" data-view-panel="decision" aria-labelledby="decision-title" hidden>
+            <div class="subpage-heading decision-heading">
+              <div>
+                <p class="eyebrow"><span></span> DECISION LAB</p>
+                <h1 id="decision-title">决策实验室</h1>
+                <p>查看最近一次配餐请求的适配器、耗时、服务端事件、候选数量与独立校验结果。Mock 模式会持续标明测试夹具；这里不展示隐藏推理，也不补造未发生的节点。</p>
+              </div>
+              <div class="lab-mode">
+                <span class="service-dot"></span>
+                <span id="decision-mode">等待请求</span>
+              </div>
+            </div>
+            <div class="lab-grid">
+              <section class="panel lab-events-panel" aria-labelledby="lab-events-title">
+                <div class="panel-heading">
+                  <div>
+                    <span class="step-kicker">REAL EVENTS</span>
+                    <h2 id="lab-events-title">执行节点</h2>
+                  </div>
+                  <span class="mode-tag" id="decision-event-count">0 个事件</span>
+                </div>
+                <ol class="lab-events" id="decision-events"></ol>
+              </section>
+              <aside class="lab-side">
+                <section class="panel lab-summary-panel">
+                  <span class="step-kicker">LAST REQUEST</span>
+                  <h2>本次请求</h2>
+                  <dl id="decision-request"></dl>
+                </section>
+                <section class="panel lab-summary-panel">
+                  <span class="step-kicker">SERVER FACTS</span>
+                  <h2>服务端事实</h2>
+                  <dl id="decision-facts"></dl>
+                </section>
+              </aside>
+            </div>
+          </section>
+
           <section class="view" id="view-records" data-view-panel="records" aria-labelledby="records-page-title" hidden>
             <div class="subpage-heading">
               <div>
@@ -355,7 +507,11 @@
         </main>
 
         <nav class="mobile-nav" aria-label="移动端主导航">
-          <button class="mobile-nav-item is-active" type="button" data-view="plan">
+          <button class="mobile-nav-item is-active" type="button" data-view="overview">
+            <span data-icon="home"></span>
+            <span>概览</span>
+          </button>
+          <button class="mobile-nav-item" type="button" data-view="plan">
             <span data-icon="sparkles"></span>
             <span>配餐</span>
           </button>
@@ -366,6 +522,10 @@
           <button class="mobile-nav-item" type="button" data-view="records">
             <span data-icon="notebook"></span>
             <span>记录</span>
+          </button>
+          <button class="mobile-nav-item" type="button" data-view="decision">
+            <span data-icon="flask"></span>
+            <span>实验</span>
           </button>
         </nav>
       </div>
@@ -382,6 +542,7 @@
         <li><strong>换菜</strong>：对话模型未启用时，明确降级为菜单匹配与规则配餐；不会显示未执行的事件。</li>
         <li><strong>营养</strong>：区间可能来自演示模板。未知值保持“未知”，不作为健康承诺。</li>
         <li><strong>价格</strong>：页面展示的金额来自服务端，单位在内部为人民币分。</li>
+        <li><strong>Mock</strong>：Mock 模式读取合同夹具并在页面顶部持续标注，不调用真实配餐接口。</li>
       </ol>
       <button class="button button-primary" type="button" id="help-confirm">知道了</button>
     </dialog>

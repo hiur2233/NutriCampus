@@ -63,7 +63,12 @@ class FrontendHTTPTest(unittest.TestCase):
         self.assertIn('id="chat-form"', html)
         self.assertIn("真实事件时间线", html)
 
-        for path, expected_type in (("/styles.css", "text/css"), ("/app.js", "text/javascript")):
+        for path, expected_type in (
+            ("/styles.css", "text/css"),
+            ("/app.js", "text/javascript"),
+            ("/api-adapter.js", "text/javascript"),
+            ("/mock-contract.json", "application/json"),
+        ):
             status, content_type, body = self.request(path)
             self.assertEqual(status, 200, path)
             self.assertEqual(content_type, expected_type, path)
@@ -71,13 +76,32 @@ class FrontendHTTPTest(unittest.TestCase):
 
     def test_frontend_uses_contract_endpoints_without_fake_execution(self):
         javascript = (WEB / "app.js").read_text(encoding="utf-8")
-        self.assertIn('requestJSON("/api/status")', javascript)
-        self.assertIn('requestJSON("/api/menu")', javascript)
-        self.assertIn('requestJSON("/api/plan"', javascript)
-        self.assertIn('requestJSON("/api/chat"', javascript)
+        adapter = (WEB / "api-adapter.js").read_text(encoding="utf-8")
+        self.assertIn('from "./api-adapter.js"', javascript)
+        self.assertIn('requestJSON("/api/status")', adapter)
+        self.assertIn('requestJSON("/api/menu")', adapter)
+        self.assertIn('requestJSON("/api/plan"', adapter)
+        self.assertIn('requestJSON("/api/chat"', adapter)
+        self.assertIn('fetch("/api/menu-preview"', adapter)
         self.assertIn("事件内容直接来自服务端响应", javascript)
         self.assertIn("页面不会生成模拟预览", javascript)
         self.assertNotIn("setTimeout(() => renderEvents", javascript)
+
+    def test_mock_fixture_matches_public_contract(self):
+        public_fixture = json.loads((ROOT / "contracts" / "mock.json").read_text(encoding="utf-8"))
+        web_fixture = json.loads((WEB / "mock-contract.json").read_text(encoding="utf-8"))
+        self.assertEqual(web_fixture, public_fixture)
+
+    def test_extended_product_views_are_present(self):
+        html = (WEB / "index.html").read_text(encoding="utf-8")
+        for marker in (
+            'data-view-panel="overview"',
+            'id="menu-image-input"',
+            'id="draft-result"',
+            'data-view-panel="decision"',
+            'id="adapter-mode-toggle"',
+        ):
+            self.assertIn(marker, html)
 
     def test_plan_chat_and_menu_are_available(self):
         _, _, menu_body = self.request("/api/menu")
@@ -133,6 +157,9 @@ class FrontendHTTPTest(unittest.TestCase):
         self.assertIn('class="skip-link"', html)
         self.assertIn('aria-labelledby="conditions-title"', html)
         self.assertIn('role="alert"', html)
+        self.assertIn('aria-labelledby="overview-title"', html)
+        self.assertIn('aria-labelledby="decision-title"', html)
+        self.assertIn('accept="image/jpeg,image/png"', html)
 
 
 if __name__ == "__main__":

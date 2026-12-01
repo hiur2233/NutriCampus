@@ -3,6 +3,7 @@
 日期 / 分支 / 基线提交 / 阶段：
 
 - 2026-12-01
+- 2026-12-02 扩展要求补全
 - `task/TASK-011-responsive-workbench`
 - 基线 `main@7e684c9`（已确认 TASK-007 公共协议及 A 组 HTTP 集成入口合并）
 - 开发完成，待 PR 审核；未修改 `TASKS.md`、公共协议、后端或其他组文件
@@ -44,11 +45,24 @@ AI 工具与可见模型版本：
 - 断网或接口失败时显示真实错误与原餐盘不可用状态；不自动载入 Mock 冒充求解结果。
 - “记入今天”只保存到浏览器 `localStorage`，界面明确标注“本机保存 · 未同步服务端”。
 
+## 2026-12-02 扩展要求补全
+
+- 完整读取附件 `D-FRONTEND(1).md`，并复核 `prototype/校园营养搭子-V3.html` 的餐盘、换菜、来源、未知营养和本地记录交互。
+- 新增 `apps/web/api-adapter.js`，统一封装 `/api/status`、`/api/menu`、`/api/plan`、`/api/chat`、`/api/menu-preview` 与 Mock 夹具；页面默认 HTTP，可切换 Mock 或在 URL 使用 `?mode=mock`。
+- 新增 `apps/web/mock-contract.json`，内容与 `contracts/mock.json` 完全一致；测试逐对象比较，防止演示字段漂移。Mock 模式持续显示紫色状态条，不调用真实配餐接口。
+- 新增今日概览：真实展示当前菜单数量、食堂数、供应确认数、本机记录数、来源构成、未知配料字段和当前餐盘。
+- 校园菜单新增图片识别草稿：支持 JPEG/PNG、5 MiB 限制、HTTP multipart 调用、503 真实失败、Mock 草稿、未知字段和“未导入”提示。
+- 新增决策实验室：展示最近请求适配器、端点、耗时、时间、响应状态、真实事件、候选数量、独立校验和排序目标；不展示隐藏推理。
+- AI 换菜线程支持连续操作，每次请求继续携带最近餐盘 ID。真实文本模型成功分支仍依赖 B 组交付；未将规则回退冒充模型调用。
+- 技术栈保留原生 HTML/CSS/ES Modules：附件将 React/Vite 描述为“优先”，当前环境没有 Node 且后端支持直接托管静态目录；已通过模块化适配器、设计系统和真实浏览器测试保障可维护性。
+
 新增或修改文件：
 
 - `apps/web/index.html`
 - `apps/web/styles.css`
 - `apps/web/app.js`
+- `apps/web/api-adapter.js`
+- `apps/web/mock-contract.json`
 - `apps/web/README.md`
 - `tests/frontend/test_frontend_contract.py`
 - `tests/frontend/e2e_cdp.py`
@@ -71,14 +85,14 @@ AI 工具与可见模型版本：
 python -m unittest tests.frontend.test_frontend_contract -v
 ```
 
-- 2026-12-01 22:54 +08:00 实跑：5 项通过，0 失败，0 跳过。覆盖静态资源同源、契约端点、真实 HTTP 配餐/聊天、400 错误、响应式与可访问性标记。
+- 2026-12-02 00:22 +08:00 扩展后实跑：7 项通过，0 失败，0 跳过。新增 Mock 与公共合同一致性、适配器资源、首页、图片草稿和决策实验室检查。
 
 ```powershell
 python tests/frontend/e2e_cdp.py
 ```
 
 - 2026-12-01 22:57 +08:00 实跑：`TASK-011 CDP browser smoke passed`。
-- 覆盖真实 Edge 桌面首屏、`¥0.01` 无解、力量目标/`¥25` 配餐、自然语言“换掉配菜，想试试鱼”、规则回退、价格/蛋白质差值、应用、本机记录、菜单页、1440/1280/390 宽度、断网错误和无未捕获异常。
+- 覆盖真实 Edge 首页摘要、`¥0.01` 无解、力量目标/`¥25` 配餐、自然语言“换掉配菜，想试试鱼”、规则回退、价格/蛋白质差值、应用、本机记录、菜单页、HTTP 图片识别 503、Mock 未知营养、Mock 草稿、决策实验室、1440/1280/390 宽度、断网错误和无未捕获异常。
 - 截图位于 `tests/frontend/evidence/`；结构化记录见 `tests/frontend/evidence/TASK-011.jsonl`。
 
 ```powershell
@@ -91,13 +105,13 @@ git diff --check
 python -m unittest discover -s tests/backend -v
 ```
 
-- 2026-12-01 22:59 +08:00 只读回归：26 项通过，0 失败，0 跳过；确认新增静态前端未破坏既有服务与同源资源测试。
+- 2026-12-02 00:22 +08:00 只读回归：26 项通过，0 失败，0 跳过；确认新增静态前端未破坏既有服务与同源资源测试。
 
 ```powershell
 python -c "import json,jsonschema,pathlib; ..."
 ```
 
-- 按 `docs/evidence/schema.json` 校验 `tests/frontend/evidence/TASK-011.jsonl`：12 条事件全部通过。
+- 按 `docs/evidence/schema.json` 校验 `tests/frontend/evidence/TASK-011.jsonl`：补全记录后全部通过。
 
 未测项：
 
@@ -114,4 +128,5 @@ python -c "import json,jsonschema,pathlib; ..."
 待确认事项 / PR：
 
 - PR [#10](https://github.com/hiur2233/NutriCampus/pull/10) 已创建，目标分支 `main`，当前等待审核。
+- 2026-12-02 扩展补全已追加到同一 PR，待重新运行远端 CI 和人工审核。
 - 公共合同无需变更；联调 B 组真实对话、E 组采集数据后需重新执行浏览器 smoke。

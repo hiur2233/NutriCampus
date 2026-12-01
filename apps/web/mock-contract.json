@@ -1,0 +1,124 @@
+{
+  "fixture": true,
+  "status": {
+    "api_version": "1",
+    "model_configured": false
+  },
+  "menu": {
+    "dishes": [
+      {
+        "id": "demo-combo",
+        "name": "示例套餐",
+        "canteen": "示例食堂",
+        "window": "示例窗口",
+        "category": "套餐",
+        "price_fen": 1200,
+        "available": true,
+        "spicy": false,
+        "meat": null,
+        "egg": null,
+        "mushroom": null,
+        "origin": "demo",
+        "source": "contract-fixture"
+      }
+    ]
+  },
+  "plan": {
+    "request": {
+      "budget_fen": 1500,
+      "canteen": "示例食堂",
+      "taste": "mild",
+      "prefs": [],
+      "excluded_ids": [],
+      "previous_ids": [],
+      "goal": "balanced"
+    },
+    "response": {
+      "status": "ok",
+      "mode": "rule",
+      "warnings": [],
+      "events": [
+        {
+          "node": "solve",
+          "status": "completed",
+          "detail": "Mock 示例事件"
+        }
+      ],
+      "plans": [
+        {
+          "ids": [
+            "demo-combo"
+          ],
+          "items": [
+            {
+              "id": "demo-combo",
+              "name": "示例套餐",
+              "canteen": "示例食堂",
+              "window": "示例窗口",
+              "category": "套餐",
+              "price_fen": 1200,
+              "available": true,
+              "spicy": false,
+              "meat": null,
+              "egg": null,
+              "mushroom": null,
+              "origin": "demo",
+              "source": "contract-fixture"
+            }
+          ],
+          "price_fen": 1200,
+          "title": "示例方案",
+          "reason": "同食堂且在预算内",
+          "nutrition": {
+            "method": "unknown",
+            "unit": "g",
+            "protein": null,
+            "carbs": null,
+            "fiber": null,
+            "fat": null
+          }
+        }
+      ]
+    }
+  },
+  "chat": {
+    "request": {
+      "budget_fen": 1500,
+      "canteen": "示例食堂",
+      "taste": "mild",
+      "prefs": [],
+      "excluded_ids": [],
+      "previous_ids": [
+        "demo-combo"
+      ],
+      "goal": "balanced",
+      "text": "换掉示例套餐"
+    },
+    "response": {
+      "status": "infeasible",
+      "mode": "rule",
+      "warnings": [],
+      "events": [],
+      "plans": []
+    }
+  },
+  "menu_preview": {
+    "status": "draft",
+    "rows": [
+      {
+        "name": "示例套餐",
+        "price_text": "12元",
+        "unit": "份",
+        "spec": null,
+        "window": "示例窗口"
+      }
+    ],
+    "warnings": []
+  },
+  "error": {
+    "error": {
+      "code": "INVALID_INPUT",
+      "message": "预算应为正整数分"
+    }
+  }
+}

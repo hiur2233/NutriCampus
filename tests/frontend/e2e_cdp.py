@@ -179,10 +179,17 @@ def run() -> None:
             {"width": 1440, "height": 1000, "deviceScaleFactor": 1, "mobile": False},
         )
         client.call("Page.navigate", {"url": page["url"]})
+        client.wait_for("document.querySelector('#overview-dish-count').textContent === '27'", timeout=20)
+        assert "27" in client.evaluate("document.querySelector('.overview-metrics').innerText")
+        overview_width = client.evaluate("Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)")
+        assert overview_width <= 1440, f"desktop overview overflows: {overview_width}px"
+        time.sleep(0.45)
+        client.screenshot(EVIDENCE / "desktop-01-overview.png")
+        client.evaluate("document.querySelector('.nav-item[data-view=\"plan\"]').click()")
         client.wait_for("Boolean(document.querySelector('.plan-card'))", timeout=20)
         assert "规则模式" in client.evaluate("document.querySelector('#service-pill').innerText")
         assert client.evaluate("document.querySelectorAll('.dish-row').length >= 1")
-        client.screenshot(EVIDENCE / "desktop-01-workbench.png")
+        client.screenshot(EVIDENCE / "desktop-02-workbench.png")
 
         client.evaluate(
             "(() => { const input = document.querySelector('#custom-budget'); input.value = '0.01'; input.dispatchEvent(new Event('input', {bubbles:true})); document.querySelector('#generate-button').click(); })()"
@@ -190,7 +197,7 @@ def run() -> None:
         client.wait_for("Boolean(document.querySelector('.infeasible-state'))", timeout=20)
         assert "没有可行餐盘" in client.evaluate("document.querySelector('.infeasible-state').innerText")
         client.evaluate("document.querySelector('#toast-region').replaceChildren()")
-        client.screenshot(EVIDENCE / "desktop-02-infeasible.png")
+        client.screenshot(EVIDENCE / "desktop-03-infeasible.png")
 
         client.evaluate("document.querySelector('[data-goal=\"strength\"]').click()")
         client.evaluate("document.querySelector('[data-budget=\"2500\"]').click()")
@@ -206,7 +213,7 @@ def run() -> None:
         preview_text = client.evaluate("document.querySelector('#swap-preview').innerText")
         assert "规则回退" in preview_text
         assert client.evaluate("document.querySelectorAll('.timeline-item').length >= 1")
-        client.screenshot(EVIDENCE / "desktop-03-swap-preview.png")
+        client.screenshot(EVIDENCE / "desktop-04-swap-preview.png")
 
         client.evaluate("document.querySelector('[data-swap-action=\"apply\"]').click()")
         client.evaluate("document.querySelector('[data-action=\"save-plan\"]').click()")
@@ -215,14 +222,69 @@ def run() -> None:
         assert "本机保存" in client.evaluate("document.querySelector('.record-card').innerText")
         time.sleep(0.4)
         client.evaluate("document.querySelector('#toast-region').replaceChildren()")
-        client.screenshot(EVIDENCE / "desktop-04-records.png")
+        client.screenshot(EVIDENCE / "desktop-05-records.png")
 
         client.evaluate("document.querySelector('.nav-item[data-view=\"menu\"]').click()")
         client.wait_for("document.querySelectorAll('.menu-list-item').length > 0")
         time.sleep(0.35)
         desktop_width = client.evaluate("Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)")
         assert desktop_width <= 1440, f"desktop document overflows: {desktop_width}px"
-        client.screenshot(EVIDENCE / "desktop-05-menu.png", full_page=False)
+        client.screenshot(EVIDENCE / "desktop-06-menu.png", full_page=False)
+
+        image_script = """(() => {
+          const bytes = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='), c => c.charCodeAt(0));
+          const file = new File([bytes], 'menu.png', {type: 'image/png'});
+          const transfer = new DataTransfer();
+          transfer.items.add(file);
+          const input = document.querySelector('#menu-image-input');
+          input.files = transfer.files;
+          input.dispatchEvent(new Event('change', {bubbles: true}));
+        })()"""
+        client.evaluate(image_script)
+        client.evaluate("document.querySelector('#menu-preview-submit').click()")
+        client.wait_for("Boolean(document.querySelector('.draft-error'))", timeout=15)
+        assert "菜单识别未启用" in client.evaluate("document.querySelector('.draft-error').innerText")
+        client.evaluate("document.querySelector('.draft-panel').scrollIntoView({block:'start'})")
+        client.evaluate("document.querySelector('#toast-region').replaceChildren()")
+        client.screenshot(EVIDENCE / "desktop-07-ocr-http-unavailable.png", full_page=False)
+
+        client.evaluate("document.querySelector('#adapter-mode-toggle').click()")
+        client.wait_for(
+            "!document.querySelector('#mock-banner').hidden && document.querySelector('#overview-dish-count').textContent === '1'",
+            timeout=15,
+        )
+        client.evaluate("document.querySelector('.nav-item[data-view=\"plan\"]').click()")
+        client.wait_for("document.querySelector('.plan-card')?.innerText.includes('Mock 合同夹具')", timeout=15)
+        unknown_values = client.evaluate(
+            "[...document.querySelectorAll('.nutrition-value')].map(node => node.textContent)"
+        )
+        assert unknown_values and all(value == "未知" for value in unknown_values), unknown_values
+        client.evaluate("document.querySelector('#results-section').scrollIntoView({block:'start'})")
+        time.sleep(0.25)
+        client.screenshot(EVIDENCE / "desktop-08-mock-unknown-nutrition.png", full_page=False)
+
+        client.evaluate("document.querySelector('.nav-item[data-view=\"menu\"]').click()")
+        client.wait_for("document.querySelectorAll('.menu-list-item').length === 1")
+        client.evaluate(image_script)
+        client.evaluate("document.querySelector('#menu-preview-submit').click()")
+        client.wait_for("Boolean(document.querySelector('.draft-table'))", timeout=15)
+        assert "示例套餐" in client.evaluate("document.querySelector('.draft-table').innerText")
+        assert "未导入" in client.evaluate("document.querySelector('.draft-result').innerText")
+        client.evaluate("document.querySelector('.draft-panel').scrollIntoView({block:'start'})")
+        client.screenshot(EVIDENCE / "desktop-09-mock-draft-preview.png", full_page=False)
+
+        client.evaluate("document.querySelector('.nav-item[data-view=\"decision\"]').click()")
+        client.wait_for("Boolean(document.querySelector('.lab-event'))", timeout=10)
+        assert "Mock 合同夹具" in client.evaluate("document.querySelector('#decision-mode').innerText")
+        client.evaluate("window.scrollTo(0, 0)")
+        time.sleep(0.45)
+        client.screenshot(EVIDENCE / "desktop-10-decision-lab.png", full_page=False)
+
+        client.evaluate("document.querySelector('#mock-to-http').click()")
+        client.wait_for(
+            "document.querySelector('#mock-banner').hidden && document.querySelector('#overview-dish-count').textContent === '27'",
+            timeout=20,
+        )
 
         client.evaluate("document.querySelector('.nav-item[data-view=\"plan\"]').click()")
         client.call(
@@ -238,14 +300,23 @@ def run() -> None:
         )
         time.sleep(0.4)
         client.wait_for("Boolean(document.querySelector('.plan-card'))")
-        client.evaluate("window.scrollTo(0, 0)")
         width = client.evaluate("Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)")
         assert width <= 390, f"mobile document overflows: {width}px"
+        client.evaluate("document.querySelector('.mobile-nav-item[data-view=\"overview\"]').click()")
+        client.wait_for("document.querySelector('#view-overview').hidden === false")
+        client.evaluate("window.scrollTo(0, 0)")
+        time.sleep(0.45)
+        mobile_overview_width = client.evaluate("Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)")
+        assert mobile_overview_width <= 390, f"mobile overview overflows: {mobile_overview_width}px"
+        client.screenshot(EVIDENCE / "mobile-01-overview.png", full_page=False)
+        client.evaluate("document.querySelector('.mobile-nav-item[data-view=\"plan\"]').click()")
+        client.wait_for("document.querySelector('#view-plan').hidden === false")
         client.evaluate("document.querySelector('#toast-region').replaceChildren()")
-        client.screenshot(EVIDENCE / "mobile-01-workbench.png", full_page=False)
+        time.sleep(0.45)
+        client.screenshot(EVIDENCE / "mobile-02-workbench.png", full_page=False)
         client.evaluate("document.querySelector('#results-section').scrollIntoView({block:'start'})")
         time.sleep(0.25)
-        client.screenshot(EVIDENCE / "mobile-02-plan-result.png", full_page=False)
+        client.screenshot(EVIDENCE / "mobile-03-plan-result.png", full_page=False)
 
         client.call(
             "Network.emulateNetworkConditions",
@@ -264,7 +335,7 @@ def run() -> None:
         )
         client.evaluate("window.scrollTo(0, 0)")
         client.evaluate("document.querySelector('#toast-region').replaceChildren()")
-        client.screenshot(EVIDENCE / "mobile-03-offline.png", full_page=False)
+        client.screenshot(EVIDENCE / "mobile-04-offline.png", full_page=False)
         exceptions = [event for event in client.events if event.get("method") == "Runtime.exceptionThrown"]
         console_errors = [
             event for event in client.events
