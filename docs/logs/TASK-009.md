@@ -75,3 +75,13 @@ E 的真实菜单、知识片段和模型连通性结果尚未在本轮发现；
 - 使用 plugin-management:plugin-management 0.1.0，手动读取 C:/Users/Dell/.codex/plugins/cache/openai-curated-remote/plugin-management/0.1.0/skills/plugin-management/SKILL.md。实际执行搜索和建议步骤；找到GitHub插件但未安装/连接，需要用户通过正规授权界面操作。没有索取密码或Token。
 - 开发模型版本仍未知；没有创建子Agent或发起真实产品模型调用。
 - 该段是本地提交后的记录；后续将作为独立记录提交，不将本地SHA冒充远程GitHub链接。
+
+## 2026-12-01 23:02 +08:00 · GitHub 上传验证成功
+
+- 因用户切换工作目录，将原B任务分支连同 d3c7af7、f7b5f0a 两个本地提交完整克隆到当前D盘工作目录，保留历史，没有重建业务项目或丢弃既有成果。
+- 受限环境的Git子进程曾报MSYS权限错误，按执行审批要求在获准环境重试，本地继承成功。
+- Git直连仍出现网络重置或低速超时。检查发现本机已启用HTTP代理，随后只对本次Git命令使用现有代理，不修改系统或全局Git网络设置。
+- git fetch origin main 成功，FETCH_HEAD为 7e684c9955889f8fac080aaa835ec8a5dcc5a0ca，与开发基线相同。
+- git push --set-upstream origin HEAD:refs/heads/task/TASK-009-agent 成功，新建远程B分支，未修改main，未使用强推。
+- git ls-remote 读回远程 task/TASK-009-agent 为 f7b5f0a604503d9e9b988a38efadc808b5e94cec，与本地HEAD完全一致，实际证明远程上传成功。该SHA是补充本记录之前的已上传提交。
+- 本次仅验证GitHub代码上传，未启用产品模型、未调用DeepSeek、未购买额度、未创建或合并PR。下一步由A审核B分支并安排真实模型联调。
