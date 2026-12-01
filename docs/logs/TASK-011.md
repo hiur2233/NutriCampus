@@ -113,5 +113,5 @@ python -c "import json,jsonschema,pathlib; ..."
 
 待确认事项 / PR：
 
-- PR 待创建并指向 `main`。
+- PR [#10](https://github.com/hiur2233/NutriCampus/pull/10) 已创建，目标分支 `main`，当前等待审核。
 - 公共合同无需变更；联调 B 组真实对话、E 组采集数据后需重新执行浏览器 smoke。
