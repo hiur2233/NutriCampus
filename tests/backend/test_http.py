@@ -60,3 +60,29 @@ class HTTPTests(unittest.TestCase):
         self.assertEqual(self.request("/api/chat", b'{"text":"swap"}')[1]["status"], "needs_clarification")
         self.assertEqual(self.request("/api/menu-preview", b"")[0], 503)
 
+    def test_ambiguous_json_does_not_reach_solver(self):
+        for raw in (b'{"budget_fen":1,"budget_fen":2000}',
+                    b'{"text":"swap","extra":NaN}',
+                    b'{"text":"swap","extra":Infinity}'):
+            with self.subTest(raw=raw), patch("services.api.server.core.plan") as solve:
+                status, result = self.request("/api/plan", raw)
+                self.assertEqual(status, 400)
+                self.assertEqual(result["error"]["code"], "INVALID_INPUT")
+                solve.assert_not_called()
+
+    def test_contract_fields_and_exclusions(self):
+        status, result = self.request("/api/plan", json.dumps({
+            "budget_fen": 2000, "canteen": "二食堂", "taste": "mild",
+            "excluded_ids": ["b4"], "goal": "strength"
+        }, ensure_ascii=False).encode("utf-8"))
+        self.assertEqual(status, 200)
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["mode"], "rule")
+        self.assertIsInstance(result["warnings"], list)
+        for plan in result["plans"]:
+            self.assertTrue({"ids", "title", "items", "price_fen", "reason", "nutrition"} <= plan.keys())
+            self.assertNotIn("b4", plan["ids"])
+            self.assertTrue(all(d["canteen"] == "二食堂" and d["spicy"] is False
+                                and d["available"] for d in plan["items"]))
+            self.assertEqual(plan["nutrition"]["method"], "template_demo")
+

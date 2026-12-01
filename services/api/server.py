@@ -9,6 +9,19 @@ from urllib.parse import urlsplit
 from . import core
 
 
+def strict_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate JSON field: " + key)
+        result[key] = value
+    return result
+
+
+def reject_constant(value):
+    raise ValueError("Invalid JSON number: " + value)
+
+
 class APIHandler(BaseHTTPRequestHandler):
     def respond(self, status, body):
         data = json.dumps(body, ensure_ascii=False, allow_nan=False).encode("utf-8")
@@ -54,7 +67,8 @@ class APIHandler(BaseHTTPRequestHandler):
             if size > 128 * 1024:
                 self.problem(413, "TOO_LARGE", "配餐请求过大")
                 return
-            payload = json.loads(self.rfile.read(size).decode("utf-8"))
+            payload = json.loads(self.rfile.read(size).decode("utf-8"),
+                                 object_pairs_hook=strict_object, parse_constant=reject_constant)
             if not isinstance(payload, dict):
                 raise ValueError("请求体应为对象")
             if path == "/api/chat":
