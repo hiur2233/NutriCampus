@@ -26,10 +26,13 @@ class HTTPTests(unittest.TestCase):
         cls.addClassCleanup(thread.join)
         cls.addClassCleanup(cls.server.shutdown)
 
-    def request(self, path, body=None, mime="application/json"):
+    def request(self, path, body=None, mime="application/json", *, length=None):
         conn = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
         try:
-            conn.request("GET" if body is None else "POST", path, body, {"Content-Type": mime})
+            headers = {"Content-Type": mime}
+            if length is not None:
+                headers["Content-Length"] = str(length)
+            conn.request("GET" if body is None else "POST", path, body, headers)
             response = conn.getresponse()
             return response.status, json.loads(response.read())
         finally:
@@ -55,7 +58,8 @@ class HTTPTests(unittest.TestCase):
         for raw in (b"null", b"[]", b"{", b'{"budget_fen":false}'):
             self.assertEqual(self.request("/api/plan", raw)[0], 400)
         self.assertEqual(self.request("/api/plan", b"{}", "text/plain")[0], 415)
-        self.assertEqual(self.request("/api/plan", b" " * 131073)[0], 413)
+        # The server rejects the declared size before reading the body.
+        self.assertEqual(self.request("/api/plan", b"", length=131073)[0], 413)
         self.assertEqual(self.request("/api/chat", b"{}")[0], 400)
         self.assertEqual(self.request("/api/chat", b'{"text":"swap"}')[1]["status"], "needs_clarification")
         self.assertEqual(self.request("/api/menu-preview", b"")[0], 503)

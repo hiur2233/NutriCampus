@@ -1,0 +1,21 @@
+{
+  "run_id": "demo-smoke-20261201",
+  "timestamp_utc": "2026-12-01T13:56:01.419904+00:00",
+  "git_base": "14cb518567ec50da8fffb468af123d3a6f68462c",
+  "runner_sha256": {
+    "baseline.py": "a3d72af358630a0941b51575c427d46ae83fe89f4efe981249508676df7b607c",
+    "run.py": "ff9472a08adcac0c8929a1da0d2025984d09d761b73ca913d99d51f7c5f18a23",
+    "scoring.py": "b62a2289810aa76f03da5f3df9458a1d234bda97c3cefdcd2de7145cafb7abf3"
+  },
+  "python": "3.13.9",
+  "os": "Windows-11-10.0.26200-SP0",
+  "repeat": 3,
+  "dataset_version": "v3-demo-smoke-v1",
+  "dataset_source": "V3 原型演示菜单及 A 组冒烟场景",
+  "split": "smoke",
+  "dataset_sha256": "fa79867ea9493fdff5ec2feeb233a64bdd3cfbe4125d0368856eb05fe9f496ae",
+  "case_count": 13,
+  "settings": {},
+  "adapters": [],
+  "scope": "demo_smoke"
+}
