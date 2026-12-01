@@ -1,0 +1,146 @@
+"""A-owned adapters for the v1 HTTP contract."""
+from copy import deepcopy
+from dataclasses import dataclass
+from importlib import import_module
+import logging
+import os
+
+from . import core
+
+
+LOG = logging.getLogger(__name__)
+STATUSES = {"ok", "infeasible", "needs_clarification", "degraded"}
+EVENT_STATUSES = {"started", "completed", "failed", "skipped"}
+
+
+class InvalidResult(RuntimeError):
+    """An integration violated the local API contract."""
+
+
+def event(node, status, detail):
+    return {"node": node, "status": status, "detail": detail}
+
+
+def degraded_chat():
+    return {
+        "status": "degraded", "mode": "rule", "plans": [],
+        "events": [event("agent", "failed", "对话服务暂不可用")],
+        "warnings": ["未应用对话中的条件。请在表单确认限制后重新配餐。"],
+    }
+
+
+def _copy_dishes(dishes):
+    return [d.copy() for d in dishes]
+
+
+def checked_result(result, payload, dishes, *, agent=False, validator=None):
+    if not isinstance(result, dict) or result.get("status") not in tuple(STATUSES):
+        raise InvalidResult("invalid result status")
+    if result.get("mode") not in (("rule", "live_model") if agent else ("rule",)):
+        raise InvalidResult("invalid result mode")
+    plans = result.get("plans")
+    warnings = result.get("warnings")
+    events = result.get("events", [])
+    if not isinstance(plans, list) or not isinstance(warnings, list) or not isinstance(events, list):
+        raise InvalidResult("invalid result collections")
+    if any(not isinstance(w, str) for w in warnings) or any(
+        not isinstance(e, dict) or not isinstance(e.get("node"), str)
+        or e.get("status") not in tuple(EVENT_STATUSES) or not isinstance(e.get("detail"), str)
+        for e in events
+    ):
+        raise InvalidResult("invalid warning or event")
+    if ((result["status"] == "ok" and not plans)
+            or (result["status"] in ("infeasible", "needs_clarification") and plans)):
+        raise InvalidResult("plans contradict result status")
+
+    inventory = {d["id"]: d for d in dishes}
+    checked = []
+    for plan in plans:
+        if not isinstance(plan, dict) or not all(isinstance(plan.get(k), str) for k in ("title", "reason")):
+            raise InvalidResult("invalid plan")
+        ids = plan.get("ids")
+        check = core.validate_plan(ids, payload, dishes)
+        if not check["pass"]:
+            raise InvalidResult("plan violates confirmed constraints")
+        if validator is not None:
+            independent = validator(list(ids), dict(payload), _copy_dishes(dishes))
+            if not isinstance(independent, dict) or independent.get("pass") is not True:
+                raise InvalidResult("optimization validator rejected plan")
+            if independent.get("price_fen") != check["price_fen"]:
+                raise InvalidResult("optimization validator returned inconsistent price")
+        items = [inventory[i].copy() for i in ids]
+        # The local menu controls dish facts and price. Current verified menu CSVs
+        # have no recipe quantities, so nutrition remains unknown for collected rows.
+        checked.append({"ids": list(ids), "title": plan["title"], "reason": plan["reason"],
+                        "price_fen": check["price_fen"], "items": items,
+                        "nutrition": core._nutrition(items)})
+    return {"status": result["status"], "mode": result["mode"], "plans": checked,
+            "warnings": warnings, "events": [*events, event(
+                "validate", "completed" if checked else "skipped",
+                f"按 SQLite 菜单独立复核 {len(checked)} 个方案"
+            )]}
+
+
+def _load(setting):
+    name = os.environ.get(setting, "").strip()
+    if not name:
+        return None
+    try:
+        return import_module(name)
+    except ImportError:
+        LOG.exception("Could not load %s module %s", setting, name)
+        return None
+
+
+def _callable(module, attr):
+    fn = getattr(module, attr, None)
+    return fn if callable(fn) else None
+
+
+@dataclass(frozen=True)
+class Integrations:
+    solver: object = None
+    validator: object = None
+    agent: object = None
+    preview: object = None
+    live: bool = False
+
+    @classmethod
+    def from_environment(cls):
+        opt = _load("NUTRICAMPUS_OPTIMIZER_MODULE")
+        agent = _load("NUTRICAMPUS_AGENT_MODULE")
+        return cls(_callable(opt, "solve"), _callable(opt, "validate_plan"),
+                   _callable(agent, "run"), _callable(agent, "preview"),
+                   os.environ.get("NUTRICAMPUS_ENABLE_LIVE") == "1")
+
+    def plan(self, payload, dishes):
+        if self.solver is not None and self.validator is not None:
+            try:
+                raw = self.solver(deepcopy(payload), _copy_dishes(dishes))
+                return checked_result(raw, payload, dishes, validator=self.validator)
+            except Exception as exc:
+                LOG.warning("Optimizer fell back to baseline (%s)", type(exc).__name__)
+                failure = [event("optimizer", "failed", "优化模块暂不可用，已改用本地枚举")]
+        else:
+            failure = []
+        result = core.plan(payload, dishes)
+        result["events"] = failure + [event("solve", "completed", f"已枚举 {result['candidate_count']} 个可行餐盘")]
+        normalized = checked_result(result, payload, dishes)
+        # Preserve v1-compatible diagnostics already returned by local enumeration.
+        result.update(normalized)
+        return result
+
+    def chat(self, payload, dishes, configured):
+        if not (self.live and configured and self.agent):
+            return {"status": "needs_clarification", "mode": "rule",
+                    "plans": [], "events": [],
+                    "warnings": ["对话服务未启用。请将要求确认到条件表单后生成餐盘。"]}
+        def solve(conditions, _dishes):
+            return self.plan(conditions, dishes)
+
+        try:
+            result = self.agent(deepcopy(payload), solve, lambda: _copy_dishes(dishes))
+            return checked_result(result, payload, dishes, agent=True)
+        except Exception as exc:
+            LOG.warning("Chat integration degraded (%s)", type(exc).__name__)
+            return degraded_chat()
