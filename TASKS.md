@@ -9,7 +9,7 @@
 |TASK-003 菜单小样|E 待开始|见 E 包，依赖采集许可|
 |TASK-004 模型与环境冒烟|A/B/E 进行中|A 验证后端运行环境，E 负责 DeepSeek 配置和连通性，B 负责产品调用；模型验证保留脱敏用量及失败证据|
 |TASK-005 接口设计|A 已完成|本次 TASK-007 提交 v1 合同与 Mock|
-|TASK-006 实验协议|A/E 待开始|冻结合同后 E 交 cases，A 组织规则/LLM 对比及原始输出|
+|TASK-006 实验协议|A/E 进行中|A 提交评价框架和枚举/HTTP 基线。正式对比等待 E 的冻结题集及 B/C 变体；参见 [实验协议](reports/experiments/README.md)|
 |TASK-007 公共协议|A 已完成|[任务包](taskpacks/A-CONTROL-BACKEND.md) 包含文件边界、依赖和验收|
 |TASK-009 智能体|B 待开始|[任务包](taskpacks/B-AGENT.md) 包含文件边界、依赖和验收|
 |TASK-010 优化|C 待开始|[任务包](taskpacks/C-OPTIMIZATION.md) 包含文件边界、依赖和验收|
