@@ -128,5 +128,5 @@ python -c "import json,jsonschema,pathlib; ..."
 待确认事项 / PR：
 
 - PR [#10](https://github.com/hiur2233/NutriCampus/pull/10) 已创建，目标分支 `main`，当前等待审核。
-- 2026-12-02 扩展补全已追加到同一 PR，待重新运行远端 CI 和人工审核。
+- 2026-12-02 扩展提交 `718c6eb`、证据回填 `56f5a92` 已推送到 PR #10；GitHub Actions Windows 与 Ubuntu 检查均通过，当前等待人工审核。
 - 公共合同无需变更；联调 B 组真实对话、E 组采集数据后需重新执行浏览器 smoke。
