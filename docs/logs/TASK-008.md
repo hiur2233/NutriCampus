@@ -1,0 +1,1 @@
+A 组使用 Codex 开发子 Agent backend 接通本地 HTTP 和 SQLite。实际运行 python -m unittest discover -s tests/backend -p test_http.py，两项通过。测试使用临时库、本机 TCP，无供应商调用。启动 python -m services.api.server --port 8000。聊天和图片识别依赖 B 的后续集成。
