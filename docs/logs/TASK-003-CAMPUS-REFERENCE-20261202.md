@@ -35,6 +35,6 @@ Python 3.13.9 在旧版数据库运行 16 个场景各 3 次。枚举在 42 次�
 ## 自动化验证
 
 - 本机 SQLite 测试首先暴露了 Windows 测试连接关闭问题，改为显式关闭后通过。当前 Windows 执行环境的回环 HTTP 请求被系统权限拒绝（WinError 10013），因此用 GitHub Actions 的 Windows 与 Ubuntu 实际 HTTP 回归补验。
-- [GitHub Actions 运行 46898139507](https://github.com/hiur2233/NutriCampus/actions/runs/46898139507) 中双系统后端各 31 项通过。Ubuntu 安装实际 OR-Tools 9.15.6755，C 组 42 项测试与校验、A 组合并联调 1 项、校园模式合成回归 4 项、B 组 22 项和 D 组合同 7 项通过，统一证据验证 133 条。演示截图作业成功，当前待补真实校园页面截图。
+- [GitHub Actions 运行 46898139507](https://github.com/hiur2233/NutriCampus/actions/runs/46898139507) 中双系统后端各 31 项通过。Ubuntu 安装实际 OR-Tools 9.15.6755，C 组 42 项测试与校验、A 组合并联调 1 项、校园模式合成回归 4 项、B 组 22 项和 D 组合同 7 项通过，统一证据验证 133 条。追加旧版实测后，证据回归发现两条新事件的 run_id 缺失或类型错误，已分别补为本地实验标识和 Actions 运行标识。演示截图作业成功，当前待补真实校园页面截图。
 
 复现命令见[后端说明](../../services/api/README.md)。
