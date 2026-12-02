@@ -19,5 +19,5 @@ Result：status 为 ok/infeasible/needs_clarification/degraded，mode 为 rule/l
 
 服务通过 `--menu-mode campus` 选择校园参考库，`--menu-mode demo` 选择 27 条独立演示数据。省略参数沿用原快照行为。
 校园模式下，状态和菜单含 `menu_mode:"campus"`，菜单还含 `school` 和 `notice`。配餐及对话返回同一模式标识和价格、供应提示。
-校园菜品 `origin:"collected"`，`review_state` 为 `needs_review`（OCR 整理）或 `verified`（已有人工核验记录），`source_ids` 关联采集来源。价格为整数分，`price_unit` 为“份”或“套”。`meal_slots` 仅表示原记录标注，空数组表示未知。
+校园菜品 `origin:"collected"`，`review_state` 为 `needs_review`（OCR 整理）或 `verified`（已有人工核验记录），`source_ids` 关联采集来源。价格为整数分，`price_unit` 保存标注计价单位，如“份”“套”或“个”。`meal_slots` 仅表示原记录标注，空数组表示未知。
 校园菜品在 HTTP 输出的 `available:null` 和 `supply_status:"unknown"` 表示当前供应未知。推荐资格用 `reference_eligible:true` 表示。后端在 C 的布尔字段接口内映射该资格，返回前按公开字段还原。明确排除条件仍要求配料已知且为 false。

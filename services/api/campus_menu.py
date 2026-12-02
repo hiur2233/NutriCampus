@@ -73,6 +73,17 @@ def _verified(row):
     return bool(row["reviewer_id"]) and when.utcoffset() is not None
 
 
+def _price_unit(row):
+    unit = row.get("price_unit", "")
+    if not unit:
+        match = re.search(r"(?:^|[；;])计价单位=([^；;]+)", row.get("notes", ""))
+        unit = match[1] if match else ("套" if row["price_basis"] == "package" else "份")
+    unit = _clean(unit)
+    if not re.fullmatch(r"(?:[1-9][0-9]{0,2})?[份套个碗盘杯瓶盒只块片根串袋屉笼颗包张]", unit):
+        raise ValueError("计价单位待确认")
+    return unit
+
+
 def _reference(row, sources, locations):
     if row["record_origin"] != "collected":
         raise ValueError("并非校园采集资料")
@@ -117,7 +128,7 @@ def _reference(row, sources, locations):
         "id": row["offering_id"], "name": name, "canteen": canteen, "window": window,
         "category": category, "price_fen": int(row["price_fen"]), "origin": "collected",
         "source": "；".join(source_ids), "source_ids": source_ids,
-        "review_state": row["review_state"], "price_unit": "套" if basis == "package" else "份",
+        "review_state": row["review_state"], "price_unit": _price_unit(row), "price_basis": basis,
         "school": SCHOOL, "canteen_id": canteen_id, "window_id": window_id,
         "meal_slots": [row["meal_slot"]] if row["meal_slot"] not in ("", "unknown") else [],
         "supply_status": "unknown", "reference_eligible": True, **tags,

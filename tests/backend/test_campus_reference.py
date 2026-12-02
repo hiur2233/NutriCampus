@@ -35,7 +35,7 @@ class CampusReferenceTest(unittest.TestCase):
         self.locations = {"canteens": {"east": "养贤府"}, "school_ids": ["school-fixture"]}
         self.base = [
             self.item("staple", "staple", "200"),
-            self.item("protein", "protein_side", "400"),
+            self.item("protein", "protein_side", "400", notes="价目原文=4元；计价单位=个"),
             self.item("veg", "vegetable", "300"),
             self.item("combo", "combo", "1000", canteen_id="家和堂", price_basis="package"),
         ]
@@ -52,7 +52,7 @@ class CampusReferenceTest(unittest.TestCase):
 
     def write_rows(self, rows):
         with self.menu_csv.open("w", newline="", encoding="utf-8") as stream:
-            writer = csv.DictWriter(stream, fieldnames=sorted(campus_menu.MENU_FIELDS))
+            writer = csv.DictWriter(stream, fieldnames=sorted(campus_menu.MENU_FIELDS | {"notes"}))
             writer.writeheader()
             writer.writerows(rows)
 
@@ -80,6 +80,8 @@ class CampusReferenceTest(unittest.TestCase):
         })
         dishes = {item["id"]: item for item in campus_menu.menu()}
         self.assertIsNone(dishes["protein"]["egg"])
+        self.assertEqual(dishes["protein"]["price_unit"], "个")
+        self.assertEqual(dishes["combo"]["price_unit"], "套")
         self.assertIs(dishes["reviewed-staple"]["egg"], False)
         self.assertEqual(dishes["reviewed-staple"]["review_state"], "verified")
         self.assertEqual(dishes["reviewed-staple"]["source_ids"], ["SRC-FIXTURE-1", "SRC-FIXTURE-2"])
