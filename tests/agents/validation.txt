@@ -1,0 +1,27 @@
+test_bad_json_and_timeout_metadata (test_workflow.ModelAdapterTests.test_bad_json_and_timeout_metadata) ... ok
+test_https_validation (test_workflow.ModelAdapterTests.test_https_validation) ... ok
+test_json_usage_and_redacted_metadata (test_workflow.ModelAdapterTests.test_json_usage_and_redacted_metadata) ... ok
+test_live_disabled_gate (test_workflow.ModelAdapterTests.test_live_disabled_gate) ... ok
+test_ambiguity (test_workflow.WorkflowTests.test_ambiguity) ... ok
+test_closed_loop_and_outer_contract (test_workflow.WorkflowTests.test_closed_loop_and_outer_contract) ... ok
+test_existing_A_adapter (test_workflow.WorkflowTests.test_existing_A_adapter) ... ok
+test_fabricated_dish_and_price_are_rejected (test_workflow.WorkflowTests.test_fabricated_dish_and_price_are_rejected) ... ok
+test_input_snapshot_not_mutated (test_workflow.WorkflowTests.test_input_snapshot_not_mutated) ... ok
+test_invalid_intents (test_workflow.WorkflowTests.test_invalid_intents) ... ok
+test_keep_previous_and_confirmed_exclusions (test_workflow.WorkflowTests.test_keep_previous_and_confirmed_exclusions) ... ok
+test_menu_failure (test_workflow.WorkflowTests.test_menu_failure) ... ok
+test_missing_text (test_workflow.WorkflowTests.test_missing_text) ... ok
+test_no_configuration_never_calls_tools_or_provider (test_workflow.WorkflowTests.test_no_configuration_never_calls_tools_or_provider) ... ok
+test_no_solution_and_no_review_call (test_workflow.WorkflowTests.test_no_solution_and_no_review_call) ... ok
+test_relaxations_require_form_confirmation (test_workflow.WorkflowTests.test_relaxations_require_form_confirmation) ... ok
+test_review_structure (test_workflow.WorkflowTests.test_review_structure) ... ok
+test_solver_failure (test_workflow.WorkflowTests.test_solver_failure) ... ok
+test_timeouts_at_both_model_nodes (test_workflow.WorkflowTests.test_timeouts_at_both_model_nodes) ... ok
+test_unexpected_tool_exception_is_safe (test_workflow.WorkflowTests.test_unexpected_tool_exception_is_safe) ... ok
+test_unknown_ingredients_cannot_satisfy_exclusion (test_workflow.WorkflowTests.test_unknown_ingredients_cannot_satisfy_exclusion) ... ok
+test_unsupported_numeric_or_link_claims (test_workflow.WorkflowTests.test_unsupported_numeric_or_link_claims) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.071s
+
+OK

@@ -1,0 +1,87 @@
+# TASK-009 · B 组实际开发记录
+
+## 2026-12-01 · 接入现有工程与职责核对
+
+- 成员：B；本地分支：`task/TASK-009-agent`。
+- 基线：main `7e684c9955889f8fac080aaa835ec8a5dcc5a0ca`。
+- 已核对 PR #2 合并提交 `88aef45`，正式公共接口已进入 main；PR #4 合并提交 `0ceebb8`，开发证据规范已建立。
+- 任务板当前将 TASK-009 标为待开始。本轮按用户最后提出的疑问，先解释七份附件、五组职责及 B 的边界，并读取现有工程；尚未实现 B 业务模块，不声称交付或通过业务验收。
+
+### 实际读取
+
+完整读取用户提供的 A/B/C/D/E 指令、包内 README、AI-DEVELOPMENT-RECORD。读取仓库 README、AI_START_HERE、AGENTS、TASKS、PROJECT_STATUS、DECISION_LOG、CONTRIBUTING、contracts/API.md、contracts/mock.json、taskpacks/B-AGENT.md、agents/README.md、services/api/integrations.py、config.py、core.py、docs/evidence/README.md、schema.json、B/README.md 及任务日志模板。另查阅实际提交历史和远程任务分支。
+
+### 正式协议与交接
+
+- `run(payload, solve, menu)`：B 接收 A 注入的查询和求解工具，不复制数据库或 C 的算法。
+- 金额以人民币整数分传递；事件仅采用 `{node, status, detail}`。
+- 确认硬条件必须跨轮保留，歧义和冲突追问；降级、测试替身、真实模型调用分别说明。
+- A 的现有外层校验仍以原 payload 独立复核，因此未来若允许对话放宽或替换既有硬条件，需先与 A 核对确认/状态传递方式；本轮不擅改公共合同或 A 的适配器。
+- 附件要求“统计系统未建时先记录”；main 已具正式 schema，使用 `docs/evidence/B/TASK-009.jsonl`，不创建全局统计或修改其他成员记录。
+
+### 工具、AI 与真实性
+
+- 平台：Codex。具体服务模型版本无法从可见工具可靠核对，记 null。
+- 实际工具：PowerShell、Get-Content、Git、rg、网络读取工具。未使用开发子 Agent，未运行产品 Agent，未安装或执行本任务专用 Skill，未调用产品模型 API，未进行付费请求。
+- 本轮用户关键要求：继承最新 main；本人负责 B；完整阅读记录要求；解释多份文件和分工，避免越权写入。
+
+### 失败与限制
+
+- 网页读取 GitHub 未成功；首次 Git 网络访问失败，取得只读网络权限后 `git ls-remote` 与克隆成功。
+- GitHub 公共 API 返回 403 rate limit；改用实际 Git 历史核对版本与 PR 合并事实。
+- `python --version` 命中了 WindowsApps 的不可执行占位程序。本轮未安装运行时，未执行 Python 测试或官方 evidence 校验器，不声称测试通过。后续代码开发前需定位可用 Python。
+- 本轮未上传 GitHub、未创建 PR、未修改任务表或公共统计。远程在核对时未发现 `task/TASK-009*` 执行分支，本地建立本人任务分支。
+
+### 本轮文件变化与验证
+
+仅新增本人 `docs/logs/TASK-009.md` 与 `docs/evidence/B/TASK-009.jsonl`。执行 Git 状态与差异检查；结构化记录使用正式字段。没有业务代码变更，业务测试、实时模型与端到端验证均未执行。
+
+### 待人工确认与依赖
+
+E 的真实菜单、知识片段和模型连通性结果尚未在本轮发现；真实调用依赖已授权模型与预算，图片识别依赖获许可图片。以上属于依赖，不将计划或替身写成真实调用证据。
+
+## 2026-12-01 · 第一阶段文字闭环实际开发
+
+用户明确询问 B 是否需要真实模型 API、担心本周交付后，继续实现文字闭环，不重建整个项目。再次核对远程 main 仍为上述 SHA。
+
+- 新增 `agents/__init__.py`、`agents/model.py`、`agents/workflow.py`、`agents/TEXT_WORKFLOW.md` 和 `tests/agents/test_workflow.py`，仅写 B 授权目录及本人日志、证据。
+- 默认禁止真实调用；只有后台 live flag 与模型配置齐全时才可请求。环境变量沿用正式后端配置，未修改共享依赖。
+- Supervisor 为结构化模型节点；Planning 为注入工具调用；Review 为复核与模型解释节点。使用 Python 标准库轻量工作流，未声称使用 LangGraph 或三个自治智能体；测试替身与真实模型严格区分。
+- 关键 Prompt v1 为源码中的 `SUPERVISOR_PROMPT`、`REVIEW_PROMPT`；迭代增加解释数值、链接和超范围词语拦截。该检查不能保证解释语义全部正确，仍需真实调用与人工验收。
+- 复用 A 的 `validate_plan`，保留原始与收紧后的条件；模型不能修改工具金额、菜品与营养事实。放宽条件仍要求用户通过表单确认，公共合同未变。
+- 模型调用元数据仅含脱敏运行标识、模型、耗时、状态、供应商返回的 usage；未知费用为 null，不记录凭据、隐藏推理、原始请求或错误响应。
+- 通过内置依赖定位工具找到 Python 3.12.14，修复此前命中不可执行 WindowsApps 占位程序的问题。没有安装外部 Skill 或创建开发子 Agent；具体开发模型版本仍未知。
+
+### 实际测试
+
+1. 初始版本 `python -B -m unittest discover -s tests/agents -p 'test_*.py' -v`：20 项通过（工具实际输出），随后补充两项回归。
+2. 修改后同命令：22 项通过、0失败、0跳过；输出 `tests/agents/validation.txt`，run_id `TASK-009-B-tests-20261201-r2`。
+3. `python -B -m unittest discover -s tests/backend -p 'test_integration.py' -v`：7 项通过、0失败、0跳过；输出 `tests/agents/backend-integration-validation.txt`，run_id `TASK-009-B-backend-20261201-r1`。没有修改 A 的测试。
+
+测试实际使用应用内置 Python 的绝对路径替代失效的 python 别名。所有模型输出均来自明确标记的替身；真实产品模型请求数为0。
+
+### 未完成与待验证
+
+尚无产品密钥、调用预算和真实调用授权，因此未做实时冒烟或真实模型实验；没有全前端端到端验证。BM25 RAG、E 语料适配、菜单图像草稿识别尚未实现，不计为已完成；TASK-009 不标为全部完成。未推送或创建 PR，公共任务表和其他成员文件保持原样。
+
+交付前检查：正式 scripts/validate_evidence.py 退出码 0，当前全仓42条事件通过格式核验（不是42项B测试）；git diff --check 退出码0。仅本人授权范围有改动。
+
+## 2026-12-01 · GitHub 提交能力验证
+
+用户要求优先完成12月7日汇报第一版，并明确要求验证GitHub提交操作。说明菜单图像识别仅指菜单价目表转待核验草稿，不是逐菜称重或识别人像。
+
+- 本地阶段成功：仅暂存B所属9个文件，git diff --cached --check通过；建立提交 d3c7af71a994bf5d72fb25494c9f7399f6618a8c，分支 task/TASK-009-agent。没有提交 main 或其他成员文件。
+- 远程阶段未成功：git fetch origin main 返回 Connection was reset；HTTP/1.1重试长时间未完成，已中止。实际 git push --set-upstream origin HEAD:refs/heads/task/TASK-009-agent 返回无法连接 github.com 的443端口。因此不能确认写权限，不声称已上传或创建PR。未强推。
+- 使用 plugin-management:plugin-management 0.1.0，手动读取 C:/Users/Dell/.codex/plugins/cache/openai-curated-remote/plugin-management/0.1.0/skills/plugin-management/SKILL.md。实际执行搜索和建议步骤；找到GitHub插件但未安装/连接，需要用户通过正规授权界面操作。没有索取密码或Token。
+- 开发模型版本仍未知；没有创建子Agent或发起真实产品模型调用。
+- 该段是本地提交后的记录；后续将作为独立记录提交，不将本地SHA冒充远程GitHub链接。
+
+## 2026-12-01 23:02 +08:00 · GitHub 上传验证成功
+
+- 因用户切换工作目录，将原B任务分支连同 d3c7af7、f7b5f0a 两个本地提交完整克隆到当前D盘工作目录，保留历史，没有重建业务项目或丢弃既有成果。
+- 受限环境的Git子进程曾报MSYS权限错误，按执行审批要求在获准环境重试，本地继承成功。
+- Git直连仍出现网络重置或低速超时。检查发现本机已启用HTTP代理，随后只对本次Git命令使用现有代理，不修改系统或全局Git网络设置。
+- git fetch origin main 成功，FETCH_HEAD为 7e684c9955889f8fac080aaa835ec8a5dcc5a0ca，与开发基线相同。
+- git push --set-upstream origin HEAD:refs/heads/task/TASK-009-agent 成功，新建远程B分支，未修改main，未使用强推。
+- git ls-remote 读回远程 task/TASK-009-agent 为 f7b5f0a604503d9e9b988a38efadc808b5e94cec，与本地HEAD完全一致，实际证明远程上传成功。该SHA是补充本记录之前的已上传提交。
+- 本次仅验证GitHub代码上传，未启用产品模型、未调用DeepSeek、未购买额度、未创建或合并PR。下一步由A审核B分支并安排真实模型联调。

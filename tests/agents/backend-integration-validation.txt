@@ -1,0 +1,16 @@
+test_agent_cannot_relax_confirmed_exclusions (test_integration.IntegrationTests.test_agent_cannot_relax_confirmed_exclusions) ... Chat integration degraded (InvalidResult)
+ok
+test_env_file_precedence_and_safe_default (test_integration.IntegrationTests.test_env_file_precedence_and_safe_default) ... ok
+test_import_dry_run_and_invalid_replacements (test_integration.IntegrationTests.test_import_dry_run_and_invalid_replacements) ... ok
+test_optimizer_and_agent_failure (test_integration.IntegrationTests.test_optimizer_and_agent_failure) ... Optimizer fell back to baseline (TimeoutError)
+Chat integration degraded (TimeoutError)
+ok
+test_optimizer_validation_failure_keeps_confirmed_exclusions (test_integration.IntegrationTests.test_optimizer_validation_failure_keeps_confirmed_exclusions) ... Optimizer fell back to baseline (RuntimeError)
+ok
+test_preview_is_draft_and_never_imports (test_integration.IntegrationTests.test_preview_is_draft_and_never_imports) ... ok
+test_same_origin_asset_agent_and_optimizer (test_integration.IntegrationTests.test_same_origin_asset_agent_and_optimizer) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 3.818s
+
+OK
