@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f6f1">
+    <meta name="description" content="膳知校园配餐工作台：根据预算、食堂、口味和运动目标生成有依据的单餐建议。">
+    <title>膳知 · 校园配餐工作台</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">跳到主要内容</a>
+
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="主导航">
+        <a class="brand" href="#overview" data-view-link="overview" aria-label="膳知首页">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" role="img">
+              <path d="M16 4c2.5 4.8 2.4 10.2-.2 15.8C13.2 14.4 13.4 9 16 4Z" fill="currentColor"></path>
+              <path d="M8.2 10.7c4.1 1.3 7.2 4.6 8.8 9.7-5.1-.3-8.5-2.9-8.8-9.7Z" fill="currentColor" opacity=".72"></path>
+              <path d="M23.8 10.7c.5 6.8-2.9 9.4-8 9.7 1.6-5.1 4.4-8.4 8-9.7Z" fill="currentColor" opacity=".86"></path>
+              <path d="M8 22.3h16" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"></path>
+            </svg>
+          </span>
+          <span>
+            <strong>膳知</strong>
+            <small>NutriCampus</small>
+          </span>
+        </a>
+
+        <p class="nav-label">工作台</p>
+        <nav class="primary-nav">
+          <button class="nav-item is-active" type="button" data-view="overview" aria-current="page">
+            <span class="nav-icon" data-icon="home"></span>
+            <span>今日概览</span>
+          </button>
+          <button class="nav-item" type="button" data-view="plan">
+            <span class="nav-icon" data-icon="sparkles"></span>
+            <span>今日配餐</span>
+          </button>
+          <button class="nav-item" type="button" data-view="menu">
+            <span class="nav-icon" data-icon="menu"></span>
+            <span>校园菜单</span>
+            <span class="nav-count" id="menu-count" aria-label="菜单数量">0</span>
+          </button>
+          <button class="nav-item" type="button" data-view="records">
+            <span class="nav-icon" data-icon="notebook"></span>
+            <span>我的记录</span>
+          </button>
+          <button class="nav-item" type="button" data-view="decision">
+            <span class="nav-icon" data-icon="flask"></span>
+            <span>决策实验室</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-spacer"></div>
+
+        <section class="service-mini" aria-labelledby="service-mini-title">
+          <div class="service-mini-head">
+            <span class="service-dot" id="service-dot" aria-hidden="true"></span>
+            <strong id="service-mini-title">正在连接</strong>
+          </div>
+          <p id="service-mini-copy">检查本地菜单与配餐服务</p>
+          <div class="service-actions">
+            <button class="text-button" type="button" id="retry-connection">重新检查</button>
+            <button class="text-button" type="button" id="adapter-mode-toggle">切换 Mock</button>
+          </div>
+        </section>
+
+        <div class="profile-mini">
+          <span class="avatar" aria-hidden="true">同</span>
+          <span>
+            <strong>校园同学</strong>
+            <small>一般健康教育模式</small>
+          </span>
+        </div>
+      </aside>
+
+      <div class="workspace">
+        <header class="topbar">
+          <a class="mobile-brand" href="#overview" data-view-link="overview" aria-label="膳知首页">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 32 32">
+                <path d="M16 4c2.5 4.8 2.4 10.2-.2 15.8C13.2 14.4 13.4 9 16 4Z" fill="currentColor"></path>
+                <path d="M8.2 10.7c4.1 1.3 7.2 4.6 8.8 9.7-5.1-.3-8.5-2.9-8.8-9.7Z" fill="currentColor" opacity=".72"></path>
+                <path d="M23.8 10.7c.5 6.8-2.9 9.4-8 9.7 1.6-5.1 4.4-8.4 8-9.7Z" fill="currentColor" opacity=".86"></path>
+              </svg>
+            </span>
+            <strong>膳知</strong>
+          </a>
+
+          <div class="today-label">
+            <span class="sun-icon" data-icon="sun"></span>
+            <span>
+              <small id="today-date">今天</small>
+              <strong>午餐工作台</strong>
+            </span>
+          </div>
+
+          <div class="topbar-actions">
+            <button class="service-pill" type="button" id="service-pill" aria-live="polite">
+              <span class="service-dot"></span>
+              <span>连接中</span>
+            </button>
+            <button class="icon-button" type="button" id="help-button" aria-label="使用说明" title="使用说明">
+              <span data-icon="help"></span>
+            </button>
+          </div>
+        </header>
+
+        <main id="main-content" tabindex="-1">
+          <div class="offline-banner" id="offline-banner" role="alert" hidden>
+            <div>
+              <strong>配餐服务未连接</strong>
+              <p>当前无法读取食堂菜单，页面不会使用演示动画冒充配餐结果。请启动本地 API 后重试。</p>
+            </div>
+            <code>python -m services.api.server --port 8000 --web-dir apps/web</code>
+            <button class="button button-small button-dark" type="button" id="offline-retry">重新连接</button>
+          </div>
+          <div class="mock-banner" id="mock-banner" role="status" hidden>
+            <span data-icon="test-tube"></span>
+            <p><strong>Mock 合同演示模式</strong> 页面读取 <code>apps/web/mock-contract.json</code>，不会调用 <code>/api/plan</code> 或 <code>/api/chat</code>。所有结果均为明确标注的测试夹具，可随时切回真实 HTTP。</p>
+            <button class="text-button" type="button" id="mock-to-http">切回真实 HTTP</button>
+          </div>
+
+          <section class="view is-active" id="view-overview" data-view-panel="overview" aria-labelledby="overview-title">
+            <div class="overview-hero">
+              <div>
+                <p class="eyebrow"><span></span> TODAY AT A GLANCE</p>
+                <h1 id="overview-title">今天，从真实数据开始。</h1>
+                <p class="hero-copy">菜单、供应、数据来源与当前餐盘在这里汇合。没有读取到的数据会保持空白，不使用演示内容冒充真实采集。</p>
+              </div>
+              <div class="overview-actions">
+                <button class="button button-primary button-large" type="button" data-view-link="plan">
+                  <span data-icon="sparkles"></span><span>开始配餐</span><span data-icon="arrow-right"></span>
+                </button>
+                <button class="button button-secondary" type="button" data-view-link="decision">
+                  <span data-icon="flask"></span><span>查看执行详情</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="overview-metrics" aria-label="真实数据摘要">
+              <article class="metric-card metric-green">
+                <span class="metric-icon" data-icon="bowl"></span>
+                <div><small>菜单菜品</small><strong id="overview-dish-count">—</strong><span>道当前记录</span></div>
+              </article>
+              <article class="metric-card metric-blue">
+                <span class="metric-icon" data-icon="building"></span>
+                <div><small>覆盖食堂</small><strong id="overview-canteen-count">—</strong><span>个可筛选食堂</span></div>
+              </article>
+              <article class="metric-card metric-amber">
+                <span class="metric-icon" data-icon="check-circle"></span>
+                <div><small>供应已确认</small><strong id="overview-available-count">—</strong><span>道当前可选</span></div>
+              </article>
+              <article class="metric-card metric-purple">
+                <span class="metric-icon" data-icon="notebook"></span>
+                <div><small>本机记录</small><strong id="overview-record-count">—</strong><span>次主动记录</span></div>
+              </article>
+            </div>
+
+            <div class="overview-grid">
+              <section class="panel overview-data-panel" aria-labelledby="overview-data-title">
+                <div class="panel-heading">
+                  <div>
+                    <span class="step-kicker">DATA COVERAGE</span>
+                    <h2 id="overview-data-title">数据构成与来源</h2>
+                  </div>
+                  <span class="mode-tag" id="overview-mode">读取中</span>
+                </div>
+                <div class="source-mix" id="overview-source-mix"></div>
+                <div class="data-footnote" id="overview-data-note">正在读取菜单来源。</div>
+              </section>
+
+              <section class="panel overview-today-panel" aria-labelledby="overview-today-title">
+                <div class="panel-heading">
+                  <div>
+                    <span class="step-kicker">CURRENT MEAL</span>
+                    <h2 id="overview-today-title">这一餐</h2>
+                  </div>
+                  <span class="quiet-badge"><span data-icon="clock"></span> 午餐</span>
+                </div>
+                <div id="overview-meal"></div>
+              </section>
+
+              <section class="panel overview-quality-panel" aria-labelledby="overview-quality-title">
+                <div class="panel-heading">
+                  <div>
+                    <span class="step-kicker">HONEST STATES</span>
+                    <h2 id="overview-quality-title">数据质量</h2>
+                  </div>
+                </div>
+                <div id="overview-quality"></div>
+              </section>
+            </div>
+          </section>
+
+          <section class="view" id="view-plan" data-view-panel="plan" aria-labelledby="plan-page-title" hidden>
+            <div class="hero">
+              <div>
+                <p class="eyebrow"><span></span> LUNCH, MADE CLEAR</p>
+                <h1 id="plan-page-title">今天，吃得刚好。</h1>
+                <p class="hero-copy">把预算、食堂和今天的节奏交给膳知。每个价格有来源，每段营养都标清依据。</p>
+              </div>
+              <div class="hero-note" aria-label="服务说明">
+                <span class="hero-note-icon" data-icon="shield-check"></span>
+                <p><strong>透明配餐</strong><br>金额以“分”校验，营养未知会如实保留。</p>
+              </div>
+            </div>
+
+            <div class="workspace-grid">
+              <div class="main-column">
+                <section class="panel conditions-panel" aria-labelledby="conditions-title">
+                  <div class="panel-heading">
+                    <div>
+                      <span class="step-kicker">01 · 设定场景</span>
+                      <h2 id="conditions-title">这一餐，怎么安排？</h2>
+                    </div>
+                    <span class="quiet-badge"><span data-icon="sliders"></span> 条件可随时调整</span>
+                  </div>
+
+                  <form id="conditions-form" novalidate>
+                    <fieldset class="form-section">
+                      <legend>预算</legend>
+                      <div class="budget-row">
+                        <div class="segmented budget-options" role="group" aria-label="单餐预算">
+                          <button type="button" class="segment" data-budget="1500">¥15</button>
+                          <button type="button" class="segment is-selected" data-budget="2000">¥20</button>
+                          <button type="button" class="segment" data-budget="2500">¥25</button>
+                          <button type="button" class="segment" data-budget="3000">¥30</button>
+                        </div>
+                        <label class="custom-budget">
+                          <span>自定义</span>
+                          <span class="input-with-affix"><span>¥</span><input id="custom-budget" inputmode="decimal" type="number" min="0.01" max="1000" step="0.01" value="20.00" aria-label="自定义预算，单位元"></span>
+                        </label>
+                      </div>
+                    </fieldset>
+
+                    <div class="form-row">
+                      <label class="field">
+                        <span>食堂</span>
+                        <span class="select-wrap">
+                          <select id="canteen-select">
+                            <option value="">所有食堂</option>
+                          </select>
+                          <span data-icon="chevron-down" aria-hidden="true"></span>
+                        </span>
+                      </label>
+
+                      <fieldset class="field">
+                        <legend>口味</legend>
+                        <div class="segmented compact" role="group" aria-label="口味偏好">
+                          <button type="button" class="segment is-selected" data-taste="all">都可以</button>
+                          <button type="button" class="segment" data-taste="mild">不吃辣</button>
+                          <button type="button" class="segment" data-taste="spicy">想吃辣</button>
+                        </div>
+                      </fieldset>
+                    </div>
+
+                    <fieldset class="form-section goal-section">
+                      <legend>今天的运动目标</legend>
+                      <div class="goal-grid" id="goal-grid">
+                        <button type="button" class="goal-card is-selected" data-goal="balanced" aria-pressed="true">
+                          <span class="goal-icon goal-icon-green" data-icon="leaf"></span>
+                          <span><strong>日常均衡</strong><small>谷薯、蔬菜与蛋白质搭配</small></span>
+                          <span class="goal-check" data-icon="check"></span>
+                        </button>
+                        <button type="button" class="goal-card" data-goal="strength" aria-pressed="false">
+                          <span class="goal-icon goal-icon-amber" data-icon="dumbbell"></span>
+                          <span><strong>力量训练</strong><small>关注可辨识的蛋白质线索</small></span>
+                          <span class="goal-check" data-icon="check"></span>
+                        </button>
+                        <button type="button" class="goal-card" data-goal="activity" aria-pressed="false">
+                          <span class="goal-icon goal-icon-blue" data-icon="activity"></span>
+                          <span><strong>活动日</strong><small>偏好完整的三菜组合</small></span>
+                          <span class="goal-check" data-icon="check"></span>
+                        </button>
+                      </div>
+                    </fieldset>
+
+                    <fieldset class="form-section pref-section">
+                      <legend>饮食偏好 <span>可多选</span></legend>
+                      <div class="chip-row" id="pref-chips">
+                        <button class="filter-chip" type="button" data-pref="noEgg" aria-pressed="false"><span data-icon="egg"></span>不吃蛋</button>
+                        <button class="filter-chip" type="button" data-pref="noMeat" aria-pressed="false"><span data-icon="leaf"></span>不吃肉</button>
+                        <button class="filter-chip" type="button" data-pref="noMushroom" aria-pressed="false"><span data-icon="mushroom"></span>不吃菌菇</button>
+                      </div>
+                    </fieldset>
+
+                    <div class="condition-summary" id="condition-summary" aria-live="polite"></div>
+
+                    <div class="form-actions">
+                      <button class="button button-primary button-large" id="generate-button" type="submit">
+                        <span data-icon="sparkles"></span>
+                        <span>生成我的午餐</span>
+                        <span class="button-arrow" data-icon="arrow-right"></span>
+                      </button>
+                      <p id="condition-hint">将选择同一食堂、未售罄且不超预算的组合。</p>
+                    </div>
+                  </form>
+                </section>
+
+                <section class="results-section" id="results-section" aria-labelledby="results-title">
+                  <div class="section-heading">
+                    <div>
+                      <span class="step-kicker">02 · 选择餐盘</span>
+                      <h2 id="results-title">今日建议</h2>
+                    </div>
+                    <div class="candidate-tabs" id="candidate-tabs" role="tablist" aria-label="候选餐盘"></div>
+                  </div>
+                  <div id="results-content" aria-live="polite">
+                    <div class="results-skeleton" aria-label="正在生成餐盘">
+                      <div class="skeleton-line skeleton-short"></div>
+                      <div class="skeleton-card"></div>
+                      <div class="skeleton-line"></div>
+                      <div class="skeleton-line skeleton-medium"></div>
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              <aside class="assistant-column" aria-label="换菜助手与执行详情">
+                <section class="panel assistant-panel">
+                  <div class="assistant-heading">
+                    <span class="assistant-orb" data-icon="wand"></span>
+                    <div>
+                      <span class="step-kicker">自然语言换菜</span>
+                      <h2>换菜助手</h2>
+                    </div>
+                    <span class="mode-tag" id="assistant-mode">检查中</span>
+                  </div>
+                  <div class="assistant-thread" id="assistant-thread" aria-live="polite">
+                    <div class="message message-assistant">
+                      <span class="message-avatar" aria-hidden="true"><span data-icon="sparkles"></span></span>
+                      <div>
+                        <p>告诉我哪道菜想换，我会先给出新餐盘与差值，确认后才会应用。</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="quick-prompts" id="quick-prompts" aria-label="换菜示例">
+                    <button type="button" data-prompt="换掉配菜，想试试鱼">换一道鱼</button>
+                    <button type="button" data-prompt="换掉最贵的一道菜">换个便宜点</button>
+                    <button type="button" data-prompt="蔬菜想换一种">换种蔬菜</button>
+                  </div>
+                  <div id="swap-preview"></div>
+                  <form class="chat-form" id="chat-form">
+                    <label class="sr-only" for="chat-input">描述你想怎么换菜</label>
+                    <textarea id="chat-input" maxlength="500" rows="2" placeholder="例如：换掉番茄炒蛋，想试试鱼"></textarea>
+                    <div class="chat-form-foot">
+                      <span><span data-icon="info"></span> 先预览，再应用</span>
+                      <button class="send-button" type="submit" id="chat-submit" aria-label="预览换菜">
+                        <span data-icon="arrow-up"></span>
+                      </button>
+                    </div>
+                  </form>
+                  <p class="assistant-footnote" id="assistant-footnote">对话服务状态将在连接后显示。</p>
+                </section>
+
+                <section class="panel events-panel" id="events-panel">
+                  <button class="events-toggle" type="button" id="events-toggle" aria-expanded="true" aria-controls="events-content">
+                    <span>
+                      <span class="step-kicker">执行详情</span>
+                      <strong>真实事件时间线</strong>
+                    </span>
+                    <span class="events-meta"><span id="event-count">0 个事件</span><span data-icon="chevron-down"></span></span>
+                  </button>
+                  <div class="events-content" id="events-content">
+                    <div class="events-empty" id="events-empty">
+                      <span data-icon="route"></span>
+                      <p>生成餐盘后，这里只展示服务端实际返回的事件。</p>
+                    </div>
+                    <ol class="timeline" id="events-list"></ol>
+                    <div class="event-request-meta" id="event-request-meta" hidden></div>
+                  </div>
+                </section>
+
+                <section class="source-note">
+                  <span data-icon="database"></span>
+                  <div>
+                    <strong>数据说明</strong>
+                    <p id="source-summary">等待读取菜单来源。</p>
+                  </div>
+                </section>
+              </aside>
+            </div>
+          </section>
+
+          <section class="view" id="view-menu" data-view-panel="menu" aria-labelledby="menu-page-title" hidden>
+            <div class="subpage-heading">
+              <div>
+                <p class="eyebrow"><span></span> CAMPUS MENU</p>
+                <h1 id="menu-page-title">校园菜单</h1>
+                <p>查看窗口、价格、供应和每道菜的证据来源。未知信息保持为空。</p>
+              </div>
+              <div class="subpage-stat">
+                <strong id="menu-available-count">0</strong>
+                <span>道当前可选</span>
+              </div>
+            </div>
+
+            <section class="panel draft-panel" aria-labelledby="draft-title">
+              <div class="draft-copy">
+                <span class="step-kicker">IMAGE → DRAFT</span>
+                <h2 id="draft-title">菜单识别草稿</h2>
+                <p>上传单张 JPEG/PNG 价目表，由服务端返回待核对字段。草稿不会自动写入菜单，未知值保持为空。</p>
+                <div class="draft-safety">
+                  <span data-icon="shield-check"></span>
+                  <span>最多 5 MiB · 人工核对后才能导入</span>
+                </div>
+              </div>
+              <div class="draft-workspace">
+                <input type="file" id="menu-image-input" accept="image/jpeg,image/png" aria-label="选择菜单照片文件" hidden>
+                <button class="upload-zone" type="button" id="menu-image-button">
+                  <span class="upload-icon" data-icon="upload"></span>
+                  <strong>选择菜单照片</strong>
+                  <span id="menu-image-name">JPEG 或 PNG，单张上传</span>
+                </button>
+                <button class="button button-primary" type="button" id="menu-preview-submit" disabled>
+                  <span data-icon="scan"></span><span>提交识别</span>
+                </button>
+              </div>
+              <div class="draft-result" id="draft-result" aria-live="polite">
+                <div class="events-empty"><span data-icon="info"></span><p>识别结果会显示在这里，包括低置信度警告和未知字段。</p></div>
+              </div>
+            </section>
+
+            <div class="panel menu-panel">
+              <div class="menu-toolbar">
+                <label class="search-field">
+                  <span data-icon="search"></span>
+                  <input type="search" id="menu-search" placeholder="搜索菜名或窗口" aria-label="搜索菜单">
+                </label>
+                <label class="field field-inline">
+                  <span class="sr-only">按食堂筛选</span>
+                  <span class="select-wrap">
+                    <select id="menu-canteen"><option value="">全部食堂</option></select>
+                    <span data-icon="chevron-down"></span>
+                  </span>
+                </label>
+                <label class="field field-inline">
+                  <span class="sr-only">按类别筛选</span>
+                  <span class="select-wrap">
+                    <select id="menu-category">
+                      <option value="">全部类别</option>
+                      <option value="主食">主食</option>
+                      <option value="配菜">配菜</option>
+                      <option value="蔬菜">蔬菜</option>
+                      <option value="套餐">套餐</option>
+                    </select>
+                    <span data-icon="chevron-down"></span>
+                  </span>
+                </label>
+              </div>
+              <div class="menu-list" id="menu-list"></div>
+            </div>
+          </section>
+
+          <section class="view" id="view-decision" data-view-panel="decision" aria-labelledby="decision-title" hidden>
+            <div class="subpage-heading decision-heading">
+              <div>
+                <p class="eyebrow"><span></span> DECISION LAB</p>
+                <h1 id="decision-title">决策实验室</h1>
+                <p>查看最近一次配餐请求的适配器、耗时、服务端事件、候选数量与独立校验结果。Mock 模式会持续标明测试夹具；这里不展示隐藏推理，也不补造未发生的节点。</p>
+              </div>
+              <div class="lab-mode">
+                <span class="service-dot"></span>
+                <span id="decision-mode">等待请求</span>
+              </div>
+            </div>
+            <div class="lab-grid">
+              <section class="panel lab-events-panel" aria-labelledby="lab-events-title">
+                <div class="panel-heading">
+                  <div>
+                    <span class="step-kicker">REAL EVENTS</span>
+                    <h2 id="lab-events-title">执行节点</h2>
+                  </div>
+                  <span class="mode-tag" id="decision-event-count">0 个事件</span>
+                </div>
+                <ol class="lab-events" id="decision-events"></ol>
+              </section>
+              <aside class="lab-side">
+                <section class="panel lab-summary-panel">
+                  <span class="step-kicker">LAST REQUEST</span>
+                  <h2>本次请求</h2>
+                  <dl id="decision-request"></dl>
+                </section>
+                <section class="panel lab-summary-panel">
+                  <span class="step-kicker">SERVER FACTS</span>
+                  <h2>服务端事实</h2>
+                  <dl id="decision-facts"></dl>
+                </section>
+              </aside>
+            </div>
+          </section>
+
+          <section class="view" id="view-records" data-view-panel="records" aria-labelledby="records-page-title" hidden>
+            <div class="subpage-heading">
+              <div>
+                <p class="eyebrow"><span></span> MY LUNCH LOG</p>
+                <h1 id="records-page-title">我的记录</h1>
+                <p>这里只保存你主动确认的餐盘。当前为本机记录，不会冒充后端饮食日志。</p>
+              </div>
+              <button class="button button-secondary" type="button" data-view-link="plan">继续配餐</button>
+            </div>
+            <div id="records-list" class="records-grid"></div>
+          </section>
+        </main>
+
+        <nav class="mobile-nav" aria-label="移动端主导航">
+          <button class="mobile-nav-item is-active" type="button" data-view="overview">
+            <span data-icon="home"></span>
+            <span>概览</span>
+          </button>
+          <button class="mobile-nav-item" type="button" data-view="plan">
+            <span data-icon="sparkles"></span>
+            <span>配餐</span>
+          </button>
+          <button class="mobile-nav-item" type="button" data-view="menu">
+            <span data-icon="menu"></span>
+            <span>菜单</span>
+          </button>
+          <button class="mobile-nav-item" type="button" data-view="records">
+            <span data-icon="notebook"></span>
+            <span>记录</span>
+          </button>
+          <button class="mobile-nav-item" type="button" data-view="decision">
+            <span data-icon="flask"></span>
+            <span>实验</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+
+    <dialog class="help-dialog" id="help-dialog">
+      <button class="dialog-close icon-button" type="button" id="help-close" aria-label="关闭说明">
+        <span data-icon="x"></span>
+      </button>
+      <span class="dialog-kicker">透明、可核验</span>
+      <h2>膳知如何使用真实数据？</h2>
+      <ol>
+        <li><strong>配餐</strong>：调用真实 HTTP 接口，由服务端核验可售、食堂、预算和排除条件。</li>
+        <li><strong>换菜</strong>：对话模型未启用时，明确降级为菜单匹配与规则配餐；不会显示未执行的事件。</li>
+        <li><strong>营养</strong>：区间可能来自演示模板。未知值保持“未知”，不作为健康承诺。</li>
+        <li><strong>价格</strong>：页面展示的金额来自服务端，单位在内部为人民币分。</li>
+        <li><strong>Mock</strong>：Mock 模式读取合同夹具并在页面顶部持续标注，不调用真实配餐接口。</li>
+      </ol>
+      <button class="button button-primary" type="button" id="help-confirm">知道了</button>
+    </dialog>
+
+    <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

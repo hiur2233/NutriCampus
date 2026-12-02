@@ -1,3 +1,17 @@
 # 前端工作区
 
-获批后存放页面、组件及对后端的调用。菜单来源、估算区间、无解和降级状态应在界面可见。设计依据见 docs/archive/phase0/docs/UI_DESIGN.md。
+TASK-011 提供无需构建步骤的原生 HTML/CSS/ES Modules 工作台。`api-adapter.js` 统一封装同源 HTTP 与 `contracts/mock.json` 对应的前端 Mock 夹具，页面包含今日概览、响应式配餐、规则换菜、菜单识别草稿、营养区间、来源、无解/失败/降级状态、决策实验室和本机餐盘记录。
+
+从仓库根目录启动：
+
+```powershell
+python -m services.api.server --port 8000 --web-dir apps/web
+```
+
+浏览器打开 `http://127.0.0.1:8000/`。文本模型未配置时，对话接口返回规则提示，前端会明确标注并回退到 `/api/plan` 进行换菜预览；不会伪造模型节点或事件。
+
+默认使用真实 HTTP。侧栏“切换 Mock”或 URL `?mode=mock` 可进入合同夹具模式；该模式在页面顶部持续标记，不调用产品 API，并使用合同中的未知营养、识别草稿和示例事件验证界面。`apps/web/mock-contract.json` 由测试保证与公共 `contracts/mock.json` 完全一致。
+
+校园菜单页的图片草稿调用 `/api/menu-preview`。服务端未配置视觉能力时会显示真实 503；草稿不会自动导入菜单。决策实验室只展示最近一次请求中实际返回的状态、事件、候选数量和独立校验事实。
+
+测试见 [tests/frontend](../../tests/frontend/README.md)。设计依据见 [UI_DESIGN.md](../../docs/archive/phase0/docs/UI_DESIGN.md)。

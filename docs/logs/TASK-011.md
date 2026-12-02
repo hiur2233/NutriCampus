@@ -1,0 +1,145 @@
+# TASK-011 过程记录
+
+日期 / 分支 / 基线提交 / 阶段：
+
+- 2026-12-01
+- 2026-12-02 扩展要求补全
+- 2026-12-02 审核反馈修正
+- `task/TASK-011-responsive-workbench`
+- 基线 `main@7e684c9`（已确认 TASK-007 公共协议及 A 组 HTTP 集成入口合并）
+- 开发完成，待 PR 审核；未修改 `TASKS.md`、公共协议、后端或其他组文件
+
+目标 / 验收条件：
+
+- 开发响应式配餐工作台、自然语言换菜、营养区间和可展开的真实执行事件。
+- 可实际选择食堂、预算、口味、运动目标和排除偏好；完成配餐、换菜预览、差值与事件查看。
+- 同字段消费 `/api/status`、`/api/menu`、`/api/plan`、`/api/chat`；明确展示无解、接口失败、规则降级、演示数据、来源和未知营养。
+- 桌面、1280px 与 390px 手机视口无横向溢出；断网显示真实状态。
+
+AI 工具与可见模型版本：
+
+- OpenAI Codex，开发会话声明模型为 GPT-5。
+- 未创建开发子 Agent；本任务由单一主 Agent 完成。
+- 用户建议的 `frontend-design` Skill 在当前会话不可用，未安装或伪造使用记录。本次没有原生加载其他 Skill；实现依据仓库 UI 规范、公共契约和实际浏览器反馈完成。
+
+实际工具与版本：
+
+- Python 3.13.9：标准库 HTTP 测试、本地服务启动、CDP 测试编排。
+- Microsoft Edge 158.0.4370.45：真实 Chromium 内核浏览器，经 Chrome DevTools Protocol 驱动。
+- `websocket-client` 1.8.0：仅用于可选浏览器验收连接 CDP，不是产品运行时依赖。
+- Git 2.56.1：独立分支、提交和 PR；该环境的 Schannel TLS 不可用，克隆公开仓库时以 `http.sslBackend=openssl` 完成。
+
+关键输入与数据版本：
+
+- `AGENTS.md`、`TASKS.md`、`taskpacks/D-FRONTEND.md`、`contracts/API.md`、`contracts/mock.json`、`prompts/AI-DEVELOPMENT-RECORD.md`、`docs/evidence/schema.json`、`services/api/README.md` 已完整读取。
+- 实际 `/api/menu` 返回 27 道内置演示菜；`source=内置演示数据`、`origin=demo`。营养返回 `template_demo`，不是真实称量或配方数据。
+- 实际 `/api/status` 返回 `model_configured=false`；本次没有产品文本模型调用。`/api/chat` 返回规则提示，前端随后使用同一契约字段调用 `/api/plan`，并明确标注“规则回退”。
+
+方案与实现：
+
+- 使用零构建原生页面，由现有 `python -m services.api.server --web-dir apps/web` 同源托管，避免为答辩现场增加 Node 安装依赖。
+- 完成三视图：今日配餐、校园菜单、我的记录；桌面为侧栏加主内容加右侧换菜/事件栏，手机切换为单列与底部导航。
+- 配餐条件完整映射 v1：预算分、食堂、口味、目标、偏好、排除与上一餐盘；服务端金额直接展示，不在前端覆盖。
+- 换菜优先 POST `/api/chat`。对话不可用时，仅解析明确菜名、类别或“最贵”等规则意图，再用 `/api/plan` 生成替代餐盘；展示替换前后、价格差值、蛋白质区间差值，确认后应用。
+- 事件时间线只渲染响应中的 `events`，包括节点、状态、详情；记录本机请求耗时和端点，但不补造未发生的节点。
+- 未知配料、辣度、含肉信息和营养显示“未知”；演示数据有独立标签；来源在折叠详情中可查看。
+- 断网或接口失败时显示真实错误与原餐盘不可用状态；不自动载入 Mock 冒充求解结果。
+- “记入今天”只保存到浏览器 `localStorage`，界面明确标注“本机保存 · 未同步服务端”。
+
+## 2026-12-02 扩展要求补全
+
+- 完整读取附件 `D-FRONTEND(1).md`，并复核 `prototype/校园营养搭子-V3.html` 的餐盘、换菜、来源、未知营养和本地记录交互。
+- 新增 `apps/web/api-adapter.js`，统一封装 `/api/status`、`/api/menu`、`/api/plan`、`/api/chat`、`/api/menu-preview` 与 Mock 夹具；页面默认 HTTP，可切换 Mock 或在 URL 使用 `?mode=mock`。
+- 新增 `apps/web/mock-contract.json`，内容与 `contracts/mock.json` 完全一致；测试逐对象比较，防止演示字段漂移。Mock 模式持续显示紫色状态条，不调用真实配餐接口。
+- 新增今日概览：真实展示当前菜单数量、食堂数、供应确认数、本机记录数、来源构成、未知配料字段和当前餐盘。
+- 校园菜单新增图片识别草稿：支持 JPEG/PNG、5 MiB 限制、HTTP multipart 调用、503 真实失败、Mock 草稿、未知字段和“未导入”提示。
+- 新增决策实验室：展示最近请求适配器、端点、耗时、时间、响应状态、真实事件、候选数量、独立校验和排序目标；不展示隐藏推理。
+- AI 换菜线程支持连续操作，每次请求继续携带最近餐盘 ID。真实文本模型成功分支仍依赖 B 组交付；未将规则回退冒充模型调用。
+- 浏览器脚本实际执行搜索、食堂和类别筛选；连续完成两轮规则换菜，确认对话线程与当前餐盘上下文持续更新。
+- 使用浏览器内显式测试替身验证 `mode=live_model` 成功返回、方案预览和测试事件展示；测试事件名带 `test_double`，不计作真实模型调用。
+- 增加可访问名称审计（未命名按钮 0、未关联字段 0）和 `prefers-reduced-motion` 计算样式验证。
+- 技术栈保留原生 HTML/CSS/ES Modules：附件将 React/Vite 描述为“优先”，当前环境没有 Node 且后端支持直接托管静态目录；已通过模块化适配器、设计系统和真实浏览器测试保障可维护性。
+
+新增或修改文件：
+
+- `apps/web/index.html`
+- `apps/web/styles.css`
+- `apps/web/app.js`
+- `apps/web/api-adapter.js`
+- `apps/web/mock-contract.json`
+- `apps/web/README.md`
+- `tests/frontend/test_frontend_contract.py`
+- `tests/frontend/e2e_cdp.py`
+- `tests/frontend/README.md`
+- `tests/frontend/evidence/*.png`
+- `docs/evidence/D/TASK-011.jsonl`
+- `docs/logs/TASK-011.md`
+
+失败、定位、修正与重试：
+
+1. 系统 Edge 初始无头截屏遭本机 GPU 进程崩溃。改用 Swiftshader、关闭 GPU 沙箱后恢复；后续使用 CDP 精确设置视口。
+2. 以系统窗口 `390px` 直接截屏时被 Edge 最小窗口宽度 504px 裁切。通过 `Emulation.setDeviceMetricsOverride` 实测 `innerWidth=390`、`scrollWidth=390`，确认并非页面溢出，并将该方式固定到测试。
+3. 菜单筛选的 `.sr-only` 标签继承 `.field > span` 的 `width:100%`，使 1440px 文档滚动宽度达到 2262px。增加专用 `.field > .sr-only` 覆盖后，桌面、1280px 和 390px 断言均无横向溢出。
+4. 首次 CDP 换菜测试传入未执行的箭头函数表达式，预览没有触发；修正为 IIFE 后完成真实 `/api/chat` 降级和 `/api/plan` 预览。
+5. 初次记录页截图在 `view-in` 动画完成前采集，出现半透明伪故障；浏览器脚本等待动画后重新取证，页面代码无需修改。
+
+验证命令 / 实际结果：
+
+```powershell
+python -m unittest tests.frontend.test_frontend_contract -v
+```
+
+- 2026-12-02 00:22 +08:00 扩展后实跑：7 项通过，0 失败，0 跳过。新增 Mock 与公共合同一致性、适配器资源、首页、图片草稿和决策实验室检查。
+
+```powershell
+python tests/frontend/e2e_cdp.py
+```
+
+- 2026-12-02 00:41 +08:00 扩展后实跑：`TASK-011 CDP browser smoke passed`。
+- 覆盖真实 Edge 首页摘要、`¥0.01` 无解、力量目标/`¥25` 配餐、自然语言“换掉配菜，想试试鱼”、连续第二轮蔬菜换菜、筛选、规则回退、价格/蛋白质差值、应用、本机记录、HTTP 图片识别 503、Mock 未知营养、Mock 草稿、决策实验室、真实模型成功返回测试替身、可访问名称、减少动效、1440/1280/390 宽度、断网错误和无未捕获异常。
+- 截图位于 `tests/frontend/evidence/`；结构化记录见 `docs/evidence/D/TASK-011.jsonl`。
+
+```powershell
+git diff --check
+```
+
+- 实跑通过，无空白错误。
+
+```powershell
+python -m unittest discover -s tests/backend -v
+```
+
+- 2026-12-02 00:22 +08:00 只读回归：26 项通过，0 失败，0 跳过；确认新增静态前端未破坏既有服务与同源资源测试。
+
+```powershell
+python -c "import json,jsonschema,pathlib; ..."
+```
+
+- 按 `docs/evidence/schema.json` 校验 `docs/evidence/D/TASK-011.jsonl`：补全记录后全部通过。
+
+## 2026-12-02 审核反馈修正
+
+- 将 TASK-011 的 21 条历史正式开发证据从 `tests/frontend/evidence/` 迁移到 `docs/evidence/D/TASK-011.jsonl`，并追加本次迁移记录，共 22 条。
+- 原有 15 张截图继续保留在 `tests/frontend/evidence/`；全部证据引用继续指向原截图文件。
+- 修正浏览器工具事件中指向证据目录而非具体文件的引用，改为 `desktop-02-workbench.png`。
+- 在仓库根目录执行 `python scripts/validate_evidence.py`，全局校验通过，共读取 59 条事件；其中包含 D 组 TASK-011 的 22 条正式记录。
+- 本次仅迁移正式证据并更新路径，不重写页面。原生 HTML/CSS/ES Modules 方案已通过第一阶段审核并继续保留。
+- 下一阶段保持现有页面，与 B 组真实 Agent、C 组算法和 E 组真实数据进行最终联调，并继续改善视觉、交互、真实状态和答辩演示。
+
+未测项：
+
+- 未验证 B 组真实智能体、DeepSeek/其他文本模型和 `/api/chat` 成功返回方案的分支，因为当前状态为 `model_configured=false`。
+- 未验证 E 组真实采集菜单、真实营养称量或图片 OCR；本次菜单均为演示数据。
+- 未在 Firefox、Safari 或真实移动设备上实跑；仅验证 Edge 1440/1280/390 模拟视口。
+- 未执行屏幕阅读器人工验收和真实低带宽/慢响应测试。
+
+人工提供、审核或核验：
+
+- 用户提供了仓库、TASK-011 目标、必读文件和“直接开发、真实接口优先、完成 PR”的授权。
+- 尚无项目成员对最终页面、截图或 PR 的人工视觉审核与验收结论。
+
+待确认事项 / PR：
+
+- PR [#10](https://github.com/hiur2233/NutriCampus/pull/10) 已创建，目标分支 `main`，当前等待审核。
+- 2026-12-02 扩展提交 `718c6eb`、证据回填 `56f5a92` 已推送到 PR #10；GitHub Actions Windows 与 Ubuntu 检查均通过，当前等待人工审核。
+- 公共合同无需变更；联调 B 组真实对话、E 组采集数据后需重新执行浏览器 smoke。
