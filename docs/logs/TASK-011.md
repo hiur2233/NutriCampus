@@ -182,6 +182,13 @@ python scripts/validate_evidence.py
 - C 组：安装启用 OR-Tools 后沿用现有 optimizer 注入；前端已将 `cp_sat`、`solve`、`validate` 映射到决策流程。
 - E 组：真实菜单导入后可继续附带 `review_state` 和可选每菜 `nutrition`；缺少时显示待核验/营养未知。
 
+第二阶段 PR：
+
+- PR [#14](https://github.com/hiur2233/NutriCampus/pull/14)，分支 `task/TASK-011-phase2-experience`，目标 `main`。
+- Head 提交 `947d2c2`。
+- GitHub Actions 的 Windows、Ubuntu、CP-SAT、campus-reference 和 demo-screenshot 五项检查全部通过。
+- 当前 D 组正式证据共 31 条，全局校验 138 条。
+
 未测项：
 
 - 未验证 B 组真实智能体、DeepSeek/其他文本模型和 `/api/chat` 成功返回方案的分支，因为当前状态为 `model_configured=false`。
