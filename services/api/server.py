@@ -11,7 +11,7 @@ import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 
-from . import config, core
+from . import campus_menu, config, core
 from .integrations import Integrations
 
 
@@ -42,6 +42,7 @@ def reject_constant(value):
 class APIHandler(BaseHTTPRequestHandler):
     integrations = Integrations()
     web_dir = None
+    menu_mode = "snapshot"
 
     def respond(self, status, body):
         data = json.dumps(body, ensure_ascii=False, allow_nan=False).encode("utf-8")
@@ -58,13 +59,34 @@ class APIHandler(BaseHTTPRequestHandler):
     def problem(self, status, code, message):
         self.respond(status, {"error": {"code": code, "message": message}})
 
+    def menu_snapshot(self):
+        if self.menu_mode == "campus":
+            return campus_menu.menu()
+        if self.menu_mode == "demo":
+            return [{key: row[key] for key in core.COLUMNS}
+                    for row in sorted(core._demo_rows(), key=lambda row: row["id"])]
+        return core.menu()
+
     def do_GET(self):
         path = urlsplit(self.path).path
         if path == "/api/status":
-            self.respond(200, {"api_version": "1", "model_configured": config.text_model_configured()})
+            status = {"api_version": "1", "model_configured": config.text_model_configured()}
+            if self.menu_mode != "snapshot":
+                status["menu_mode"] = self.menu_mode
+            self.respond(200, status)
         elif path == "/api/menu":
             try:
-                self.respond(200, {"dishes": core.menu()})
+                dishes = self.menu_snapshot()
+                if self.menu_mode == "campus":
+                    self.respond(200, {
+                        "dishes": [campus_menu.public_dish(item) for item in dishes],
+                        "menu_mode": "campus", "school": campus_menu.SCHOOL,
+                        "notice": campus_menu.NOTICE,
+                    })
+                else:
+                    self.respond(200, {"dishes": dishes})
+            except campus_menu.CatalogUnavailable as error:
+                self.problem(503, "MENU_UNAVAILABLE", str(error))
             except (OSError, sqlite3.Error):
                 self.problem(503, "MENU_UNAVAILABLE", "菜单数据库暂不可用")
         elif self.web_dir is None or path == "/api" or path.startswith("/api/") or not self.static(path):
@@ -173,14 +195,21 @@ class APIHandler(BaseHTTPRequestHandler):
                 if not isinstance(text, str) or not text.strip() or len(text) > 500:
                     raise ValueError("text 应为 1 至 500 字")
             core._conditions(payload)
-            dishes = core.menu()
+            dishes = self.menu_snapshot()
             result = (self.integrations.chat(payload, dishes, config.text_model_configured())
                       if path == "/api/chat" else self.integrations.plan(payload, dishes))
+            if self.menu_mode == "campus":
+                result["menu_mode"] = "campus"
+                result["warnings"].insert(0, campus_menu.NOTICE)
+                for plan in result["plans"]:
+                    plan["items"] = [campus_menu.public_dish(item) for item in plan["items"]]
             self.respond(200, result)
         except RequestProblem as error:
             self.problem(error.status, error.code, str(error))
         except (ValueError, RecursionError) as error:
             self.problem(400, "INVALID_INPUT", str(error))
+        except campus_menu.CatalogUnavailable as error:
+            self.problem(503, "MENU_UNAVAILABLE", str(error))
         except (OSError, sqlite3.Error):
             self.problem(503, "MENU_UNAVAILABLE", "菜单数据库暂不可用")
         except RuntimeError as error:
@@ -193,6 +222,7 @@ def main():
     parser.add_argument("--port", type=int)
     parser.add_argument("--env-file", type=Path)
     parser.add_argument("--web-dir", type=Path)
+    parser.add_argument("--menu-mode", choices=("campus", "demo", "snapshot"))
     args = parser.parse_args()
     try:
         if args.env_file is not None or Path(".env").is_file():
@@ -200,12 +230,16 @@ def main():
         port = args.port if args.port is not None else int(os.environ.get("API_PORT", "8000"))
         if not 0 <= port <= 65535:
             raise ValueError("API_PORT 必须为 0 到 65535 的整数")
+        menu_mode = args.menu_mode or campus_menu.mode()
+        if menu_mode == "campus":
+            campus_menu.menu()
         configured_web = os.environ.get("NUTRICAMPUS_WEB_DIR")
         web = args.web_dir or (Path(configured_web) if configured_web else None)
         if web and not (web / "index.html").is_file():
             raise ValueError("前端构建目录缺少 index.html")
     except (ValueError, OSError) as error:
         parser.error(str(error))
+    APIHandler.menu_mode = menu_mode
     APIHandler.web_dir = web.resolve() if web else None
     APIHandler.integrations = Integrations.from_environment()
     with ThreadingHTTPServer(("127.0.0.1", port), APIHandler) as server:

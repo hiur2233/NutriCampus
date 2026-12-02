@@ -33,3 +33,27 @@ python -m services.api.server
 将示例路径替换为实际文件路径。每次导入原子替换单日期、单餐次快照。更换餐次前由负责人重新核对并导入。结构校验涵盖来源与审核字段、币种单位要求中的整数分、日期、供应和重复编号；事实由人工对照原始资料。未核验供应无法进入配餐，采集菜的营养量缺少依据时显示未知。演示数据有独立标识。
 
 执行 `python -m unittest discover -s tests/backend -v`。集成测试通过真实本机 HTTP 调用测试数据库，用本地替身验证未交付模块的接入路径。实际模型、浏览器与真实菜单需再联调。
+
+
+## 浙江工业大学校园参考菜单
+
+使用已获准的 E 组菜单 CSV 及包含其来源编号的登记 CSV。目录命名不影响导入，学校和食堂按 CSV 字段及可选映射识别。若原始编号与实际名称不同，`--locations` 指向 UTF-8 JSON，格式为 `{"school_ids":["原学校编号"],"canteens":{"原食堂编号":"养贤府"},"windows":{"原档口编号":"档口名称"}}`。配置中的学校编号只列属于本次浙江工业大学采集的编号。
+
+```powershell
+$env:NUTRICAMPUS_CAMPUS_DB = 'data/campus.sqlite3'
+python -m services.api.campus_menu --menu services/api/campus_data/zjut-20261202.csv --sources services/api/campus_data/zjut-20261202-sources.csv
+python -m pip install -r services/api/optimization/requirements.txt
+$env:NUTRICAMPUS_OPTIMIZER_MODULE = 'services.api.optimization'
+$env:NUTRICAMPUS_ENABLE_LIVE = '0'
+python -m services.api.server --port 8000 --web-dir apps/web --menu-mode campus
+```
+
+导入输出原始行数、入库数、待处理数及食堂和类别统计。重复或无法确定来源、类别、固定金额、价格单位的数据留在本地 SQLite `campus_candidates` 表。含原始文本的数据库应留在本地。通过结构检查的 OCR 参考项在 API 中标记为采集数据、待人工核验。原样保留人工核验资料的核验状态，实际供应与未知配料继续显示未知。价格和供应情况以食堂实际为准。
+
+`--menu-mode demo` 打开独立的 27 道演示菜。`--menu-mode snapshot` 保留旧单餐快照。`NUTRICAMPUS_MENU_MODE` 可以设置默认选择，命令行优先。校园库缺失会报错，避免在答辩时误用演示数据。
+
+在菜品超过 C 组 500 条输入限制时，先应用预算、食堂、偏好和排除条件剔除无法入选的菜品。仍超过限制时接口记录回退事件并使用 A 组枚举。离线性能对比使用以下命令，结果记录逐次状态、请求范围、求解器、耗时和约束检查。
+
+```powershell
+python -m reports.experiments.campus_reference --repeat 3 --out test-results/campus-reference.json
+```

@@ -14,3 +14,10 @@ Dish：id 为供餐记录ID；name/canteen/window/category 为字符串；catego
 Result：status 为 ok/infeasible/needs_clarification/degraded，mode 为 rule/live_model；plans、events、warnings 始终为数组。无解 plans=[]；追问文案写 warnings。每个方案含 ids、title、items（Dish数组）、price_fen、reason、nutrition。营养项 protein/carbs/fiber/fat 为每份克数上下限或 null，method 为 template_demo/recipe_estimate/unknown。前端只渲染实际返回事件 {node,status,detail}，status 为 started/completed/failed/skipped；演示夹具显式标记。无供应商凭据时降级为 rule；图片无法识别返回 503。
 所有失败统一 {error:{code,message}}，错参400、过大413、格式415、依赖不可用503。服务端独立复核可售、同食堂、排除及预算。模型输出不得覆盖权威金额。
 模块合同：A 调 B.run(payload,solve,menu)，menu()返回 Dish[]，solve(payload,dishes) 返回 Result。A 调 C.solve(payload,dishes) 及 C.validate_plan(ids,payload,dishes) → {pass,violations,price_fen}。事件由执行节点产生。v1 变更在 A 的 PR 同步本文件、Mock 与消费者。
+
+## 校园参考模式
+
+服务通过 `--menu-mode campus` 选择校园参考库，`--menu-mode demo` 选择 27 条独立演示数据。省略参数沿用原快照行为。
+校园模式下，状态和菜单含 `menu_mode:"campus"`，菜单还含 `school` 和 `notice`。配餐及对话返回同一模式标识和价格、供应提示。
+校园菜品 `origin:"collected"`，`review_state` 为 `needs_review`（OCR 整理）或 `verified`（已有人工核验记录），`source_ids` 关联采集来源。价格为整数分，`price_unit` 保存标注计价单位，如“份”“套”或“个”。`meal_slots` 仅表示原记录标注，空数组表示未知。
+校园菜品在 HTTP 输出的 `available:null` 和 `supply_status:"unknown"` 表示当前供应未知。推荐资格用 `reference_eligible:true` 表示。后端在 C 的布尔字段接口内映射该资格，返回前按公开字段还原。明确排除条件仍要求配料已知且为 false。
