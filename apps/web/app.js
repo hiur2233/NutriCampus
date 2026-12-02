@@ -1,6 +1,7 @@
 import { createApiAdapter } from "./api-adapter.js";
 
 const RECORDS_KEY = "nutricampus.task-011.records.v1";
+const MENU_PAGE_SIZE = 40;
 
 const ICON_PATHS = {
   activity: '<path d="M3 12h4l2-7 4 14 2-7h6"/>',
@@ -81,6 +82,8 @@ const state = {
   adapterMode: initialAdapterMode,
   status: null,
   menu: [],
+  menuVisibleLimit: MENU_PAGE_SIZE,
+  menuFilteredCount: 0,
   conditions: {
     budget_fen: 2000,
     canteen: "",
@@ -98,6 +101,7 @@ const state = {
   requestSequence: 0,
   lastRequest: null,
   decisionResult: null,
+  lastEvents: [],
   previewFile: null,
   previewDraft: null,
   manualSwapTargetId: null,
@@ -154,13 +158,54 @@ function formatFullDateTime(value = new Date()) {
   }).format(value);
 }
 
+function dishFloor(dish) {
+  const value = dish?.floor ?? dish?.canteen_floor ?? dish?.floor_name ?? dish?.level ?? dish?.window_floor;
+  if (typeof value === "number" && Number.isFinite(value)) return `${value}楼`;
+  return typeof value === "string" && value.trim() ? value.trim() : "";
+}
+
+function dishLocation(dish) {
+  return [dish?.canteen, dishFloor(dish), dish?.window].filter(Boolean).join(" · ");
+}
+
+function priceSearchTexts(dish) {
+  const fen = Number(dish?.price_fen);
+  if (!Number.isFinite(fen)) return [];
+  return [formatFen(fen), (fen / 100).toFixed(2), `¥${formatFen(fen)}`];
+}
+
+function dishVerificationLabel(dish) {
+  const review = String(dish?.review_state || dish?.reviewStatus || "").toLowerCase();
+  const source = String(dish?.source || "").toLowerCase();
+  if (dish?.origin === "demo") return "演示数据";
+  if (review === "verified") return "已采集 · 人工核验";
+  if (["draft", "pending", "unverified", "unknown"].includes(review)) return "已采集 · 待核验";
+  if (
+    source.includes("ocr") ||
+    source.includes("识别") ||
+    source.includes("image") ||
+    source.includes("photo")
+  ) return "OCR 来源 · 待核验";
+  if (dish?.origin === "collected") return "已采集 · 核验状态未知";
+  return "来源未知";
+}
+
+function dishNutritionLabel(dish) {
+  const nutrition = dish?.nutrition;
+  if (!nutrition || !["protein", "carbs", "fiber", "fat"].some((key) => Array.isArray(nutrition[key]))) {
+    return "营养未知";
+  }
+  return nutrition.method === "recipe_estimate" ? "配方估算营养" : "营养区间有来源";
+}
+
 function cacheDom() {
   const ids = [
     "today-date", "service-dot", "service-mini-title", "service-mini-copy", "service-pill",
     "offline-banner", "offline-retry", "retry-connection", "conditions-form", "custom-budget",
     "canteen-select", "goal-grid", "pref-chips", "condition-summary", "generate-button",
     "condition-hint", "results-content", "candidate-tabs", "menu-count", "menu-search",
-    "menu-canteen", "menu-category", "menu-list", "menu-available-count", "assistant-mode",
+    "menu-canteen", "menu-floor", "menu-category", "menu-list", "menu-available-count",
+    "menu-result-summary", "menu-clear-filters", "assistant-mode",
     "assistant-thread", "quick-prompts", "swap-preview", "chat-form", "chat-input",
     "chat-submit", "assistant-footnote", "events-toggle", "events-content", "event-count",
     "events-empty", "events-list", "event-request-meta", "source-summary", "records-list",
@@ -170,7 +215,7 @@ function cacheDom() {
     "overview-mode", "overview-source-mix", "overview-data-note", "overview-meal",
     "overview-quality", "menu-image-input", "menu-image-button", "menu-image-name",
     "menu-preview-submit", "draft-result", "decision-mode", "decision-event-count",
-    "decision-events", "decision-request", "decision-facts"
+    "decision-events", "decision-request", "decision-facts", "decision-pipeline"
   ];
   ids.forEach((id) => {
     dom[id] = document.getElementById(id);
@@ -314,6 +359,13 @@ function bindEvents() {
     }
   });
 
+  dom["assistant-thread"].addEventListener("click", (event) => {
+    const retry = event.target.closest("[data-chat-retry]");
+    if (!retry) return;
+    dom["chat-input"].value = retry.dataset.chatRetry;
+    dom["chat-form"].requestSubmit();
+  });
+
   dom["swap-preview"].addEventListener("click", (event) => {
     const action = event.target.closest("[data-swap-action]")?.dataset.swapAction;
     if (action === "apply") applySwap();
@@ -326,9 +378,16 @@ function bindEvents() {
     dom["events-content"].hidden = expanded;
   });
 
-  dom["menu-search"].addEventListener("input", renderMenu);
-  dom["menu-canteen"].addEventListener("change", renderMenu);
-  dom["menu-category"].addEventListener("change", renderMenu);
+  dom["menu-search"].addEventListener("input", resetMenuView);
+  dom["menu-canteen"].addEventListener("change", resetMenuView);
+  dom["menu-floor"].addEventListener("change", resetMenuView);
+  dom["menu-category"].addEventListener("change", resetMenuView);
+  dom["menu-clear-filters"].addEventListener("click", clearMenuFilters);
+  dom["menu-list"].addEventListener("click", (event) => {
+    if (!event.target.closest("[data-menu-action='load-more']")) return;
+    state.menuVisibleLimit += MENU_PAGE_SIZE;
+    renderMenu();
+  });
   dom["menu-image-button"].addEventListener("click", () => dom["menu-image-input"].click());
   dom["menu-image-input"].addEventListener("change", () => {
     handlePreviewFile(dom["menu-image-input"].files?.[0] || null);
@@ -427,7 +486,7 @@ function setBusy(busy, label = "生成我的午餐") {
   dom["generate-button"].disabled = busy || state.connection === "offline";
   dom["generate-button"].classList.toggle("is-loading", busy);
   dom["generate-button"].querySelector("span:nth-child(2)").textContent = busy ? "正在核验条件…" : label;
-  dom["chat-submit"].disabled = busy || !state.currentPlan;
+  dom["chat-submit"].disabled = busy || state.connection === "offline";
 }
 
 function setAdapterMode(mode) {
@@ -446,12 +505,13 @@ function setAdapterMode(mode) {
   state.preview = null;
   state.lastRequest = null;
   state.decisionResult = null;
+  state.lastEvents = [];
   state.previewFile = null;
   state.previewDraft = null;
   dom["assistant-thread"].innerHTML = `
     <div class="message message-assistant">
       <span class="message-avatar" aria-hidden="true"><span data-icon="sparkles"></span></span>
-      <div><p>告诉我哪道菜想换，我会先给出新餐盘与差值，确认后才会应用。</p></div>
+      <div><p>告诉我预算、食堂、想保留的菜，或直接说想换什么。我会先整理条件，再请求 Agent 或规则方案。</p></div>
     </div>
   `;
   hydrateIcons(dom["assistant-thread"]);
@@ -505,7 +565,7 @@ function setConnection(mode, status = null) {
       ? "无法连接 /api，换菜与事件时间线保持不可用。"
       : "正在读取服务配置。";
   dom["generate-button"].disabled = state.busy || mode === "offline";
-  dom["chat-submit"].disabled = state.busy || !state.currentPlan || mode === "offline";
+  dom["chat-submit"].disabled = state.busy || mode === "offline";
   renderConditionSummary();
 }
 
@@ -514,6 +574,13 @@ function populateCanteens() {
   const options = canteens.map((canteen) => `<option value="${escapeHTML(canteen)}">${escapeHTML(canteen)}</option>`).join("");
   dom["canteen-select"].innerHTML = `<option value="">所有食堂</option>${options}`;
   dom["menu-canteen"].innerHTML = `<option value="">全部食堂</option>${options}`;
+  const floors = [...new Set(state.menu.map(dishFloor).filter(Boolean))].sort((a, b) =>
+    a.localeCompare(b, "zh-CN", { numeric: true })
+  );
+  dom["menu-floor"].innerHTML = `<option value="">全部楼层</option>${floors.map((floor) =>
+    `<option value="${escapeHTML(floor)}">${escapeHTML(floor)}</option>`
+  ).join("")}`;
+  dom["menu-floor"].closest("label").hidden = floors.length === 0;
   if (canteens.includes(state.conditions.canteen)) {
     dom["canteen-select"].value = state.conditions.canteen;
   }
@@ -533,6 +600,7 @@ async function initializeApp() {
       throw Object.assign(new Error("菜单响应缺少 dishes 数组"), { kind: "protocol" });
     }
     state.menu = menu;
+    state.menuVisibleLimit = MENU_PAGE_SIZE;
     setConnection("online", statusResponse.payload);
     populateCanteens();
     dom["menu-count"].textContent = String(menu.length);
@@ -737,8 +805,7 @@ function renderDishRow(dish) {
           <span class="evidence-tag ${originClass}">${escapeHTML(origin)}</span>
         </div>
         <div class="dish-meta">
-          <span>${icon("bowl")} ${escapeHTML(dish.window)}</span>
-          <span>${escapeHTML(dish.canteen)}</span>
+          <span>${icon("bowl")} ${escapeHTML(dishLocation(dish) || "位置未知")}</span>
           <span class="${spicyClass}">${escapeHTML(spicy)}</span>
           <span class="${meatClass}">${escapeHTML(meat)}</span>
         </div>
@@ -841,6 +908,7 @@ function renderErrorState(title, message, action, tag = "需要处理") {
 
 function renderEvents(events, meta) {
   const actualEvents = Array.isArray(events) ? events : [];
+  state.lastEvents = actualEvents;
   dom["event-count"].textContent = `${actualEvents.length} 个事件`;
   dom["events-empty"].hidden = actualEvents.length > 0;
   dom["events-list"].innerHTML = actualEvents.map((event) => {
@@ -961,10 +1029,70 @@ function renderOverview() {
   hydrateIcons(dom["overview-quality"]);
 }
 
-function renderDecisionLab(events = state.result?.events || [], meta = state.lastRequest) {
+function renderDecisionLab(events = state.lastEvents.length ? state.lastEvents : state.result?.events || [], meta = state.lastRequest) {
   if (!dom["decision-events"]) return;
   const actualEvents = Array.isArray(events) ? events : [];
   const decisionResult = state.decisionResult || state.result;
+  const eventByNode = (patterns) => [...actualEvents].reverse().find((event) =>
+    patterns.some((pattern) => String(event.node || "").toLowerCase().includes(pattern))
+  );
+  const requestSummary = meta?.payload?.text || (meta?.payload
+    ? `${GOAL_LABELS[meta.payload.goal] || "日常均衡"} · ¥${formatFen(meta.payload.budget_fen)}`
+    : "");
+  const pipeline = [
+    {
+      label: "用户需求",
+      event: meta ? { status: "completed", detail: requestSummary || "已提交本次配餐条件" } : null
+    },
+    {
+      label: "Supervisor",
+      event: eventByNode(["supervisor"])
+    },
+    {
+      label: "Planning / 工具",
+      event: eventByNode(["planning", "menu"])
+    },
+    {
+      label: "CP-SAT / 求解",
+      event: eventByNode(["cp_sat", "solve", "optimizer"])
+    },
+    {
+      label: "独立校验",
+      event: eventByNode(["validate", "validation"])
+    },
+    {
+      label: "Review / 解释",
+      event: eventByNode(["review"])
+    },
+    {
+      label: "最终餐盘",
+      event: decisionResult ? {
+        status: decisionResult.status === "infeasible" ? "completed" : decisionResult.status === "ok" ? "completed" : decisionResult.status,
+        detail: decisionResult.status === "ok"
+          ? `返回 ${decisionResult.plans?.length || 0} 个候选餐盘`
+          : decisionResult.status === "infeasible" ? "已确认当前条件下无解" : `响应状态：${decisionResult.status}`
+      } : null
+    }
+  ];
+  const stateLabels = {
+    started: "运行中",
+    completed: "已完成",
+    failed: "失败",
+    skipped: "已跳过",
+    degraded: "降级",
+    not_reported: "未返回"
+  };
+  dom["decision-pipeline"].innerHTML = pipeline.map((stage, index) => {
+    const state = stage.event?.status || "not_reported";
+    return `
+      <article class="pipeline-stage" data-state="${escapeHTML(state)}">
+        <span class="pipeline-index">${String(index + 1).padStart(2, "0")}</span>
+        <strong>${escapeHTML(stage.label)}</strong>
+        <p>${escapeHTML(stage.event?.detail || "该节点未出现在本次服务端响应中")}</p>
+        <span class="pipeline-state">${escapeHTML(stateLabels[state] || state.toUpperCase())}</span>
+      </article>
+    `;
+  }).join("");
   dom["decision-mode"].textContent = state.adapterMode === "mock" ? "Mock 合同夹具" : "真实 HTTP";
   dom["decision-event-count"].textContent = `${actualEvents.length} 个事件`;
   dom["decision-events"].innerHTML = actualEvents.length
@@ -986,6 +1114,7 @@ function renderDecisionLab(events = state.result?.events || [], meta = state.las
   const requestRows = meta ? [
     ["适配器", meta.adapter === "mock" || state.adapterMode === "mock" ? "Mock 合同" : "HTTP"],
     ["端点", meta.endpoint || meta.path || "未知"],
+    ["请求摘要", meta.payload?.text || "条件表单"],
     ["本机观测耗时", meta.duration_ms == null ? "未知" : `${meta.duration_ms} ms`],
     ["请求时间", meta.at ? formatFullDateTime(meta.at) : "未知"],
     ["响应状态", decisionResult?.status || "未知"]
@@ -1000,6 +1129,12 @@ function renderDecisionLab(events = state.result?.events || [], meta = state.las
     ["排序目标", decisionResult?.objective || "未提供"],
     ["警告", (decisionResult?.warnings || []).length ? decisionResult.warnings.join("；") : "无"]
   ];
+  const citations = decisionResult?.citations || decisionResult?.knowledge?.citations;
+  if (Array.isArray(citations) && citations.length) {
+    facts.push(["知识引用", citations.map((citation) =>
+      typeof citation === "string" ? citation : citation.title || citation.source || citation.id || "未命名来源"
+    ).join("；")]);
+  }
   dom["decision-facts"].innerHTML = facts.map(([label, value]) => `<div><dt>${escapeHTML(label)}</dt><dd>${escapeHTML(value)}</dd></div>`).join("");
   hydrateIcons(dom["decision-events"]);
 }
@@ -1049,35 +1184,193 @@ function removeLoadingMessage(node) {
   if (node?.isConnected) node.remove();
 }
 
+function syncConditionControls() {
+  dom["custom-budget"].value = formatFen(state.conditions.budget_fen);
+  selectBudgetButton(document.querySelector(`[data-budget="${state.conditions.budget_fen}"]`));
+  dom["canteen-select"].value = state.conditions.canteen;
+  document.querySelectorAll("[data-taste]").forEach((button) => {
+    button.classList.toggle("is-selected", button.dataset.taste === state.conditions.taste);
+  });
+  document.querySelectorAll("[data-goal]").forEach((button) => {
+    const selected = button.dataset.goal === state.conditions.goal;
+    button.classList.toggle("is-selected", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+  document.querySelectorAll("[data-pref]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(state.conditions.prefs.includes(button.dataset.pref)));
+  });
+  renderConditionSummary();
+}
+
+function interpretRequest(text, plan = state.currentPlan, menu = state.menu) {
+  const labels = [];
+  const conflicts = [];
+  const updates = {};
+  const budgetMatch = text.match(/(?:预算|最多|不超过|控制在)\s*[¥￥]?\s*(\d{1,4}(?:\.\d{1,2})?)/)
+    || text.match(/[¥￥]\s*(\d{1,4}(?:\.\d{1,2})?)/)
+    || text.match(/(\d{1,4}(?:\.\d{1,2})?)\s*(?:元|块)/);
+  if (budgetMatch) {
+    const fen = Math.round(Number(budgetMatch[1]) * 100);
+    if (fen >= 1 && fen <= 100000) {
+      updates.budget_fen = fen;
+      labels.push(`预算 ¥${formatFen(fen)}`);
+    }
+  }
+
+  if (/所有食堂|哪个食堂都|不限食堂/.test(text)) {
+    updates.canteen = "";
+    labels.push("所有食堂");
+  } else {
+    const canteens = [...new Set(menu.map((dish) => dish.canteen).filter(Boolean))].sort((a, b) => b.length - a.length);
+    const canteen = canteens.find((value) => text.includes(value));
+    if (canteen) {
+      updates.canteen = canteen;
+      labels.push(canteen);
+    }
+  }
+
+  const wantsSpicy = /想吃辣|吃点辣|来点辣|辣的/.test(text);
+  const wantsMild = /不吃辣|不要辣|清淡|不辣/.test(text);
+  if (wantsSpicy && wantsMild) {
+    conflicts.push("同时提到“不吃辣”和“想吃辣”，需要确认口味。");
+  } else if (wantsSpicy) {
+    updates.taste = "spicy";
+    labels.push("想吃辣");
+  } else if (wantsMild) {
+    updates.taste = "mild";
+    labels.push("不吃辣");
+  } else if (/口味不限|都可以|不忌口/.test(text)) {
+    updates.taste = "all";
+    labels.push("口味不限");
+  }
+
+  if (/力量|增肌|训练日|健身/.test(text)) {
+    updates.goal = "strength";
+    labels.push("力量训练");
+  } else if (/有氧|球类|活动日|运动日/.test(text)) {
+    updates.goal = "activity";
+    labels.push("活动日");
+  } else if (/日常均衡|休息日|普通吃饭/.test(text)) {
+    updates.goal = "balanced";
+    labels.push("日常均衡");
+  }
+
+  const removePrefs = new Set();
+  const addPrefs = new Set();
+  if (/不吃蛋|不要蛋|忌蛋|避开蛋/.test(text)) addPrefs.add("noEgg");
+  if (/可以吃蛋|不用避开蛋/.test(text)) removePrefs.add("noEgg");
+  if (/不吃肉|不要肉|素食|忌肉|避开肉/.test(text)) addPrefs.add("noMeat");
+  if (/可以吃肉|不用避开肉/.test(text)) removePrefs.add("noMeat");
+  if (/不吃菌菇|不要菌菇|忌菌菇|避开菌菇/.test(text)) addPrefs.add("noMushroom");
+  if (/可以吃菌菇|不用避开菌菇/.test(text)) removePrefs.add("noMushroom");
+  if (addPrefs.size || removePrefs.size) {
+    updates.prefs = [...new Set([
+      ...state.conditions.prefs.filter((pref) => !removePrefs.has(pref)),
+      ...addPrefs
+    ])];
+    updates.prefs.forEach((pref) => labels.push(PREF_LABELS[pref]));
+  }
+  if (addPrefs.has("noMeat") && /想吃鱼|来点鱼|鱼肉/.test(text)) {
+    conflicts.push("“不吃肉”和“想吃鱼”可能冲突；鱼类是否可接受需要确认。");
+  }
+
+  const preserveSegments = [...text.matchAll(/(?:保留|留下|别换|不要换)([^，。；,.!?！？]+)/g)]
+    .map((match) => match[1]);
+  const preserveIds = (plan?.items || [])
+    .filter((dish) => preserveSegments.some((segment) => segment.includes(dish.name)))
+    .map((dish) => dish.id);
+  if (preserveIds.length) {
+    const names = (plan?.items || []).filter((dish) => preserveIds.includes(dish.id)).map((dish) => dish.name);
+    labels.push(`保留 ${names.join("、")}`);
+  }
+
+  return {
+    text,
+    updates,
+    labels,
+    conflicts,
+    preserveIds,
+    hasConditions: Object.keys(updates).length > 0
+  };
+}
+
+function applyRequestUnderstanding(understanding) {
+  Object.assign(state.conditions, understanding.updates);
+  syncConditionControls();
+}
+
+function appendUnderstanding(understanding) {
+  const labels = understanding.labels.length
+    ? understanding.labels
+    : ["继续由服务端理解你的自然语言需求"];
+  const conflicts = understanding.conflicts.length
+    ? `<p class="understanding-note"><strong>需要确认：</strong>${escapeHTML(understanding.conflicts.join("；"))}</p>`
+    : "";
+  appendMessage("assistant", `
+    <div class="understanding-card">
+      <div class="understanding-head">
+        <strong>本次请求的条件摘要</strong>
+        <span>REQUEST CONTEXT</span>
+      </div>
+      <div class="understanding-chips">${labels.map((label) => `<span>${escapeHTML(label)}</span>`).join("")}</div>
+      ${conflicts}
+      <p class="understanding-note">这些是前端从文本提炼并用于请求的条件；模型是否采纳及最终约束以服务端事件和返回方案为准。</p>
+    </div>
+  `);
+}
+
+function appendChatError(message, retryText) {
+  appendMessage("assistant", `
+    <span>${escapeHTML(message)}</span>
+    <button class="chat-retry" type="button" data-chat-retry="${escapeHTML(retryText)}">${icon("refresh")} 重新尝试</button>
+  `);
+}
+
+function applyGeneratedResultDirectly(result, meta, endpoint, payload, message) {
+  state.result = result;
+  state.selectedPlanIndex = 0;
+  state.currentPlan = result.plans?.[0] || null;
+  rememberRequest(meta, endpoint, payload, result);
+  renderResults();
+  renderEvents(result.events || [], state.lastRequest);
+  renderSourceSummary();
+  renderOverview();
+  if (message) appendAssistantMessage(message);
+}
+
 async function previewSwap(rawText) {
   const text = rawText.trim();
   if (!text) {
-    showToast("请先描述想换哪道菜。", "error");
+    showToast("请先描述想吃的餐盘、预算或想换的菜。", "error");
     dom["chat-input"].focus();
     return;
   }
   if (state.connection === "offline") {
-    showToast("换菜服务未连接，页面不会生成模拟预览。", "error");
-    return;
-  }
-  if (!state.currentPlan) {
-    showToast("请先生成一个当前餐盘，再预览换菜。", "error");
+    showToast("配餐服务未连接，页面不会生成模拟结果。", "error");
     return;
   }
   if (state.busy) return;
 
+  const basePlan = state.currentPlan;
+  const understanding = interpretRequest(text, basePlan, state.menu);
+  applyRequestUnderstanding(understanding);
   state.preview = null;
   dom["swap-preview"].innerHTML = "";
   appendMessage("user", text);
-  const loading = appendMessage("assistant", "正在发送换菜请求…", true);
+  appendUnderstanding(understanding);
+  const loadingText = state.adapterMode === "mock"
+    ? "正在读取 Mock 对话合同…"
+    : state.status?.model_configured
+      ? "条件已整理，正在等待 Agent 与约束校验…"
+      : "对话模型未启用，正在请求对话接口并准备规则回退…";
+  const loading = appendMessage("assistant", loadingText, true);
   dom["chat-input"].value = "";
   setBusy(true);
   const requestId = ++state.requestSequence;
-  const basePlan = state.currentPlan;
-  const chatPayload = getConditionsPayload({
-    previous_ids: [...(basePlan.ids || [])],
-    text
-  });
+  const previousIds = understanding.preserveIds.length
+    ? understanding.preserveIds
+    : [...(basePlan?.ids || [])];
+  const chatPayload = getConditionsPayload({ previous_ids: previousIds, text });
 
   try {
     let chatResult;
@@ -1088,78 +1381,99 @@ async function previewSwap(rawText) {
       chatMeta = response.meta;
     } catch (error) {
       if (error.kind === "network") setConnection("offline");
-      chatResult = {
-        status: "degraded",
-        mode: "rule",
-        plans: [],
-        events: [],
-        warnings: [error.message]
-      };
-      chatMeta = { path: "/api/chat", duration_ms: null };
+      removeLoadingMessage(loading);
+      appendChatError(`对话请求失败：${error.message}`, text);
+      showToast(error.message, "error");
+      return;
     }
 
     if (chatResult.status === "ok" && chatResult.plans?.length) {
-      const preview = createSwapPreview(chatResult, basePlan, text, {
-        origin: "live_model",
-        endpoint: "POST /api/chat",
-        meta: chatMeta
-      });
-      showSwapPreview(preview);
-      removeLoadingMessage(loading);
-      appendAssistantMessage(`新餐盘已生成。价格${formatPriceDelta(preview.priceDelta)}，确认后才应用。`);
       rememberRequest(chatMeta, "POST /api/chat", chatPayload, chatResult);
       renderEvents(chatResult.events || [], state.lastRequest);
+      if (basePlan) {
+        const preview = createSwapPreview(chatResult, basePlan, text, {
+          origin: "live_model",
+          endpoint: "POST /api/chat",
+          meta: chatMeta,
+          understanding
+        });
+        showSwapPreview(preview);
+        removeLoadingMessage(loading);
+        appendAssistantMessage("服务端已返回新餐盘和真实执行事件。价格差值如下，确认后才应用。");
+      } else {
+        removeLoadingMessage(loading);
+        applyGeneratedResultDirectly(
+          chatResult,
+          chatMeta,
+          "POST /api/chat",
+          chatPayload,
+          "已根据本轮条件生成配餐方案。推荐理由与实际事件可在下方查看。"
+        );
+      }
       renderSourceSummary();
       return;
     }
 
     if (chatResult.status === "infeasible") {
-      removeLoadingMessage(loading);
-      appendAssistantMessage(`在当前条件下无法完成换菜。${(chatResult.warnings || []).join("；") || "可以尝试提高预算或减少限制。"}`);
       rememberRequest(chatMeta, "POST /api/chat", chatPayload, chatResult);
       renderEvents(chatResult.events || [], state.lastRequest);
+      removeLoadingMessage(loading);
+      const conflictText = understanding.conflicts.length ? ` ${understanding.conflicts.join("；")}` : "";
+      appendAssistantMessage(`当前条件下没有可行餐盘。${(chatResult.warnings || []).join("；") || "可以尝试提高预算、减少排除项或更换食堂。"}${conflictText}`);
       return;
     }
 
-    const target = inferSwapTarget(text, basePlan, state.menu, state.manualSwapTargetId);
-    if (!target) {
-      removeLoadingMessage(loading);
-      const choices = basePlan.items.map((dish) => dish.name).join("、");
-      appendAssistantMessage(`我还不能确定要换哪道菜。可以试试说“换掉${basePlan.items[0]?.name || "主食"}”。当前餐盘有：${choices}。`);
+    if (state.status?.model_configured || state.adapterMode === "mock") {
       rememberRequest(chatMeta, "POST /api/chat", chatPayload, chatResult);
       renderEvents(chatResult.events || [], state.lastRequest);
+      removeLoadingMessage(loading);
+      const prompt = (chatResult.warnings || []).join("；") || understanding.conflicts.join("；") || "请再确认要更换的菜或预算限制。";
+      appendAssistantMessage(prompt);
       return;
     }
 
-    const fallback = buildRuleFallbackPayload(chatPayload, basePlan, target, state.menu);
+    const target = basePlan
+      ? inferSwapTarget(text, basePlan, state.menu, state.manualSwapTargetId, understanding.preserveIds)
+      : null;
+    const fallback = basePlan && target
+      ? buildRuleFallbackPayload(chatPayload, basePlan, target, state.menu, understanding)
+      : { ...chatPayload, previous_ids: understanding.preserveIds };
     const response = await api.plan(fallback);
     if (requestId !== state.requestSequence) return;
     const planResult = response.payload;
     removeLoadingMessage(loading);
 
     if (planResult.status === "ok" && planResult.plans?.length) {
-      const preview = createSwapPreview(planResult, basePlan, text, {
-        origin: "rule_fallback",
-        endpoint: "POST /api/plan",
-        meta: response.meta,
-        target
-      });
-      showSwapPreview(preview);
-      const warning = chatResult.warnings?.[0] || "对话服务未启用";
-      appendAssistantMessage(`${escapeHTML(warning)}，已明确降级为“${escapeHTML(target.dish.name)}”的规则换菜预览。事件来自本次 /api/plan 响应。`);
       rememberRequest(response.meta, "POST /api/plan", fallback, planResult);
       renderEvents(planResult.events || [], state.lastRequest);
-      state.result = planResult;
-      state.selectedPlanIndex = 0;
+      if (basePlan && target) {
+        const preview = createSwapPreview(planResult, basePlan, text, {
+          origin: "rule_fallback",
+          endpoint: "POST /api/plan",
+          meta: response.meta,
+          target,
+          understanding
+        });
+        showSwapPreview(preview);
+        appendAssistantMessage(`对话服务未启用，已明确降级为“${target.dish.name}”的规则换菜预览。事件来自本次 /api/plan 响应。`);
+      } else {
+        applyGeneratedResultDirectly(
+          planResult,
+          response.meta,
+          "POST /api/plan",
+          fallback,
+          "对话服务未启用，已按上方条件摘要生成规则餐盘；这不是模型生成内容。"
+        );
+      }
       renderSourceSummary();
     } else {
-      appendAssistantMessage(`当前规则下没有可行的换菜结果。${(planResult.warnings || []).join("；") || "请尝试放宽条件。"}`);
       rememberRequest(response.meta, "POST /api/plan", fallback, planResult);
       renderEvents(planResult.events || [], state.lastRequest);
+      appendAssistantMessage(`当前规则下仍没有可行方案。${(planResult.warnings || []).join("；") || "请尝试调整预算、食堂或排除条件。"}`);
     }
   } catch (error) {
     removeLoadingMessage(loading);
-    appendAssistantMessage(`换菜预览失败：${escapeHTML(error.message)}`);
+    appendChatError(`请求未完成：${error.message}`, text);
     if (error.kind === "network") setConnection("offline");
     showToast(error.message, "error");
   } finally {
@@ -1168,19 +1482,21 @@ async function previewSwap(rawText) {
   }
 }
 
-function inferSwapTarget(text, plan, menu, manualId = null) {
+function inferSwapTarget(text, plan, menu, manualId = null, preserveIds = []) {
   if (!plan?.items?.length) return null;
-  if (manualId) {
+  const preserved = new Set(preserveIds);
+  if (manualId && !preserved.has(manualId)) {
     const dish = plan.items.find((item) => item.id === manualId);
     if (dish) return { dish, reason: "manual", desiredTerm: null };
   }
-  const sortedDishes = [...plan.items].sort((a, b) => b.name.length - a.name.length);
+  const candidates = plan.items.filter((dish) => !preserved.has(dish.id));
+  const sortedDishes = [...candidates].sort((a, b) => b.name.length - a.name.length);
   const explicit = sortedDishes.find((dish) => text.includes(dish.name));
   if (explicit) return { dish: explicit, reason: "name", desiredTerm: desiredTermFromText(text) };
 
   if (/最贵|贵一点|省钱|便宜/.test(text)) {
-    const dish = [...plan.items].sort((a, b) => Number(b.price_fen) - Number(a.price_fen))[0];
-    return { dish, reason: "price", desiredTerm: null };
+    const dish = [...candidates].sort((a, b) => Number(b.price_fen) - Number(a.price_fen))[0];
+    if (dish) return { dish, reason: "price", desiredTerm: null };
   }
 
   const categoryMatchers = [
@@ -1190,13 +1506,22 @@ function inferSwapTarget(text, plan, menu, manualId = null) {
   ];
   const category = categoryMatchers.find(([, pattern]) => pattern.test(text))?.[0];
   if (category) {
-    const dish = plan.items.find((item) => item.category === category);
+    const dish = candidates.find((item) => item.category === category);
     if (dish) return { dish, reason: "category", desiredTerm: desiredTermFromText(text) };
+  }
+
+  const desiredTerm = desiredTermFromText(text);
+  const requestedDish = desiredTerm
+    ? menu.find((dish) => dish.available === true && dish.name.includes(desiredTerm))
+    : null;
+  if (requestedDish) {
+    const dish = candidates.find((item) => item.category === requestedDish.category);
+    if (dish) return { dish, reason: "desired_food", desiredTerm };
   }
 
   const dishByName = menu.find((dish) => dish.available === true && text.includes(dish.name));
   if (dishByName) {
-    const sameCategory = plan.items.find((item) => item.category === dishByName.category);
+    const sameCategory = candidates.find((item) => item.category === dishByName.category);
     if (sameCategory) return { dish: sameCategory, reason: "name", desiredTerm: dishByName.name };
   }
   return null;
@@ -1207,10 +1532,13 @@ function desiredTermFromText(text) {
   return candidates.find((term) => text.includes(term)) || null;
 }
 
-function buildRuleFallbackPayload(chatPayload, plan, target, menu) {
+function buildRuleFallbackPayload(chatPayload, plan, target, menu, understanding = null) {
   const remainingIds = plan.items
     .filter((dish) => dish.id !== target.dish.id)
     .map((dish) => dish.id);
+  const previousIds = understanding?.preserveIds?.length
+    ? understanding.preserveIds
+    : remainingIds;
   const excludedIds = new Set([
     ...(chatPayload.excluded_ids || []),
     target.dish.id
@@ -1229,7 +1557,7 @@ function buildRuleFallbackPayload(chatPayload, plan, target, menu) {
   }
   return {
     ...chatPayload,
-    previous_ids: remainingIds,
+    previous_ids: previousIds,
     excluded_ids: [...excludedIds]
   };
 }
@@ -1336,30 +1664,66 @@ function cancelSwap() {
   appendAssistantMessage("已保留原餐盘。");
 }
 
+function resetMenuView() {
+  state.menuVisibleLimit = MENU_PAGE_SIZE;
+  renderMenu();
+}
+
+function clearMenuFilters() {
+  dom["menu-search"].value = "";
+  dom["menu-canteen"].value = "";
+  dom["menu-floor"].value = "";
+  dom["menu-category"].value = "";
+  resetMenuView();
+}
+
 function renderMenu() {
   if (!state.menu.length) {
     dom["menu-list"].innerHTML = `<div class="menu-list-empty">菜单尚未加载。</div>`;
+    dom["menu-result-summary"].textContent = "菜单尚未加载";
     return;
   }
   const query = dom["menu-search"].value.trim().toLowerCase();
+  const compactQuery = query.replace(/[¥￥元\s]/g, "");
   const canteen = dom["menu-canteen"].value;
+  const floor = dom["menu-floor"].value;
   const category = dom["menu-category"].value;
   const filtered = state.menu.filter((dish) => {
-    const haystack = `${dish.name} ${dish.window} ${dish.canteen}`.toLowerCase();
-    return (!query || haystack.includes(query)) &&
+    const haystack = [
+      dish.name,
+      dish.window,
+      dish.canteen,
+      dishFloor(dish),
+      dish.category,
+      dish.source,
+      ...priceSearchTexts(dish)
+    ].filter(Boolean).join(" ").toLowerCase();
+    const priceMatch = compactQuery && priceSearchTexts(dish).some((value) =>
+      value.toLowerCase().includes(compactQuery)
+    );
+    return (!query || haystack.includes(query) || priceMatch) &&
       (!canteen || dish.canteen === canteen) &&
+      (!floor || dishFloor(dish) === floor) &&
       (!category || dish.category === category);
   });
+  state.menuFilteredCount = filtered.length;
   if (!filtered.length) {
-    dom["menu-list"].innerHTML = `<div class="menu-list-empty">没有符合筛选条件的菜品。</div>`;
+    dom["menu-result-summary"].textContent = "0 条结果";
+    dom["menu-list"].innerHTML = `<div class="menu-list-empty"><strong>没有符合筛选条件的菜品</strong><p>试试缩短菜名、调整价格或清除食堂与楼层筛选。</p></div>`;
     return;
   }
-  dom["menu-list"].innerHTML = filtered.map((dish) => {
+  const visible = filtered.slice(0, state.menuVisibleLimit);
+  const hasMore = filtered.length > visible.length;
+  dom["menu-result-summary"].textContent = `显示 ${visible.length} / ${filtered.length} 条结果${
+    state.adapterMode === "mock" ? " · Mock 合同" : ""
+  }`;
+  dom["menu-list"].innerHTML = visible.map((dish) => {
     const style = CATEGORY_STYLE[dish.category] || CATEGORY_STYLE["配菜"];
     const available = dish.available === true ? "供应已确认" : dish.available === false ? "已售罄" : "供应未知";
     const availabilityClass = dish.available === true ? "collected" : dish.available === false ? "unknown" : "demo";
+    const floorLabel = dishFloor(dish);
     return `
-      <article class="menu-list-item">
+      <article class="menu-list-item" data-menu-floor="${escapeHTML(floorLabel)}" data-dish-id="${escapeHTML(dish.id)}">
         <span class="dish-visual" style="--dish-bg:${style.bg};--dish-color:${style.color};--dish-accent:${style.accent}" aria-hidden="true">${icon(style.icon)}</span>
         <div class="dish-copy">
           <div class="dish-name-line">
@@ -1368,18 +1732,25 @@ function renderMenu() {
             <span class="evidence-tag ${availabilityClass}">${escapeHTML(available)}</span>
           </div>
           <div class="dish-meta">
-            <span>${escapeHTML(dish.canteen)} · ${escapeHTML(dish.window)}</span>
-            <span>${escapeHTML(dish.origin === "demo" ? "演示数据" : dish.origin === "collected" ? "已采集" : "来源未知")}</span>
+            <span>${escapeHTML(dishLocation(dish) || "位置未知")}</span>
+            <span>${escapeHTML(dishVerificationLabel(dish))}</span>
+            <span>${escapeHTML(dishNutritionLabel(dish))}</span>
           </div>
           <details class="source-disclosure">
             <summary>来源</summary>
-            <div>${escapeHTML(dish.source || "来源未提供")}</div>
+            <div>${escapeHTML(dish.source || "来源未提供")} · ${escapeHTML(dishVerificationLabel(dish))} · ${escapeHTML(dishNutritionLabel(dish))}</div>
           </details>
         </div>
         <span class="dish-price">¥${escapeHTML(formatFen(dish.price_fen))}</span>
       </article>
     `;
-  }).join("");
+  }).join("") + (hasMore ? `
+    <div class="menu-load-more">
+      <button class="button button-secondary" type="button" data-menu-action="load-more">
+        再显示 ${Math.min(MENU_PAGE_SIZE, filtered.length - visible.length)} 道
+      </button>
+    </div>
+  ` : "");
   hydrateIcons(dom["menu-list"]);
 }
 
@@ -1640,6 +2011,8 @@ window.NutriCampus = {
   formatFen,
   renderOverview,
   renderDecisionLab,
+  interpretRequest,
+  dishFloor,
   inferSwapTarget,
   nutritionDelta,
   createSwapPreview,

@@ -30,6 +30,7 @@ import websocket
 ROOT = Path(__file__).resolve().parents[2]
 WEB = ROOT / "apps" / "web"
 EVIDENCE = Path(__file__).resolve().parent / "evidence"
+SHOT_PREFIX = "phase2-"
 EDGE_CANDIDATES = (
     Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
     Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
@@ -96,6 +97,8 @@ class CDP:
         raise TimeoutError(f"Browser condition did not pass: {expression}")
 
     def screenshot(self, path: Path, *, full_page: bool = True) -> None:
+        if not path.name.startswith(SHOT_PREFIX):
+            path = path.with_name(SHOT_PREFIX + path.name)
         if full_page:
             metrics = self.call("Page.getLayoutMetrics")["cssContentSize"]
             clip = {
@@ -137,6 +140,7 @@ def run() -> None:
             str(WEB),
         ],
         cwd=ROOT,
+        env={**os.environ, "NUTRICAMPUS_OPTIMIZER_MODULE": "services.api.optimization"},
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
@@ -190,6 +194,60 @@ def run() -> None:
         assert "规则模式" in client.evaluate("document.querySelector('#service-pill').innerText")
         assert client.evaluate("document.querySelectorAll('.dish-row').length >= 1")
         client.screenshot(EVIDENCE / "desktop-02-workbench.png")
+        client.evaluate("document.querySelector('.nav-item[data-view=\"decision\"]').click()")
+        client.wait_for("document.querySelectorAll('.pipeline-stage').length === 7")
+        client.wait_for("document.querySelectorAll('.pipeline-stage[data-state=\"completed\"]').length >= 2")
+        pipeline_text = client.evaluate("document.querySelector('#decision-pipeline').innerText")
+        assert "CP-SAT / 求解" in pipeline_text and "独立校验" in pipeline_text
+        time.sleep(0.35)
+        client.screenshot(EVIDENCE / "desktop-03-real-decision-pipeline.png", full_page=False)
+        client.evaluate("document.querySelector('.nav-item[data-view=\"plan\"]').click()")
+
+        parsed = json.loads(client.evaluate(
+            """JSON.stringify((() => {
+              const kept = window.NutriCampus.state.currentPlan.items[0].name;
+              return window.NutriCampus.interpretRequest(
+                `预算30元，不吃辣，保留${kept}，换一道鱼`,
+                window.NutriCampus.state.currentPlan,
+                window.NutriCampus.state.menu
+              );
+            })())"""
+        ))
+        assert parsed["updates"]["budget_fen"] == 3000
+        assert parsed["updates"]["taste"] == "mild"
+        assert parsed["preserveIds"]
+        conflict = json.loads(client.evaluate(
+            """JSON.stringify(window.NutriCampus.interpretRequest(
+              '不吃肉但想吃鱼',
+              window.NutriCampus.state.currentPlan,
+              window.NutriCampus.state.menu
+            ))"""
+        ))
+        assert conflict["conflicts"]
+        client.evaluate(
+            """(() => {
+              const kept = window.NutriCampus.state.currentPlan.items[0].name;
+              const input = document.querySelector('#chat-input');
+              input.value = `预算30元，不吃辣，保留${kept}，换掉配菜`;
+              input.dispatchEvent(new Event('input', {bubbles: true}));
+              document.querySelector('#chat-form').requestSubmit();
+            })()"""
+        )
+        client.wait_for("Boolean(document.querySelector('.understanding-card'))", timeout=10)
+        understanding_text = client.evaluate("document.querySelector('.understanding-card').innerText")
+        assert "预算 ¥30" in understanding_text and "不吃辣" in understanding_text and "保留" in understanding_text
+        client.wait_for(
+            "!document.querySelector('#generate-button').classList.contains('is-loading')",
+            timeout=25,
+        )
+        assert client.evaluate("document.querySelector('#custom-budget').value === '30'")
+        if client.evaluate("Boolean(document.querySelector('.swap-preview-card'))"):
+            preview_ids = client.evaluate("window.NutriCampus.state.preview.afterPlan.ids")
+            assert any(item_id in preview_ids for item_id in parsed["preserveIds"])
+            client.evaluate("document.querySelector('[data-swap-action=\"cancel\"]').click()")
+        client.evaluate("document.querySelector('#assistant-thread').scrollIntoView({block:'center'})")
+        time.sleep(0.25)
+        client.screenshot(EVIDENCE / "desktop-03-ai-understanding.png", full_page=False)
 
         client.evaluate(
             "(() => { const input = document.querySelector('#custom-budget'); input.value = '0.01'; input.dispatchEvent(new Event('input', {bubbles:true})); document.querySelector('#generate-button').click(); })()"
@@ -278,6 +336,7 @@ def run() -> None:
                   };
                   return new Response(JSON.stringify({
                     status: 'ok', mode: 'live_model', plans: [plan], warnings: [],
+                    citations: [{title: '膳食指南测试引用', source: 'test-double-only'}],
                     events: [
                       {node: 'test_double_agent', status: 'completed', detail: '测试替身：模拟真实模型方案返回'},
                       {node: 'validate', status: 'completed', detail: '测试替身：模拟服务端复核'}
@@ -297,6 +356,13 @@ def run() -> None:
         assert "test_double_agent" in client.evaluate("document.querySelector('#events-list').innerText")
         client.evaluate("document.querySelector('[data-swap-action=\"cancel\"]').click()")
         client.evaluate("window.fetch = window.__task011OriginalFetch")
+        client.evaluate("document.querySelector('.nav-item[data-view=\"decision\"]').click()")
+        client.wait_for("document.querySelectorAll('.pipeline-stage[data-state=\"completed\"]').length >= 2")
+        assert "test_double_agent" in client.evaluate("document.querySelector('#decision-events').innerText")
+        assert "膳食指南测试引用" in client.evaluate("document.querySelector('#decision-facts').innerText")
+        time.sleep(0.35)
+        client.screenshot(EVIDENCE / "desktop-13-agent-decision-lab.png", full_page=False)
+        client.evaluate("document.querySelector('.nav-item[data-view=\"menu\"]').click()")
 
         image_script = """(() => {
           const bytes = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='), c => c.charCodeAt(0));
@@ -353,7 +419,136 @@ def run() -> None:
             timeout=20,
         )
 
+        large_menu_script = """(() => {
+          const categories = ['主食', '配菜', '蔬菜', '套餐'];
+          const dishes = Array.from({length: 1200}, (_, i) => {
+            const floor = `${i % 3 + 1}楼`;
+            return {
+              id: `large-${i}`,
+              name: `测试菜品 ${String(i).padStart(4, '0')}`,
+              canteen: i % 2 === 0 ? '养贤府' : '家和堂',
+              floor,
+              window: `${floor}${i % 8 + 1}号档口`,
+              category: categories[i % categories.length],
+              price_fen: 1000 + (i % 100) * 10,
+              available: true,
+              spicy: i % 7 === 0,
+              meat: i % 3 === 0,
+              egg: false,
+              mushroom: i % 5 === 0,
+              origin: 'demo',
+              source: 'phase2-large-menu-test-double'
+            };
+          });
+          const nativeFetch = window.fetch.bind(window);
+          window.fetch = async (url, options = {}) => {
+            const target = String(url);
+            if (target.includes('/api/menu')) {
+              return new Response(JSON.stringify({dishes}), {
+                status: 200,
+                headers: {'Content-Type': 'application/json'}
+              });
+            }
+            if (target.includes('/api/plan')) {
+              const items = ['主食', '配菜', '蔬菜'].map(category =>
+                dishes.find(dish => dish.category === category)
+              );
+              return new Response(JSON.stringify({
+                status: 'ok', mode: 'rule', warnings: ['大规模菜单测试替身'],
+                events: [{node: 'large_menu_test_double', status: 'completed', detail: '1200 条菜单分批渲染测试'}],
+                plans: [{
+                  ids: items.map(dish => dish.id), items,
+                  price_fen: items.reduce((sum, dish) => sum + dish.price_fen, 0),
+                  title: items.map(dish => dish.name).join(' · '),
+                  reason: '仅用于浏览器性能测试，不写入产品菜单。',
+                  nutrition: {method: 'unknown', unit: 'g', protein: null, carbs: null, fiber: null, fat: null}
+                }]
+              }), {status: 200, headers: {'Content-Type': 'application/json'}});
+            }
+            return nativeFetch(url, options);
+          };
+        })()"""
+        injected = client.call(
+            "Page.addScriptToEvaluateOnNewDocument",
+            {"source": large_menu_script},
+        )["identifier"]
+        client.call("Page.reload", {"ignoreCache": True})
+        client.wait_for("document.querySelector('#overview-dish-count').textContent === '1200'", timeout=20)
+        client.evaluate("document.querySelector('.nav-item[data-view=\"menu\"]').click()")
+        client.wait_for("Boolean(document.querySelector('#menu-result-summary').innerText.includes('40 / 1200'))")
+        assert client.evaluate("document.querySelectorAll('.menu-list-item').length === 40")
+        client.evaluate("document.querySelector('[data-menu-action=\"load-more\"]').click()")
+        client.wait_for("document.querySelectorAll('.menu-list-item').length === 80")
+        client.evaluate(
+            "(() => { const input = document.querySelector('#menu-search'); input.value = '测试菜品 1199'; input.dispatchEvent(new Event('input', {bubbles:true})); })()"
+        )
+        client.wait_for("document.querySelectorAll('.menu-list-item').length === 1")
+        client.evaluate("document.querySelector('#menu-clear-filters').click()")
+        client.evaluate(
+            "(() => { const input = document.querySelector('#menu-search'); input.value = '19.9'; input.dispatchEvent(new Event('input', {bubbles:true})); })()"
+        )
+        client.wait_for("document.querySelector('#menu-result-summary').innerText.includes('/ 12')")
+        price_results = client.evaluate(
+            "[...document.querySelectorAll('.menu-list-item .dish-price')].map(node => node.innerText)"
+        )
+        assert price_results and all("¥19.90" in value for value in price_results), price_results
+        client.evaluate("document.querySelector('#menu-clear-filters').click()")
+        client.evaluate(
+            "(() => { const canteen = document.querySelector('#menu-canteen'); canteen.value = '养贤府'; canteen.dispatchEvent(new Event('change', {bubbles:true})); const floor = document.querySelector('#menu-floor'); floor.value = '3楼'; floor.dispatchEvent(new Event('change', {bubbles:true})); const category = document.querySelector('#menu-category'); category.value = '蔬菜'; category.dispatchEvent(new Event('change', {bubbles:true})); })()"
+        )
+        large_filtered = client.evaluate(
+            "[...document.querySelectorAll('.menu-list-item')].map(node => node.innerText)"
+        )
+        assert large_filtered and all("养贤府" in text and "3楼" in text and "蔬菜" in text for text in large_filtered), large_filtered[:2]
+        client.evaluate("window.scrollTo(0, 0)")
+        time.sleep(0.35)
+        client.screenshot(EVIDENCE / "desktop-12-large-menu.png", full_page=False)
+        client.call("Page.removeScriptToEvaluateOnNewDocument", {"identifier": injected})
+        client.call("Page.reload", {"ignoreCache": True})
+        client.wait_for("document.querySelector('#overview-dish-count').textContent === '27'", timeout=20)
+
         client.evaluate("document.querySelector('.nav-item[data-view=\"plan\"]').click()")
+        client.evaluate(
+            "(() => { window.NutriCampus.state.currentPlan = null; window.NutriCampus.state.result = null; const input = document.querySelector('#chat-input'); input.value = '预算25元，不吃辣，只去一食堂'; input.dispatchEvent(new Event('input', {bubbles:true})); document.querySelector('#chat-form').requestSubmit(); })()"
+        )
+        client.wait_for(
+            "!document.querySelector('#generate-button').classList.contains('is-loading') && Boolean(document.querySelector('.plan-card'))",
+            timeout=25,
+        )
+        assert client.evaluate("document.querySelector('#canteen-select').value === '一食堂'")
+        assert client.evaluate("document.querySelector('#custom-budget').value === '25'")
+        assert "本次请求的条件摘要" in client.evaluate("document.querySelector('#assistant-thread').innerText")
+        client.screenshot(EVIDENCE / "desktop-14-natural-language-plan.png", full_page=False)
+        client.evaluate(
+            """(() => {
+              window.__phase2ChatFetch = window.fetch.bind(window);
+              window.fetch = async (url, options = {}) => {
+                if (String(url).endsWith('/api/chat')) {
+                  await new Promise(resolve => setTimeout(resolve, 350));
+                  return new Response(JSON.stringify({error: {code: 'SERVICE_UNAVAILABLE', message: '模拟 Agent 暂时不可用'}}), {
+                    status: 503,
+                    headers: {'Content-Type': 'application/json'}
+                  });
+                }
+                return window.__phase2ChatFetch(url, options);
+              };
+              const input = document.querySelector('#chat-input');
+              input.value = '换一道鱼';
+              input.dispatchEvent(new Event('input', {bubbles: true}));
+              document.querySelector('#chat-form').requestSubmit();
+            })()"""
+        )
+        client.wait_for("Boolean(document.querySelector('.message.is-loading'))", timeout=5)
+        client.wait_for("Boolean(document.querySelector('[data-chat-retry]'))", timeout=15)
+        assert "模拟 Agent 暂时不可用" in client.evaluate("document.querySelector('#assistant-thread').innerText")
+        client.screenshot(EVIDENCE / "desktop-15-chat-error-retry.png", full_page=False)
+        client.evaluate("window.fetch = window.__phase2ChatFetch")
+        client.evaluate(
+            "(() => { const canteen = document.querySelector('#canteen-select'); canteen.value = ''; canteen.dispatchEvent(new Event('change', {bubbles:true})); const budget = document.querySelector('#custom-budget'); budget.value = '30'; budget.dispatchEvent(new Event('input', {bubbles:true})); })()"
+        )
+        client.evaluate("document.querySelector('[data-chat-retry]').click()")
+        client.wait_for("Boolean(document.querySelector('.swap-preview-card'))", timeout=25)
+        client.evaluate("document.querySelector('[data-swap-action=\"cancel\"]').click()")
         client.call(
             "Emulation.setDeviceMetricsOverride",
             {"width": 1280, "height": 900, "deviceScaleFactor": 1, "mobile": False},
@@ -373,6 +568,8 @@ def run() -> None:
         client.wait_for("document.querySelector('#view-overview').hidden === false")
         client.evaluate("window.scrollTo(0, 0)")
         time.sleep(0.45)
+        client.evaluate("document.querySelector('#toast-region').replaceChildren()")
+        time.sleep(0.1)
         mobile_overview_width = client.evaluate("Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)")
         assert mobile_overview_width <= 390, f"mobile overview overflows: {mobile_overview_width}px"
         client.screenshot(EVIDENCE / "mobile-01-overview.png", full_page=False)
