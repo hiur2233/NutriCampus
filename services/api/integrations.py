@@ -5,7 +5,7 @@ from importlib import import_module
 import logging
 import os
 
-from . import core
+from . import campus_menu, core
 
 
 LOG = logging.getLogger(__name__)
@@ -30,7 +30,7 @@ def degraded_chat():
 
 
 def _copy_dishes(dishes):
-    return [d.copy() for d in dishes]
+    return deepcopy(dishes)
 
 
 def checked_result(result, payload, dishes, *, agent=False, validator=None):
@@ -114,16 +114,25 @@ class Integrations:
                    os.environ.get("NUTRICAMPUS_ENABLE_LIVE") == "1")
 
     def plan(self, payload, dishes):
+        failure = []
         if self.solver is not None and self.validator is not None:
-            try:
-                raw = self.solver(deepcopy(payload), _copy_dishes(dishes))
-                return checked_result(raw, payload, dishes, validator=self.validator)
-            except Exception as exc:
-                LOG.warning("Optimizer fell back to baseline (%s)", type(exc).__name__)
-                failure = [event("optimizer", "failed", "优化模块暂不可用，已改用本地枚举")]
-        else:
-            failure = []
+            optimization_dishes = dishes
+            c_solver = getattr(self.solver, "__module__", "") == "services.api.optimization.solver"
+            if c_solver and dishes and all(item.get("reference_eligible") is True for item in dishes):
+                optimization_dishes = campus_menu.solver_candidates(payload, dishes)
+            if c_solver and len(optimization_dishes) > campus_menu.C_OPTIMIZER_MAX_DISHES:
+                failure = [event("optimizer", "skipped",
+                                 "合格候选超过 CP-SAT 当前 500 条上限，使用本地枚举")]
+            else:
+                try:
+                    raw = self.solver(deepcopy(payload), _copy_dishes(optimization_dishes))
+                    return checked_result(raw, payload, optimization_dishes, validator=self.validator)
+                except Exception as exc:
+                    LOG.warning("Optimizer fell back to baseline (%s)", type(exc).__name__)
+                    failure = [event("optimizer", "failed", "优化模块暂不可用，已改用本地枚举")]
         result = core.plan(payload, dishes)
+        if failure and failure[0]["status"] == "skipped":
+            result["warnings"].append(failure[0]["detail"])
         result["events"] = failure + [event("solve", "completed", f"已枚举 {result['candidate_count']} 个可行餐盘")]
         normalized = checked_result(result, payload, dishes)
         # Preserve v1-compatible diagnostics already returned by local enumeration.

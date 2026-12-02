@@ -6,10 +6,10 @@ D1 锁合同、SQLite、授权和环境。D2 菜单/求解/UI。D3 模型、换�
 | A 组状态 | 已核对的成果与缺口 |
 |---|---|
 | 已完成 | 标准库 HTTP、SQLite、枚举与独立校验、参数和错误响应、菜单预校验、正式证据 Schema。PR #6 已提供 B/C 模块注入和 D 同源接入。 |
-| 部分完成 | B/C/D 已在 PR #9–#11 合并。E 离线包已接收，本次可公开的交付范围以独立 PR 审核为准。现有工作台仍使用 27 条 V3 演示菜。E 的 DeepSeek 验证只覆盖 HTTP 200 模型列表。 |
+| 部分完成 | PR #13 在独立校园参考库接入 1197 条浙江工业大学价目牌 OCR 数据，保留 282 条候选。新版 CP-SAT 与浏览器验收见任务记录。E 的 DeepSeek 文本两次 HTTP 200、业务 JSON 一次通过。 |
 | 未完成 | TASK-013 的最终报告、PPT、讲稿与演示验收等待 D5 冻结及真实联调证据。 |
-| 等待其他成员交付 | E 组确认采集资料公开许可，人工核验 OCR 草稿、知识和候选金标。B 组验收真实生成、JSON、工作流并接入视觉及已批准 RAG。答辩机和真实菜单仍待验收。 |
+| 等待其他成员交付 | E 人工核验 OCR 草稿、知识及候选金标。B 复测真实文本工作流。C 接通 500 条以上池的 CP-SAT。D 补齐菜单页的学校、单位、OCR 标识与价格供应提示。答辩机待验收。 |
 
-从仓库根目录运行 `python -m services.api.server --port 8000 --web-dir apps/web` 可启动无密钥演示工作台。内置 27 道菜及营养模板均为演示数据。运行说明见 [后端 README](services/api/README.md)，离线交付边界见 [E 组接收审核](docs/logs/TASK-003-E-INTAKE-20261202.md)。
+从仓库根目录运行 `python -m services.api.server --port 8000 --web-dir apps/web --menu-mode demo` 可启动 27 道菜的无密钥演示工作台。校园菜单的导入和启动见 [后端 README](services/api/README.md)，验收见 [校园联调记录](docs/logs/TASK-003-CAMPUS-REFERENCE-20261202.md)。
 
 E 交付联调在 Windows 通过 98 项回归，真实 CP-SAT 已从 HTTP 入口触发。实验首次测得一次超时，保留原始结果；单独重跑通过 24 对优化观测。
