@@ -1,0 +1,195 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-12-01T16:21:22+08:00",
+  "online_verification_status": "partial",
+  "human_review_status": "pending",
+  "snippets": [
+    {
+      "id": "KB-DIET-001",
+      "source_id": "SRC-CNSOC-DG-2022",
+      "title": "食物多样与合理搭配",
+      "summary": "坚持谷类为主的平衡膳食模式；每天膳食应包括谷薯类、蔬菜水果、畜禽鱼蛋奶和豆类食物，并建议平均每天摄入12种以上、每周25种以上食物。",
+      "source": {
+        "organization": "中国营养学会",
+        "title": "《中国居民膳食指南（2022）》平衡膳食八准则",
+        "url": "https://dg.cnsoc.org/article/04/J4-AsD_DR3OLQMnHG0-jZA.html",
+        "publication_date": "2022"
+      },
+      "scope": "一般膳食搭配；不构成疾病治疗或个体化处方",
+      "keywords": ["食物多样", "合理搭配", "谷类", "膳食指南"],
+      "verification_status": "online_verified_http_tls_warning",
+      "verified_at": "2026-12-01T16:21:22+08:00",
+      "notes": "HTTP页面标题和八准则内容已核对；官方HTTPS证书异常，人工复核仍待完成。"
+    },
+    {
+      "id": "KB-DIET-002",
+      "source_id": "SRC-CNSOC-DG-2022",
+      "title": "蔬果是平衡膳食的重要组成部分",
+      "summary": "建议餐餐有蔬菜，每天摄入不少于300g新鲜蔬菜，深色蔬菜约占一半；每天摄入200至350g新鲜水果，果汁不能代替鲜果。",
+      "source": {
+        "organization": "中国营养学会",
+        "title": "《中国居民膳食指南（2022）》平衡膳食八准则",
+        "url": "https://dg.cnsoc.org/article/04/J4-AsD_DR3OLQMnHG0-jZA.html",
+        "publication_date": "2022"
+      },
+      "scope": "一般成人膳食教育；具体份量应结合个体情况",
+      "keywords": ["蔬菜", "水果", "深色蔬菜", "膳食指南"],
+      "verification_status": "online_verified_http_tls_warning",
+      "verified_at": "2026-12-01T16:21:22+08:00",
+      "notes": "数字直接来自页面“多吃蔬果、奶类、全谷、大豆”准则。"
+    },
+    {
+      "id": "KB-DIET-003",
+      "source_id": "SRC-CNSOC-DG-2022",
+      "title": "规律进餐与足量饮水",
+      "summary": "合理安排一日三餐，定时定量，不漏餐并每天吃早餐；规律进餐、饮食适度；足量饮水，少量多次。",
+      "source": {
+        "organization": "中国营养学会",
+        "title": "《中国居民膳食指南（2022）》平衡膳食八准则",
+        "url": "https://dg.cnsoc.org/article/04/J4-AsD_DR3OLQMnHG0-jZA.html",
+        "publication_date": "2022"
+      },
+      "scope": "一般膳食习惯；不提供个体饮水量公式",
+      "keywords": ["规律进餐", "早餐", "饮水", "膳食习惯"],
+      "verification_status": "online_verified_http_tls_warning",
+      "verified_at": "2026-12-01T16:21:22+08:00",
+      "notes": "摘要未加入疾病或运动人群的个体化阈值。"
+    },
+    {
+      "id": "KB-DIET-004",
+      "source_id": "SRC-WHO-HEALTHY-DIET",
+      "title": "健康饮食的四项核心原则",
+      "summary": "充足、平衡、适度和多样是健康饮食的核心原则；健康饮食的具体构成会随年龄、生活方式、文化、当地可得食物和饮食习惯变化。",
+      "source": {
+        "organization": "World Health Organization",
+        "title": "Healthy diet",
+        "url": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
+        "publication_date": "2026-01-26"
+      },
+      "scope": "一般人群健康教育",
+      "keywords": ["健康饮食", "充足", "平衡", "适度", "多样"],
+      "verification_status": "online_verified",
+      "verified_at": "2026-12-01T16:21:22+08:00",
+      "notes": "直接对应页面Overview中的adequacy、balance、moderation和diversity。"
+    },
+    {
+      "id": "KB-DIET-005",
+      "source_id": "SRC-WHO-HEALTHY-DIET",
+      "title": "以多样、少加工食物为基础",
+      "summary": "多种最低限度加工或未加工、且不健康脂肪、游离糖和钠含量较低的食物，是健康饮食的基础。",
+      "source": {
+        "organization": "World Health Organization",
+        "title": "Healthy diet",
+        "url": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
+        "publication_date": "2026-01-26"
+      },
+      "scope": "一般食物选择；不用于疾病治疗或单个菜品健康评分",
+      "keywords": ["少加工", "游离糖", "钠", "不健康脂肪"],
+      "verification_status": "online_verified",
+      "verified_at": "2026-12-01T16:21:22+08:00",
+      "notes": "页面Key facts原文强调variety of minimally processed and unprocessed foods。"
+    },
+    {
+      "id": "KB-SPORT-001",
+      "source_id": "SRC-WHO-PHYSICAL-ACTIVITY",
+      "title": "身体活动的一般建议",
+      "summary": "世界卫生组织以每周至少150分钟中等强度身体活动作为成人是否达到推荐的参考，并强调任何身体活动都比没有好、所有活动都计入、肌肉强化活动有益。",
+      "source": {
+        "organization": "World Health Organization",
+        "title": "Physical activity",
+        "url": "https://www.who.int/news-room/fact-sheets/detail/physical-activity",
+        "publication_date": "2026-11-04"
+      },
+      "scope": "一般成年人活动教育；不是个人运动处方",
+      "keywords": ["身体活动", "有氧运动", "力量训练", "150分钟"],
+      "verification_status": "online_verified",
+      "verified_at": "2026-12-01T16:21:22+08:00",
+      "notes": "页面可访问；不得据此推算某一次训练消耗或精确饮食量。"
+    },
+    {
+      "id": "KB-SPORT-002",
+      "source_id": "SRC-WHO-HEALTHY-DIET",
+      "title": "运动员蛋白质需求需个体化",
+      "summary": "成人蛋白质摄入通常占总能量的10%至15%即可满足一般需要；青少年、运动员和增肌人群可能需要更高比例，但过量蛋白质可能增加身体负担。",
+      "source": {
+        "organization": "World Health Organization",
+        "title": "Healthy diet",
+        "url": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
+        "publication_date": "2026-01-26"
+      },
+      "scope": "一般运动营养教育；不直接生成个人蛋白质克数",
+      "keywords": ["蛋白质", "力量训练", "运动员", "个体化"],
+      "verification_status": "online_verified",
+      "verified_at": "2026-12-01T16:21:22+08:00",
+      "notes": "页面使用2000千卡成年人作为示例；本片段未把示例值变成个人目标。"
+    },
+    {
+      "id": "KB-SAFETY-001",
+      "source_id": "SRC-WHO-FIVE-KEYS",
+      "title": "食品安全五项关键",
+      "summary": "保持清洁、生熟分开、彻底加热、在安全温度下保存食物，以及使用安全的水和原料。",
+      "source": {
+        "organization": "World Health Organization",
+        "title": "Promoting safe food-handling behaviours",
+        "url": "https://www.who.int/activities/promoting-safe-food-handling/five-key-to-safer-food",
+        "publication_date": null
+      },
+      "scope": "一般食品处理教育",
+      "keywords": ["食品安全", "生熟分开", "彻底加热", "安全温度"],
+      "verification_status": "online_verified",
+      "verified_at": "2026-12-01T16:21:22+08:00",
+      "notes": "五条关键信息直接来自页面列表；页面未公开发布日期。"
+    },
+    {
+      "id": "KB-SAFETY-002",
+      "source_id": "SRC-WHO-FOOD-SAFETY",
+      "title": "食品安全是共同责任",
+      "summary": "食品安全、营养和粮食安全相互关联；不安全食品可造成多种食源性疾病，需要政府、生产者、经营者和消费者共同承担责任。",
+      "source": {
+        "organization": "World Health Organization",
+        "title": "Food safety",
+        "url": "https://www.who.int/news-room/fact-sheets/detail/food-safety",
+        "publication_date": "2026-06-04"
+      },
+      "scope": "一般食品安全教育；不评价具体食堂实时风险",
+      "keywords": ["食品安全", "食源性疾病", "共同责任", "One Health"],
+      "verification_status": "online_verified",
+      "verified_at": "2026-12-01T16:21:22+08:00",
+      "notes": "未把页面中的全球疾病负担估算转换为本项目实验结果。"
+    },
+    {
+      "id": "KB-COMP-001",
+      "source_id": "SRC-USDA-FDC",
+      "title": "食物成分数据不能直接代表成品菜",
+      "summary": "食物成分数据库适合查询原料或标准食品；食堂成品菜还需要实际配料、可食部、生熟状态和份量，才能形成更可靠的营养估算。",
+      "source": {
+        "organization": "USDA Agricultural Research Service",
+        "title": "FoodData Central",
+        "url": "https://fdc.nal.usda.gov/",
+        "publication_date": null
+      },
+      "scope": "食物成分数据使用边界；当前未取得FDC记录",
+      "keywords": ["食物成分", "营养数据库", "份量", "生熟状态"],
+      "verification_status": "pending_online_review",
+      "verified_at": null,
+      "notes": "本次访问连接重置，未使用任何FDC数值，不能把该片段当作已完成的成分数据核验。"
+    },
+    {
+      "id": "KB-ALLERGEN-001",
+      "source_id": "SRC-FAO-CODEX",
+      "title": "过敏筛选不是交叉接触保证",
+      "summary": "偏好筛选只能排除已知配料记录，不能证明菜品没有隐藏配料或交叉接触；严重过敏用户应向供餐窗口确认并遵循专业建议。",
+      "source": {
+        "organization": "FAO/WHO",
+        "title": "Codex Alimentarius",
+        "url": "https://www.fao.org/fao-who-codexalimentarius/en/",
+        "publication_date": null
+      },
+      "scope": "食物过敏安全边界；不提供医疗诊断",
+      "keywords": ["过敏原", "交叉接触", "配料未知", "食堂"],
+      "verification_status": "pending_online_review",
+      "verified_at": null,
+      "notes": "仅核对门户入口可访问，未核验具体过敏原标准条款；不得声称绝对无过敏原。"
+    }
+  ]
+}

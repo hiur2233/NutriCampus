@@ -1,0 +1,21 @@
+{
+  "run_id": "nl-holdout-blocked-20261202-v2",
+  "timestamp_utc": "2026-12-02T04:19:32.479470+00:00",
+  "git_base": "7e684c9955889f8fac080aaa835ec8a5dcc5a0ca",
+  "runner_sha256": {
+    "baseline.py": "a3d72af358630a0941b51575c427d46ae83fe89f4efe981249508676df7b607c",
+    "run.py": "ff9472a08adcac0c8929a1da0d2025984d09d761b73ca913d99d51f7c5f18a23",
+    "scoring.py": "b62a2289810aa76f03da5f3df9458a1d234bda97c3cefdcd2de7145cafb7abf3"
+  },
+  "python": "3.13.9",
+  "os": "Windows-11-10.0.26200-SP0",
+  "repeat": 1,
+  "dataset_version": "nutricampus-eval-v1.0.0",
+  "dataset_source": "E TASK-012 recommendation_cases_50.jsonl; contracts/API.md v1; 2026-12-02",
+  "split": "holdout",
+  "dataset_sha256": "c14c9d00bb62bfd6e1f29326e20a0546e9c54ff4bc8ab18b303b80b4ed918a48",
+  "case_count": 20,
+  "settings": {},
+  "adapters": [],
+  "scope": "supplied_cases"
+}

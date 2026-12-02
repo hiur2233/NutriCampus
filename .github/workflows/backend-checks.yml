@@ -25,3 +25,63 @@ jobs:
       - run: python -m unittest discover -s tests/backend -v
       - run: python scripts/validate_evidence.py
       - run: python scripts/summarize_evidence.py --out test-results/nutricampus-summary
+  cp-sat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r services/api/optimization/requirements.txt
+      - run: python -m unittest discover -s tests/optimization -v
+      - run: python -m unittest discover -s tests/backend -p test_merged_components.py -v
+      - run: python -m unittest discover -s tests/agents -v
+      - run: python -m unittest discover -s tests/frontend -p test_frontend_contract.py -v
+      - name: Re-run E's demo-runtime set with real CP-SAT
+        run: >-
+          python -m reports.experiments.run
+          --cases experiments/cases/runtime_holdout_v1.json
+          --adapter optimization:cp_sat=services.api.optimization.experiments:cp_sat_evaluate
+          --settings services/api/optimization/evaluation-settings.json
+          --out test-results/e-intake-cp-sat --repeat 3
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: e-intake-cp-sat
+          path: test-results/e-intake-cp-sat/
+          if-no-files-found: error
+  demo-screenshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      NUTRICAMPUS_ENABLE_LIVE: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Capture the demo dashboard served by the backend
+        run: |
+          export NUTRICAMPUS_DB="$RUNNER_TEMP/demo.sqlite3"
+          python -m services.api.server --port 8000 --web-dir apps/web > "$RUNNER_TEMP/demo-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"; cat "$RUNNER_TEMP/demo-server.log"' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-connrefused \
+            http://127.0.0.1:8000/api/menu > "$RUNNER_TEMP/demo-menu.json"
+          python -c 'import json, sys; dishes = json.load(open(sys.argv[1], encoding="utf-8"))["dishes"]; assert len(dishes) == 27 and all(d["origin"] == "demo" for d in dishes)' "$RUNNER_TEMP/demo-menu.json"
+          google-chrome --headless --no-sandbox --disable-gpu --no-first-run \
+            --disable-background-networking --window-size=1440,1000 --virtual-time-budget=4000 \
+            --screenshot="$RUNNER_TEMP/demo-dashboard.png" http://127.0.0.1:8000/
+          test -s "$RUNNER_TEMP/demo-dashboard.png"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-dashboard
+          path: ${{ runner.temp }}/demo-dashboard.png
+          if-no-files-found: error
