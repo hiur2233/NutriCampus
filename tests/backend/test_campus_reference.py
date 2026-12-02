@@ -1,4 +1,5 @@
 """Campus-mode regressions with synthetic menu rows and real SQLite/HTTP."""
+from contextlib import closing
 import csv
 import http.client
 from http.server import ThreadingHTTPServer
@@ -83,7 +84,7 @@ class CampusReferenceTest(unittest.TestCase):
         self.assertEqual(dishes["reviewed-staple"]["review_state"], "verified")
         self.assertEqual(dishes["reviewed-staple"]["source_ids"], ["SRC-FIXTURE-1", "SRC-FIXTURE-2"])
         self.assertEqual(dishes["reviewed-staple"]["meal_slots"], ["dinner", "lunch"])
-        with sqlite3.connect(self.catalog) as db:
+        with closing(sqlite3.connect(self.catalog)) as db:
             self.assertEqual(db.execute("SELECT count(*) FROM campus_candidates").fetchone(), (6,))
         with self.assertRaises(ValueError):
             self.import_rows([self.item("bad", "staple", "")])
