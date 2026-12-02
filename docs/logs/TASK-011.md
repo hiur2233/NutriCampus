@@ -4,6 +4,7 @@
 
 - 2026-12-01
 - 2026-12-02 扩展要求补全
+- 2026-12-02 审核反馈修正
 - `task/TASK-011-responsive-workbench`
 - 基线 `main@7e684c9`（已确认 TASK-007 公共协议及 A 组 HTTP 集成入口合并）
 - 开发完成，待 PR 审核；未修改 `TASKS.md`、公共协议、后端或其他组文件
@@ -71,7 +72,7 @@ AI 工具与可见模型版本：
 - `tests/frontend/e2e_cdp.py`
 - `tests/frontend/README.md`
 - `tests/frontend/evidence/*.png`
-- `tests/frontend/evidence/TASK-011.jsonl`
+- `docs/evidence/D/TASK-011.jsonl`
 - `docs/logs/TASK-011.md`
 
 失败、定位、修正与重试：
@@ -96,7 +97,7 @@ python tests/frontend/e2e_cdp.py
 
 - 2026-12-02 00:41 +08:00 扩展后实跑：`TASK-011 CDP browser smoke passed`。
 - 覆盖真实 Edge 首页摘要、`¥0.01` 无解、力量目标/`¥25` 配餐、自然语言“换掉配菜，想试试鱼”、连续第二轮蔬菜换菜、筛选、规则回退、价格/蛋白质差值、应用、本机记录、HTTP 图片识别 503、Mock 未知营养、Mock 草稿、决策实验室、真实模型成功返回测试替身、可访问名称、减少动效、1440/1280/390 宽度、断网错误和无未捕获异常。
-- 截图位于 `tests/frontend/evidence/`；结构化记录见 `tests/frontend/evidence/TASK-011.jsonl`。
+- 截图位于 `tests/frontend/evidence/`；结构化记录见 `docs/evidence/D/TASK-011.jsonl`。
 
 ```powershell
 git diff --check
@@ -114,7 +115,16 @@ python -m unittest discover -s tests/backend -v
 python -c "import json,jsonschema,pathlib; ..."
 ```
 
-- 按 `docs/evidence/schema.json` 校验 `tests/frontend/evidence/TASK-011.jsonl`：补全记录后全部通过。
+- 按 `docs/evidence/schema.json` 校验 `docs/evidence/D/TASK-011.jsonl`：补全记录后全部通过。
+
+## 2026-12-02 审核反馈修正
+
+- 将 TASK-011 的 21 条历史正式开发证据从 `tests/frontend/evidence/` 迁移到 `docs/evidence/D/TASK-011.jsonl`，并追加本次迁移记录，共 22 条。
+- 原有 15 张截图继续保留在 `tests/frontend/evidence/`；全部证据引用继续指向原截图文件。
+- 修正浏览器工具事件中指向证据目录而非具体文件的引用，改为 `desktop-02-workbench.png`。
+- 在仓库根目录执行 `python scripts/validate_evidence.py`，全局校验通过，共读取 59 条事件；其中包含 D 组 TASK-011 的 22 条正式记录。
+- 本次仅迁移正式证据并更新路径，不重写页面。原生 HTML/CSS/ES Modules 方案已通过第一阶段审核并继续保留。
+- 下一阶段保持现有页面，与 B 组真实 Agent、C 组算法和 E 组真实数据进行最终联调，并继续改善视觉、交互、真实状态和答辩演示。
 
 未测项：
 
