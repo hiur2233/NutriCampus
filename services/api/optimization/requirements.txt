@@ -1,0 +1,2 @@
+# Optional dependency local to C. The standard-library fallback needs no install.
+ortools==9.15.6755

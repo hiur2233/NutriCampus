@@ -1,0 +1,31 @@
+{
+  "run_id": "task006-20261202",
+  "timestamp_utc": "2026-12-02T00:23:41.153091+00:00",
+  "git_base": "7e684c9955889f8fac080aaa835ec8a5dcc5a0ca",
+  "runner_sha256": {
+    "baseline.py": "a3d72af358630a0941b51575c427d46ae83fe89f4efe981249508676df7b607c",
+    "run.py": "ff9472a08adcac0c8929a1da0d2025984d09d761b73ca913d99d51f7c5f18a23",
+    "scoring.py": "b62a2289810aa76f03da5f3df9458a1d234bda97c3cefdcd2de7145cafb7abf3"
+  },
+  "python": "3.12.16",
+  "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "repeat": 3,
+  "dataset_version": "v3-demo-smoke-v1",
+  "dataset_source": "V3 原型演示菜单及 A 组冒烟场景",
+  "split": "smoke",
+  "dataset_sha256": "fa79867ea9493fdff5ec2feeb233a64bdd3cfbe4125d0368856eb05fe9f496ae",
+  "case_count": 13,
+  "settings": {
+    "optimization:cp_sat": {
+      "mode": "local",
+      "implementation": "services.api.optimization.experiments:cp_sat_evaluate",
+      "seed": 0,
+      "threads": 1,
+      "timeout_ms": 2000
+    }
+  },
+  "adapters": [
+    "optimization:cp_sat=services.api.optimization.experiments:cp_sat_evaluate"
+  ],
+  "scope": "demo_smoke"
+}

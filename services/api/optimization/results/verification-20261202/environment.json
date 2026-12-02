@@ -1,0 +1,10 @@
+{
+  "python": "3.12.16",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "ortools": "9.15.6755",
+  "git_base": "7e684c9955889f8fac080aaa835ec8a5dcc5a0ca",
+  "model_version": null,
+  "product_model_calls": 0,
+  "model_cost": null,
+  "human_review": "pending"
+}
