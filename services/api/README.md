@@ -41,7 +41,7 @@ python -m services.api.server
 
 ```powershell
 $env:NUTRICAMPUS_CAMPUS_DB = 'data/campus.sqlite3'
-python -m services.api.campus_menu --menu '菜单.csv' --sources '来源登记.csv'
+python -m services.api.campus_menu --menu services/api/campus_data/zjut-20261202.csv --sources services/api/campus_data/zjut-20261202-sources.csv
 python -m pip install -r services/api/optimization/requirements.txt
 $env:NUTRICAMPUS_OPTIMIZER_MODULE = 'services.api.optimization'
 $env:NUTRICAMPUS_ENABLE_LIVE = '0'

@@ -1,6 +1,7 @@
 """Measure the current enumeration and CP-SAT implementations on the campus database."""
 import argparse
 from collections import Counter
+import hashlib
 import json
 from pathlib import Path
 import platform
@@ -93,6 +94,8 @@ def main():
     ]
     report = {
         "source": "campus SQLite reference mode",
+        "menu_sha256": hashlib.sha256(json.dumps(dishes, ensure_ascii=False, sort_keys=True,
+                                                  separators=(",", ":")).encode("utf-8")).hexdigest(),
         "menu_count": len(dishes), "platform": platform.platform(),
         "python": platform.python_version(), "repeat": args.repeat,
         "cp_time_limit_s": args.cp_time_limit,

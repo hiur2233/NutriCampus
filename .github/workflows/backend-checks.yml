@@ -86,3 +86,48 @@ jobs:
           name: demo-dashboard
           path: ${{ runner.temp }}/demo-dashboard.png
           if-no-files-found: error
+  campus-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    env:
+      NUTRICAMPUS_ENABLE_LIVE: "0"
+      NUTRICAMPUS_OPTIMIZER_MODULE: services.api.optimization
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r services/api/optimization/requirements.txt playwright
+      - name: Ensure a Chinese browser font is available
+        run: |
+          if [ -z "$(fc-list :lang=zh -f '%{family}')" ]; then
+            sudo apt-get update
+            sudo apt-get install -y fonts-noto-cjk
+          fi
+      - name: Import the approved campus reference menu
+        run: |
+          printf 'NUTRICAMPUS_CAMPUS_DB=%s/campus.sqlite3\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          mkdir -p test-results/campus-reference
+          python -m services.api.campus_menu --db "$RUNNER_TEMP/campus.sqlite3" \
+            --menu services/api/campus_data/zjut-20261202.csv \
+            --sources services/api/campus_data/zjut-20261202-sources.csv | tee test-results/campus-reference/import-summary.json
+      - name: Measure enumeration and CP-SAT on the campus menu
+        run: >-
+          python -m reports.experiments.campus_reference --repeat 3 --out test-results/campus-reference/experiments.json
+      - name: Capture real campus HTTP and browser results
+        run: |
+          python -m services.api.server --port 8000 --web-dir apps/web --menu-mode campus > "$RUNNER_TEMP/campus-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"; cat "$RUNNER_TEMP/campus-server.log"' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-connrefused \
+            http://127.0.0.1:8000/api/status > /dev/null
+          python tests/backend/campus_web_smoke.py --base http://127.0.0.1:8000 --out test-results/campus-reference/screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: campus-reference-run
+          path: test-results/campus-reference/
+          if-no-files-found: error
