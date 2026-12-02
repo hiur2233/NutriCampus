@@ -50,9 +50,15 @@ def capture(page, base, output):
         screenshot(filename)
 
     select_view("plan")
+    expect(page.locator("#generate-button")).to_be_enabled(timeout=15000)
     page.locator("#canteen-select").select_option("家和堂")
     page.locator('.segment[data-budget="2000"]').click()
-    with page.expect_response(base + "/api/plan", timeout=15000) as pending:
+    def selected_canteen(response):
+        return (response.url == base + "/api/plan"
+                and response.request.method == "POST"
+                and response.request.post_data_json.get("canteen") == "家和堂")
+
+    with page.expect_response(selected_canteen, timeout=15000) as pending:
         page.locator("#generate-button").click()
     response = pending.value
     assert response.ok
@@ -64,6 +70,7 @@ def capture(page, base, output):
         assert {item["canteen"] for item in plan["items"]} == {"家和堂"}
         assert plan["nutrition"]["method"] == "unknown"
     assert any("cp_sat" in event["detail"] for event in result["events"]), result["events"]
+    expect(page.locator("#generate-button")).to_be_enabled(timeout=15000)
     expect(page.locator(".plan-card").first).to_be_visible()
     expect(page.locator(".plan-warnings")).to_contain_text("价格和供应情况以食堂实际为准")
     page.locator(".plan-warnings").scroll_into_view_if_needed()

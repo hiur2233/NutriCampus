@@ -16,8 +16,11 @@ def scenarios(dishes):
     for budget in (1000, 1500, 2000, 3000):
         for canteen in ("", *campus_menu.CANTEENS):
             yield f"budget-{budget}-{canteen or 'all'}", {"budget_fen": budget, "canteen": canteen}, dishes
-    yield "combo", {"budget_fen": 3000}, [item for item in dishes if item["category"] == "套餐"]
-    yield "three-slots", {"budget_fen": 3000}, [item for item in dishes if item["category"] != "套餐"]
+    packages = [item for item in dishes if item["category"] == "套餐"]
+    separate = [item for item in dishes if item["category"] != "套餐"]
+    for name, pool in (("combo", packages), ("three-slots", separate)):
+        yield name, {"budget_fen": 3000}, pool
+        yield name + "-家和堂", {"budget_fen": 3000, "canteen": "家和堂"}, pool
     yield "no-solution", {"budget_fen": 1}, dishes
     yield "unknown-egg", {"budget_fen": 3000, "prefs": ["noEgg"]}, dishes
 
@@ -104,6 +107,14 @@ def main():
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report["statistics"], ensure_ascii=False, indent=2))
+    print(f"campus menu SHA-256 {report['menu_sha256']}")
+    for row in observations:
+        if row["method"] == "cp_sat" and row["repeat"] == 1:
+            first = row["plans"][0] if row["plans"] else None
+            print(json.dumps({
+                "scenario": row["scenario"], "eligible": row["eligible_count"],
+                "status": row["status"], "first_plan": first, "time_ms": row["time_ms"],
+            }, ensure_ascii=False))
     return int(any(row["violations"] for row in observations))
 
 
