@@ -16,12 +16,12 @@ python -m services.api.server --port 8000 --web-dir apps/web
 
 ## 第二阶段兼容
 
-- 品牌面向浙江工业大学；食堂名称不写死，接口返回养贤府、家和堂或其他食堂时自动生成筛选。
+- 已适配 A 组 `--menu-mode campus` 的浙江工业大学校园参考响应：读取 `menu_mode`、`school`、`notice`、`price_unit`、`review_state`、`source_ids` 和 `reference_eligible`；食堂不写死，养贤府、家和堂或其他食堂自动生成筛选。
 - 支持可选楼层字段 `floor`、`canteen_floor`、`floor_name`、`level`、`window_floor`；旧 v1 数据没有楼层时隐藏楼层筛选。
 - 菜单首次只渲染 40 条，支持“继续显示”、菜名/价格/档口搜索、食堂/楼层/类别筛选，避免千条菜单一次性写入 DOM。
 - 自然语言请求会先显示前端提炼的条件摘要，再发送现有 `/api/chat`。模型未启用时明确回退 `/api/plan`；没有当前餐盘时也可直接生成规则方案。
 - 决策实验室把实际返回的 Supervisor、Planning、CP-SAT/求解、校验、Review 事件映射到七阶段视图；缺失节点显示“未返回”，不使用占位成功状态。
 - B 组接通 DeepSeek 后沿用 `/api/chat`；C 组通过 `NUTRICAMPUS_OPTIMIZER_MODULE` 接入；E 组真实菜单使用现有 `/api/menu` 字段即可。
-- 若真实菜单增加楼层，建议保持字段为 `floor`（字符串或楼层数字）；其余字段继续使用 v1 `Dish`，不要求前端写死学校数据。
+- 校园响应当前从档口名称中的“一楼/二楼”等前缀解析楼层；若后续 Dish 增加显式 `floor`，前端会优先使用。其余字段继续使用 v1 `Dish`，不要求前端写死学校数据。
 
 测试见 [tests/frontend](../../tests/frontend/README.md)。设计依据见 [UI_DESIGN.md](../../docs/archive/phase0/docs/UI_DESIGN.md)。

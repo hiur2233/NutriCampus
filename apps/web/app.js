@@ -82,6 +82,11 @@ const state = {
   adapterMode: initialAdapterMode,
   status: null,
   menu: [],
+  menuMeta: {
+    menu_mode: "snapshot",
+    school: "浙江工业大学",
+    notice: "菜单价格和供应情况以食堂实际为准。"
+  },
   menuVisibleLimit: MENU_PAGE_SIZE,
   menuFilteredCount: 0,
   conditions: {
@@ -161,7 +166,9 @@ function formatFullDateTime(value = new Date()) {
 function dishFloor(dish) {
   const value = dish?.floor ?? dish?.canteen_floor ?? dish?.floor_name ?? dish?.level ?? dish?.window_floor;
   if (typeof value === "number" && Number.isFinite(value)) return `${value}楼`;
-  return typeof value === "string" && value.trim() ? value.trim() : "";
+  if (typeof value === "string" && value.trim()) return value.trim();
+  const match = String(dish?.window || "").match(/(?:^|\/)((?:B?\d{1,2}|[一二三四五六七八九十]+)楼)(?:\/|$)/i);
+  return match?.[1] || "";
 }
 
 function dishLocation(dish) {
@@ -174,11 +181,17 @@ function priceSearchTexts(dish) {
   return [formatFen(fen), (fen / 100).toFixed(2), `¥${formatFen(fen)}`];
 }
 
+function dishPriceLabel(dish) {
+  const unit = typeof dish?.price_unit === "string" && dish.price_unit.trim() ? dish.price_unit.trim() : "";
+  return `¥${formatFen(dish?.price_fen)}${unit ? ` / ${unit}` : ""}`;
+}
+
 function dishVerificationLabel(dish) {
   const review = String(dish?.review_state || dish?.reviewStatus || "").toLowerCase();
   const source = String(dish?.source || "").toLowerCase();
   if (dish?.origin === "demo") return "演示数据";
   if (review === "verified") return "已采集 · 人工核验";
+  if (review === "needs_review") return "OCR 整理 · 待人工核验";
   if (["draft", "pending", "unverified", "unknown"].includes(review)) return "已采集 · 待核验";
   if (
     source.includes("ocr") ||
@@ -210,7 +223,8 @@ function cacheDom() {
     "chat-submit", "assistant-footnote", "events-toggle", "events-content", "event-count",
     "events-empty", "events-list", "event-request-meta", "source-summary", "records-list",
     "help-button", "help-dialog", "help-close", "help-confirm", "toast-region",
-    "adapter-mode-toggle", "mock-banner", "mock-to-http", "overview-dish-count",
+    "adapter-mode-toggle", "mock-banner", "mock-to-http", "site-disclaimer-text", "menu-intro",
+    "overview-dish-count",
     "overview-canteen-count", "overview-available-count", "overview-record-count",
     "overview-mode", "overview-source-mix", "overview-data-note", "overview-meal",
     "overview-quality", "menu-image-input", "menu-image-button", "menu-image-name",
@@ -595,11 +609,19 @@ async function initializeApp() {
       api.status(),
       api.menu()
     ]);
-    const menu = menuResponse.payload?.dishes;
+    const menuPayload = menuResponse.payload || {};
+    const menu = menuPayload.dishes;
     if (!Array.isArray(menu)) {
       throw Object.assign(new Error("菜单响应缺少 dishes 数组"), { kind: "protocol" });
     }
     state.menu = menu;
+    state.menuMeta = {
+      menu_mode: menuPayload.menu_mode || statusResponse.payload?.menu_mode || "snapshot",
+      school: menuPayload.school || "浙江工业大学",
+      notice: menuPayload.notice || "菜单价格和供应情况以食堂实际为准。"
+    };
+    dom["site-disclaimer-text"].textContent = state.menuMeta.notice;
+    dom["menu-intro"].textContent = `${state.menuMeta.school}校园菜单：浏览食堂、楼层、档口、价格与供应；超过千条菜单时分批展示。`;
     state.menuVisibleLimit = MENU_PAGE_SIZE;
     setConnection("online", statusResponse.payload);
     populateCanteens();
@@ -787,8 +809,10 @@ function renderPlanCard(plan, result) {
 
 function renderDishRow(dish) {
   const style = CATEGORY_STYLE[dish.category] || CATEGORY_STYLE["配菜"];
-  const origin = dish.origin === "demo" ? "演示数据" : dish.origin === "collected" ? "已采集" : "来源未知";
-  const originClass = ["demo", "collected"].includes(dish.origin) ? dish.origin : "unknown";
+  const origin = dishVerificationLabel(dish);
+  const originClass = dish.review_state === "verified"
+    ? "collected"
+    : dish.origin === "demo" ? "demo" : dish.origin === "collected" ? "demo" : "unknown";
   const spicy = dish.spicy === true ? "辣" : dish.spicy === false ? "不辣" : "辣度未知";
   const meat = dish.meat === true ? "含肉" : dish.meat === false ? "不含肉" : "肉料未知";
   const spicyClass = dish.spicy === null || dish.spicy === undefined ? "unknown-mark" : "";
@@ -810,7 +834,7 @@ function renderDishRow(dish) {
           <span class="${meatClass}">${escapeHTML(meat)}</span>
         </div>
       </div>
-      <span class="dish-price">¥${escapeHTML(formatFen(dish.price_fen))}</span>
+      <span class="dish-price">${escapeHTML(dishPriceLabel(dish))}</span>
       <button class="swap-dish-button" type="button" data-action="choose-swap" aria-label="换掉${escapeHTML(dish.name)}">
         ${icon("swap")}<span>换</span>
       </button>
@@ -959,6 +983,9 @@ function renderOverview() {
   const available = menu.filter((dish) => dish.available === true).length;
   const demo = menu.filter((dish) => dish.origin === "demo").length;
   const collected = menu.filter((dish) => dish.origin === "collected").length;
+  const needsReview = menu.filter((dish) => dish.review_state === "needs_review").length;
+  const verified = menu.filter((dish) => dish.review_state === "verified").length;
+  const referenceEligible = menu.filter((dish) => dish.reference_eligible === true).length;
   const unknownOrigin = Math.max(0, dishes - demo - collected);
   const unknownFacts = menu.reduce(
     (count, dish) => count + ["spicy", "meat", "egg", "mushroom"].filter((key) => dish[key] == null).length,
@@ -968,7 +995,9 @@ function renderOverview() {
   dom["overview-canteen-count"].textContent = dishes ? String(canteens) : "—";
   dom["overview-available-count"].textContent = dishes ? String(available) : "—";
   dom["overview-record-count"].textContent = String(state.records.length);
-  dom["overview-mode"].textContent = state.adapterMode === "mock" ? "Mock 合同" : "真实 HTTP";
+  dom["overview-mode"].textContent = state.adapterMode === "mock"
+    ? "Mock 合同"
+    : state.menuMeta.menu_mode === "campus" ? "校园参考 · OCR整理" : "HTTP 菜单";
 
   const sourceRows = [
     { key: "collected", label: "已采集", count: collected, className: "source-collected" },
@@ -982,7 +1011,9 @@ function renderOverview() {
     </div>
   `).join("");
   dom["overview-data-note"].textContent = dishes
-    ? `${state.adapterMode === "mock" ? "当前为合同 Mock" : "当前来自 /api/menu"}。${collected ? `${collected} 道有采集来源；` : "没有已采集菜单；"}${unknownFacts} 个配料字段为未知。`
+    ? `${state.adapterMode === "mock" ? "当前为合同 Mock" : `当前来自 /api/menu · ${state.menuMeta.school}`}。${
+      collected ? `${collected} 道有采集来源，${needsReview} 道待人工核验，${verified} 道已核验；` : "没有已采集菜单；"
+    }${referenceEligible ? `${referenceEligible} 道具备参考推荐资格；` : ""}${unknownFacts} 个配料字段为未知。`
     : "尚未读取菜单来源。";
 
   if (state.currentPlan) {
@@ -1020,7 +1051,7 @@ function renderOverview() {
     !state.currentPlan?.nutrition;
   dom["overview-quality"].innerHTML = `
     <div class="quality-list">
-      <div class="quality-item"><span class="quality-icon">${icon(unknownFacts ? "alert" : "check")}</span><div><strong>${unknownFacts ? `${unknownFacts} 个未知配料字段` : "配料字段均有记录"}</strong><p>未知不会被当作“不含”。</p></div></div>
+      <div class="quality-item"><span class="quality-icon">${icon(needsReview ? "alert" : "check")}</span><div><strong>${needsReview ? `${needsReview} 道待人工核验` : "菜单核验状态已整理"}</strong><p>${needsReview ? "OCR 整理项仅作校园参考，不冒充已核验事实。" : "已验证与未知字段分别保留。"}</p></div></div>
       <div class="quality-item"><span class="quality-icon">${icon(planNutritionUnknown ? "info" : "database")}</span><div><strong>${planNutritionUnknown ? "营养来源为未知或未生成" : nutritionMethodLabel(state.currentPlan.nutrition.method)}</strong><p>不把模板估算写成实测值。</p></div></div>
       <div class="quality-item"><span class="quality-icon">${icon(state.status?.model_configured ? "check-circle" : "info")}</span><div><strong>${state.adapterMode === "mock" ? "Mock 模式未调用产品接口" : state.status?.model_configured ? "文本模型配置完整" : "文本模型未配置"}</strong><p>${state.adapterMode === "mock" ? "页面顶部会持续提示 Mock 状态。" : "状态接口只表示配置字段齐全。"}</p></div></div>
     </div>
@@ -1148,10 +1179,11 @@ function renderSourceSummary() {
   const collectedCount = state.menu.filter((dish) => dish.origin === "collected").length;
   const parts = [];
   if (state.adapterMode === "mock") parts.push("Mock 合同夹具，不代表真实菜单");
+  else if (state.menuMeta.menu_mode === "campus") parts.push(`${state.menuMeta.school}校园参考模式`);
   if (demoCount) parts.push(`${demoCount} 道为演示数据`);
   if (collectedCount) parts.push(`${collectedCount} 道为已采集数据`);
   if (state.adapterMode !== "mock" && !state.status?.model_configured) parts.push("文本模型未配置");
-  dom["source-summary"].textContent = `${parts.join("，")}。未知配料和营养值保持未知。`;
+  dom["source-summary"].textContent = `${parts.join("，")}。${state.menuMeta.notice} 未知配料和营养值保持未知。`;
 }
 
 function buildSourceDisclosure(plan) {
@@ -1469,6 +1501,11 @@ async function previewSwap(rawText) {
     } else {
       rememberRequest(response.meta, "POST /api/plan", fallback, planResult);
       renderEvents(planResult.events || [], state.lastRequest);
+      state.result = planResult;
+      state.selectedPlanIndex = 0;
+      state.currentPlan = null;
+      renderResults();
+      renderOverview();
       appendAssistantMessage(`当前规则下仍没有可行方案。${(planResult.warnings || []).join("；") || "请尝试调整预算、食堂或排除条件。"}`);
     }
   } catch (error) {
@@ -1741,7 +1778,7 @@ function renderMenu() {
             <div>${escapeHTML(dish.source || "来源未提供")} · ${escapeHTML(dishVerificationLabel(dish))} · ${escapeHTML(dishNutritionLabel(dish))}</div>
           </details>
         </div>
-        <span class="dish-price">¥${escapeHTML(formatFen(dish.price_fen))}</span>
+        <span class="dish-price">${escapeHTML(dishPriceLabel(dish))}</span>
       </article>
     `;
   }).join("") + (hasMore ? `

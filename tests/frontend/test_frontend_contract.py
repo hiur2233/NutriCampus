@@ -169,6 +169,10 @@ class FrontendHTTPTest(unittest.TestCase):
         self.assertIn("function interpretRequest", javascript)
         self.assertIn("function renderDecisionLab", javascript)
         self.assertIn("pipeline-stage", javascript)
+        self.assertIn("function dishFloor", javascript)
+        self.assertIn("price_unit", javascript)
+        self.assertIn("review_state", javascript)
+        self.assertIn("menu_mode", javascript)
 
 
 if __name__ == "__main__":
