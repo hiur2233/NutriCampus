@@ -1,0 +1,73 @@
+{
+  "run_id": "TASK-010-20261202T002621Z-0f7b3c32",
+  "timestamp": "2026-12-02T00:26:22.043051+00:00",
+  "version": "task010-local-v1",
+  "git_commit": "c1e0dbd9d9dec1c6798787ab2ab7c783be76500b",
+  "git_dirty": false,
+  "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "processor": "",
+  "ortools": "9.15.6755",
+  "seed": 0,
+  "threads": 1,
+  "time_limit_s": 5.0,
+  "repeat": 3,
+  "cases": 72,
+  "dataset_sha256": "689f075a588cb25a793b7eb911c99e100dfe239776c9d08caac316444c235040",
+  "file_sha256": {
+    "services/api/optimization/__init__.py": "90e5dac40d9c66b313d7e62631d87aa8af654f7cb9b382cea161f292fc063a9c",
+    "services/api/optimization/experiments.py": "23e58ebbb7bfd97e85291eae16b469752fa8b83d1528c51bae46c3db66f65e8c",
+    "services/api/optimization/nutrition.py": "f4a63de9c9000937c0013635fcfee3c699e034caafef9c50467e2124a45a81fe",
+    "services/api/optimization/solver.py": "e439a05d011194efa06b3a6c0395789bfc2d24601581cb2fa9b6763cfcfa1e2f",
+    "services/api/optimization/validation.py": "1d978dcc2e37f74ce0ee22f11bf233705235bb96702849fdfa095cfa9da0eef8"
+  },
+  "datasets": [
+    {
+      "name": "v3-demo-27",
+      "source": "public prototype demo",
+      "size": 27,
+      "sha256": "5836dd3f737ce5df98c089f3dbb345ae3965c5a83f212891f4807ff2f7e7022f"
+    },
+    {
+      "name": "synthetic-6",
+      "source": "deterministic synthetic test fixture",
+      "size": 6,
+      "sha256": "1232bfa14e15fc037fdbc30303cf25e121b75ecf4519df8c881434c15f748119"
+    },
+    {
+      "name": "synthetic-12",
+      "source": "deterministic synthetic test fixture",
+      "size": 12,
+      "sha256": "9b4a480e12456b74a00d9d8c6e5a612f2d5b02039630c97dfd10b191f44eed35"
+    },
+    {
+      "name": "synthetic-60",
+      "source": "deterministic synthetic test fixture",
+      "size": 60,
+      "sha256": "72d84a58e5876d8b44e305212ce5701359d7eb148ffc68def851564897828ea0"
+    },
+    {
+      "name": "synthetic-150",
+      "source": "deterministic synthetic test fixture",
+      "size": 150,
+      "sha256": "fa69cf04a957e418341312834f31c0e6496a94d403c35d4780c798e57dc9f159"
+    },
+    {
+      "name": "synthetic-300",
+      "source": "deterministic synthetic test fixture",
+      "size": 300,
+      "sha256": "61448a13834d0c3110c67d5be20b9c9ca641f84a5f44720f888c840c1e229652"
+    }
+  ],
+  "mode": "local",
+  "model_calls": null,
+  "tokens": null,
+  "cost": null,
+  "objective": [
+    "negative preserved previous dish count",
+    "negative A goal preference",
+    "price_fen"
+  ],
+  "observations": "observations.jsonl",
+  "summary": "summary.json"
+}
