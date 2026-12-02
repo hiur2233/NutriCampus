@@ -111,6 +111,8 @@ def _reference(row, sources, locations):
     category = CATEGORIES.get(row["category"])
     if not category:
         raise ValueError("分类待确认")
+    if category == "主食" and name == "加面":
+        raise ValueError("加量项，独立供应未确认")
     if not re.fullmatch(r"[1-9][0-9]{0,5}", row["price_fen"]):
         raise ValueError("缺少有效固定金额")
     basis = row["price_basis"]

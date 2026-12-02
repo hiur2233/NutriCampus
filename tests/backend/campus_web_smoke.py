@@ -17,7 +17,8 @@ def capture(page, base, output):
     menu = response.json()
     assert menu["menu_mode"] == "campus" and menu["school"] == "浙江工业大学"
     dishes = menu["dishes"]
-    assert len(dishes) == 1198
+    assert len(dishes) == 1197
+    assert all(item["name"] != "加面" for item in dishes)
     assert all(item["origin"] == "collected" and item["review_state"] == "needs_review"
                and item["available"] is None and item["reference_eligible"] for item in dishes)
 
@@ -28,7 +29,7 @@ def capture(page, base, output):
     def screenshot(name):
         page.screenshot(path=output / name, animations="disabled")
 
-    expect(page.locator("#overview-dish-count")).to_have_text("1198")
+    expect(page.locator("#overview-dish-count")).to_have_text("1197")
     expect(page.locator("#overview-canteen-count")).to_have_text("2")
     screenshot("01-campus-overview.png")
 
@@ -85,7 +86,7 @@ def capture(page, base, output):
         "menu_count": len(dishes), "school": menu["school"], "canteens": ["养贤府", "家和堂"],
         "browser_status": "passed", "plans": result["plans"], "events": result["events"],
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print("Campus browser passed: menu 1198, both canteens, real CP-SAT, five screenshots.")
+    print("Campus browser passed: menu 1197, both canteens, real CP-SAT, five screenshots.")
 
 
 def main():

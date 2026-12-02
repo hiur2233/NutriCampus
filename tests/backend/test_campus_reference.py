@@ -71,13 +71,15 @@ class CampusReferenceTest(unittest.TestCase):
             self.item("no-source", "staple", "100", source_ids="UNKNOWN"),
             self.item("no-category", "unknown", "400"),
             self.item("no-price", "staple", ""),
+            self.item("add-noodles", "staple", "100", name_normalized="加面"),
             self.item("fake-review", "staple", "100", review_state="verified"),
         ])
-        self.assertEqual((stats["raw"], stats["imported"], stats["retained_candidates"]), (10, 4, 6))
+        self.assertEqual((stats["raw"], stats["imported"], stats["retained_candidates"]), (11, 4, 7))
         self.assertEqual(stats["by_canteen"], {
             "养贤府": {"主食": 1, "配菜": 1, "蔬菜": 1},
             "家和堂": {"套餐": 1},
         })
+        self.assertEqual(stats["candidate_reasons"]["加量项，独立供应未确认"], 1)
         dishes = {item["id"]: item for item in campus_menu.menu()}
         self.assertIsNone(dishes["protein"]["egg"])
         self.assertEqual(dishes["protein"]["price_unit"], "个")
@@ -87,7 +89,7 @@ class CampusReferenceTest(unittest.TestCase):
         self.assertEqual(dishes["reviewed-staple"]["source_ids"], ["SRC-FIXTURE-1", "SRC-FIXTURE-2"])
         self.assertEqual(dishes["reviewed-staple"]["meal_slots"], ["dinner", "lunch"])
         with closing(sqlite3.connect(self.catalog)) as db:
-            self.assertEqual(db.execute("SELECT count(*) FROM campus_candidates").fetchone(), (6,))
+            self.assertEqual(db.execute("SELECT count(*) FROM campus_candidates").fetchone(), (7,))
         with self.assertRaises(ValueError):
             self.import_rows([self.item("bad", "staple", "")])
         self.assertEqual(len(campus_menu.menu()), 4)
