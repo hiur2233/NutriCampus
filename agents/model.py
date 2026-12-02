@@ -45,10 +45,15 @@ class ModelClient:
                 "output_tokens": None, "cost": None, "currency": None}
         started = time.monotonic()
         try:
-            body = json.dumps({"model": self.env["TEXT_MODEL_ID"],
+            options = {
+                "model": self.env["TEXT_MODEL_ID"],
                 "messages": [{"role": "system", "content": system},
                              {"role": "user", "content": json.dumps(data, ensure_ascii=False)}],
-                "response_format": {"type": "json_object"}, "max_tokens": 1600}).encode()
+                "response_format": {"type": "json_object"}, "max_tokens": 1600,
+            }
+            if self.env.get("MODEL_PROVIDER") == "deepseek" and parsed.hostname == "api.deepseek.com":
+                options["thinking"] = {"type": "disabled"}
+            body = json.dumps(options).encode()
             req = request.Request(url, data=body, headers={"Content-Type": "application/json",
                 "Authorization": "Bearer " + self.env["MODEL_API_KEY"]}, method="POST")
             if self.transport:
