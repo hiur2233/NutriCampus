@@ -1,0 +1,31 @@
+{
+  "run_id": "e-intake-cp-sat-20261202",
+  "timestamp_utc": "2026-12-02T08:02:31.661407+00:00",
+  "git_base": "b505e06fc773003d72c7918359b104d3b246d87b",
+  "runner_sha256": {
+    "baseline.py": "f6efef2d6fd4199172cd3774c699a014e36ac970e397a35e254726edb9d611c7",
+    "run.py": "310ce901bbe1eca5a6938e754f8fa7ba6e503411aefc5452c3c1a6cc8aff3d87",
+    "scoring.py": "0cce3d87444c50edd7f020cf5661681ea35eafc6f81c00d7ea7afd160fc713ee"
+  },
+  "python": "3.13.9",
+  "os": "Windows-11-10.0.26200-SP0",
+  "repeat": 3,
+  "dataset_version": "nutricampus-eval-v1.0.0",
+  "dataset_source": "V3 demo menu from services/api/core.py; contracts/API.md v1; knowledge/rag_snippets.json",
+  "split": "holdout",
+  "dataset_sha256": "7f2436fe0dbb5a71920e5fd727a01f9f7bb52c310be3b4d1ded44bbefcdd2125",
+  "case_count": 21,
+  "settings": {
+    "optimization:cp_sat": {
+      "mode": "local",
+      "implementation": "services.api.optimization.experiments:cp_sat_evaluate",
+      "seed": 0,
+      "threads": 1,
+      "timeout_ms": 2000
+    }
+  },
+  "adapters": [
+    "optimization:cp_sat=services.api.optimization.experiments:cp_sat_evaluate"
+  ],
+  "scope": "supplied_cases"
+}

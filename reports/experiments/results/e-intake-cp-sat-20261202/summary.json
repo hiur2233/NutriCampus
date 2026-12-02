@@ -1,0 +1,140 @@
+{
+  "variants": {
+    "optimization:enumeration": {
+      "scheduled": 24,
+      "blocked": 0,
+      "errors": 0,
+      "passed": 24,
+      "pass_rate": 1.0,
+      "p50_ms": 0.55715,
+      "p95_ms": 0.8525,
+      "counts": {
+        "plan_count": 45,
+        "violations": 0
+      },
+      "usage": {},
+      "cost_by_currency": {},
+      "by_mode": {
+        "local": {
+          "attempted": 24,
+          "passed": 24
+        }
+      }
+    },
+    "optimization:cp_sat": {
+      "scheduled": 24,
+      "blocked": 0,
+      "errors": 0,
+      "passed": 23,
+      "pass_rate": 0.9583333333333334,
+      "p50_ms": 5.47405,
+      "p95_ms": 9.2641,
+      "counts": {
+        "plan_count": 42,
+        "violations": 0
+      },
+      "usage": {},
+      "cost_by_currency": {},
+      "by_mode": {
+        "local": {
+          "attempted": 24,
+          "passed": 23
+        }
+      }
+    },
+    "degradation:http": {
+      "scheduled": 15,
+      "blocked": 0,
+      "errors": 0,
+      "passed": 15,
+      "pass_rate": 1.0,
+      "p50_ms": 13.4737,
+      "p95_ms": 50.9789,
+      "counts": {},
+      "usage": {},
+      "cost_by_currency": {},
+      "by_mode": {
+        "local": {
+          "attempted": 12,
+          "passed": 12
+        },
+        "mock": {
+          "attempted": 3,
+          "passed": 3
+        }
+      }
+    },
+    "degradation:provider_faults": {
+      "scheduled": 15,
+      "blocked": 15,
+      "errors": 0,
+      "passed": 0,
+      "pass_rate": null,
+      "p50_ms": null,
+      "p95_ms": null,
+      "counts": {},
+      "usage": {},
+      "cost_by_currency": {},
+      "by_mode": {}
+    },
+    "rag:without_rag": {
+      "scheduled": 24,
+      "blocked": 24,
+      "errors": 0,
+      "passed": 0,
+      "pass_rate": null,
+      "p50_ms": null,
+      "p95_ms": null,
+      "counts": {},
+      "usage": {},
+      "cost_by_currency": {},
+      "by_mode": {}
+    },
+    "rag:with_rag": {
+      "scheduled": 24,
+      "blocked": 24,
+      "errors": 0,
+      "passed": 0,
+      "pass_rate": null,
+      "p50_ms": null,
+      "p95_ms": null,
+      "counts": {},
+      "usage": {},
+      "cost_by_currency": {},
+      "by_mode": {}
+    }
+  },
+  "comparison": {
+    "optimization": {
+      "pairs": 24,
+      "both_pass": 23,
+      "first_only": 1,
+      "second_only": 0,
+      "neither": 0,
+      "objective_equal": 14,
+      "objective_pairs": 14
+    },
+    "degradation": {
+      "pairs": 0,
+      "both_pass": 0,
+      "first_only": 0,
+      "second_only": 0,
+      "neither": 0,
+      "objective_equal": 0,
+      "objective_pairs": 0
+    },
+    "rag": {
+      "pairs": 0,
+      "both_pass": 0,
+      "first_only": 0,
+      "second_only": 0,
+      "neither": 0,
+      "objective_equal": 0,
+      "objective_pairs": 0
+    }
+  },
+  "without_cases": [
+    "intent",
+    "workflow"
+  ]
+}

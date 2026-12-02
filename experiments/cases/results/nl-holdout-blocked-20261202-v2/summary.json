@@ -1,0 +1,81 @@
+{
+  "variants": {
+    "intent:rules": {
+      "scheduled": 6,
+      "blocked": 6,
+      "errors": 0,
+      "passed": 0,
+      "pass_rate": null,
+      "p50_ms": null,
+      "p95_ms": null,
+      "counts": {},
+      "usage": {},
+      "cost_by_currency": {},
+      "by_mode": {}
+    },
+    "intent:llm": {
+      "scheduled": 6,
+      "blocked": 6,
+      "errors": 0,
+      "passed": 0,
+      "pass_rate": null,
+      "p50_ms": null,
+      "p95_ms": null,
+      "counts": {},
+      "usage": {},
+      "cost_by_currency": {},
+      "by_mode": {}
+    },
+    "workflow:single_llm": {
+      "scheduled": 14,
+      "blocked": 14,
+      "errors": 0,
+      "passed": 0,
+      "pass_rate": null,
+      "p50_ms": null,
+      "p95_ms": null,
+      "counts": {},
+      "usage": {},
+      "cost_by_currency": {},
+      "by_mode": {}
+    },
+    "workflow:agent": {
+      "scheduled": 14,
+      "blocked": 14,
+      "errors": 0,
+      "passed": 0,
+      "pass_rate": null,
+      "p50_ms": null,
+      "p95_ms": null,
+      "counts": {},
+      "usage": {},
+      "cost_by_currency": {},
+      "by_mode": {}
+    }
+  },
+  "comparison": {
+    "intent": {
+      "pairs": 0,
+      "both_pass": 0,
+      "first_only": 0,
+      "second_only": 0,
+      "neither": 0,
+      "objective_equal": 0,
+      "objective_pairs": 0
+    },
+    "workflow": {
+      "pairs": 0,
+      "both_pass": 0,
+      "first_only": 0,
+      "second_only": 0,
+      "neither": 0,
+      "objective_equal": 0,
+      "objective_pairs": 0
+    }
+  },
+  "without_cases": [
+    "optimization",
+    "rag",
+    "degradation"
+  ]
+}

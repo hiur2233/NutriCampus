@@ -14,3 +14,6 @@ GitHub 主分支基线 59b20fd。PR #1 至 #5 均合并，PR #5 北京时间 21:
 完整读取 A-CONTROL-BACKEND.md 与 AI-DEVELOPMENT-RECORD.md，基线 main 65e92f8。PR #1–#6 已合并，检查时远端无 B–E 新交付。按最新仓库保持 HTTP v1 和标准库基线。当前环境未安装 FastAPI。DeepSeek 配置和连通性由 E 负责，产品调用由 B 负责。
 先用新回归复现：优化校验器修改输入列表后抛错，基线回退会带入被改写的排除条件。调整适配层为深拷贝请求条件。随后在独立 Windows 工作树跑 21 项后端/证据回归，含公开 CLI、临时库和无模型配置的 HTTP 验收。CI 增加 Windows 与现有 Ubuntu 的统一检查。实测用演示菜单和本地替身。
 开发模型 GPT-6.2-sol。用文件读取技能获取正式附件，其余使用 GitHub、Git 工作树、Python 与 unittest。本轮没有使用开发子 Agent、供应商 API 或外部开发技能。待组员交付真实模块、菜单及连通性结果后安排验收。命令与输出见 TASK-008-offline-validation.txt。
+
+
+2026-12-02 A 组接收并审核 E 离线交付。见 [入库审核及运行结果](TASK-003-E-INTAKE-20261202.md)。

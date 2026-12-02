@@ -1,0 +1,167 @@
+Windows 3.13.9 OR-Tools 9.15.6755
+
+python -m unittest discover -s tests/backend -p test*.py -v
+test_live_mock_fail_unknown_and_timezone (test_evidence_summary.ReportsTest.test_live_mock_fail_unknown_and_timezone) ... ok
+test_spreadsheet_formula_is_neutralized (test_evidence_summary.ReportsTest.test_spreadsheet_formula_is_neutralized) ... ok
+test_bad_cases (test_evidence_validation.EvidenceValidation.test_bad_cases) ... ok
+test_conflicting_duplicate (test_evidence_validation.EvidenceValidation.test_conflicting_duplicate) ... ok
+test_fixture_outside_evidence_ignored (test_evidence_validation.EvidenceValidation.test_fixture_outside_evidence_ignored) ... ok
+test_non_utf8_and_duplicate_fields (test_evidence_validation.EvidenceValidation.test_non_utf8_and_duplicate_fields) ... ok
+test_real_run_duplicate (test_evidence_validation.EvidenceValidation.test_real_run_duplicate) ... ok
+test_unassigned_task (test_evidence_validation.EvidenceValidation.test_unassigned_task) ... ok
+test_valid_and_dedup (test_evidence_validation.EvidenceValidation.test_valid_and_dedup) ... ok
+test_adapter_errors_do_not_disappear_from_denominator (test_experiment_runner.EvaluationTest.test_adapter_errors_do_not_disappear_from_denominator) ... ok
+test_paired_intent_does_not_share_gold_or_mutable_input (test_experiment_runner.EvaluationTest.test_paired_intent_does_not_share_gold_or_mutable_input) ... ok
+test_rag_separates_fact_recall_from_citation_match (test_experiment_runner.EvaluationTest.test_rag_separates_fact_recall_from_citation_match) ... ok
+test_real_baseline_with_unavailable_treatments (test_experiment_runner.EvaluationTest.test_real_baseline_with_unavailable_treatments) ... Chat integration degraded (TimeoutError)
+ok
+test_workflow_checks_exclusions_and_stated_prices (test_experiment_runner.EvaluationTest.test_workflow_checks_exclusions_and_stated_prices) ... ok
+test_ambiguous_json_does_not_reach_solver (test_http.HTTPTests.test_ambiguous_json_does_not_reach_solver) ... 127.0.0.1 - - [02/Dec/2026 16:02:27] "POST /api/plan HTTP/1.1" 400 -
+127.0.0.1 - - [02/Dec/2026 16:02:27] "POST /api/plan HTTP/1.1" 400 -
+127.0.0.1 - - [02/Dec/2026 16:02:27] "POST /api/plan HTTP/1.1" 400 -
+ok
+test_contract_fields_and_exclusions (test_http.HTTPTests.test_contract_fields_and_exclusions) ... 127.0.0.1 - - [02/Dec/2026 16:02:27] "POST /api/plan HTTP/1.1" 200 -
+ok
+test_error_handling_and_degradation (test_http.HTTPTests.test_error_handling_and_degradation) ... 127.0.0.1 - - [02/Dec/2026 16:02:27] "GET /api/status HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 16:02:27] "POST /api/plan HTTP/1.1" 400 -
+127.0.0.1 - - [02/Dec/2026 16:02:27] "POST /api/plan HTTP/1.1" 400 -
+127.0.0.1 - - [02/Dec/2026 16:02:27] "POST /api/plan HTTP/1.1" 400 -
+127.0.0.1 - - [02/Dec/2026 16:02:27] "POST /api/plan HTTP/1.1" 400 -
+127.0.0.1 - - [02/Dec/2026 16:02:27] "POST /api/plan HTTP/1.1" 415 -
+127.0.0.1 - - [02/Dec/2026 16:02:27] "POST /api/plan HTTP/1.1" 413 -
+127.0.0.1 - - [02/Dec/2026 16:02:27] "POST /api/chat HTTP/1.1" 400 -
+127.0.0.1 - - [02/Dec/2026 16:02:27] "POST /api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 16:02:27] "POST /api/menu-preview HTTP/1.1" 503 -
+ok
+test_menu_plan_and_hard_constraints (test_http.HTTPTests.test_menu_plan_and_hard_constraints) ... 127.0.0.1 - - [02/Dec/2026 16:02:27] "GET /api/menu HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 16:02:27] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 16:02:27] "POST /api/plan HTTP/1.1" 200 -
+ok
+test_agent_cannot_relax_confirmed_exclusions (test_integration.IntegrationTests.test_agent_cannot_relax_confirmed_exclusions) ... Chat integration degraded (InvalidResult)
+ok
+test_env_file_precedence_and_safe_default (test_integration.IntegrationTests.test_env_file_precedence_and_safe_default) ... ok
+test_import_dry_run_and_invalid_replacements (test_integration.IntegrationTests.test_import_dry_run_and_invalid_replacements) ... ok
+test_optimizer_and_agent_failure (test_integration.IntegrationTests.test_optimizer_and_agent_failure) ... Optimizer fell back to baseline (TimeoutError)
+Chat integration degraded (TimeoutError)
+ok
+test_optimizer_validation_failure_keeps_confirmed_exclusions (test_integration.IntegrationTests.test_optimizer_validation_failure_keeps_confirmed_exclusions) ... Optimizer fell back to baseline (RuntimeError)
+ok
+test_preview_is_draft_and_never_imports (test_integration.IntegrationTests.test_preview_is_draft_and_never_imports) ... ok
+test_same_origin_asset_agent_and_optimizer (test_integration.IntegrationTests.test_same_origin_asset_agent_and_optimizer) ... ok
+test_merged_backend_workflow_and_frontend (test_merged_components.MergedComponentTest.test_merged_backend_workflow_and_frontend) ... 127.0.0.1 - - [02/Dec/2026 16:02:31] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 16:02:31] "GET /api/menu HTTP/1.1" 200 -
+[isolated-dependencies]/pandas/core\arrays\masked.py:63: UserWarning: Pandas requires version '1.5.0' or newer of 'bottleneck' (version '1.4.2' currently installed).
+  from pandas.core import (
+127.0.0.1 - - [02/Dec/2026 16:02:32] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 16:02:32] "POST /api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 16:02:32] "POST /api/menu-preview HTTP/1.1" 503 -
+ok
+test_clean_offline_launch (test_offline_start.OfflineStartTest.test_clean_offline_launch) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 8.116s
+
+OK
+
+python -m unittest discover -s tests/optimization -p test*.py -v
+[isolated-dependencies]/pandas/core\arrays\masked.py:63: UserWarning: Pandas requires version '1.5.0' or newer of 'bottleneck' (version '1.4.2' currently installed).
+  from pandas.core import (
+ok
+test_existing_output_is_never_overwritten (test_experiments.ExperimentControlsTests.test_existing_output_is_never_overwritten) ... ok
+test_invalid_cli_exits_two_without_files (test_experiments.ExperimentControlsTests.test_invalid_cli_exits_two_without_files) ... ok
+test_invalid_run_options_leave_no_output (test_experiments.ExperimentControlsTests.test_invalid_run_options_leave_no_output) ... ok
+test_solver_exceptions_are_observed_and_counted_as_failures (test_experiments.ExperimentControlsTests.test_solver_exceptions_are_observed_and_counted_as_failures) ... ok
+test_feasible_incumbent_is_checked_but_marked_not_optimal (test_solver.CPStatusTests.test_feasible_incumbent_is_checked_but_marked_not_optimal) ... ok
+test_real_tiny_time_limit_is_not_reported_as_proven_infeasible (test_solver.CPStatusTests.test_real_tiny_time_limit_is_not_reported_as_proven_infeasible) ... ok
+test_unknown_is_timeout_and_invalid_model_is_exception (test_solver.CPStatusTests.test_unknown_is_timeout_and_invalid_model_is_exception) ... ok
+test_a_adapter_accepts_c_result_and_preserves_degraded_status (test_solver.IntegrationTests.test_a_adapter_accepts_c_result_and_preserves_degraded_status) ... ok
+test_actual_http_loads_c_module_and_rechecks_sqlite_menu (test_solver.IntegrationTests.test_actual_http_loads_c_module_and_rechecks_sqlite_menu) ... ok
+test_collected_or_mixed_plate_stays_unknown_despite_extra_values (test_solver.NutritionTests.test_collected_or_mixed_plate_stays_unknown_despite_extra_values) ... ok
+test_demo_templates_reuse_a_values (test_solver.NutritionTests.test_demo_templates_reuse_a_values) ... ok
+test_all_explicit_exclusions_reject_unknown_ingredients (test_solver.SolverAcceptanceTests.test_all_explicit_exclusions_reject_unknown_ingredients) ... ok
+test_alternatives_are_distinct_with_diversity_when_primary_ties (test_solver.SolverAcceptanceTests.test_alternatives_are_distinct_with_diversity_when_primary_ties) ... ok
+test_contract_mock_is_accepted_and_authoritative_price_kept (test_solver.SolverAcceptanceTests.test_contract_mock_is_accepted_and_authoritative_price_kept) ... ok
+test_deadline_before_search_is_degraded_not_proven_infeasible (test_solver.SolverAcceptanceTests.test_deadline_before_search_is_degraded_not_proven_infeasible) ... ok
+test_empty_low_budget_missing_slot_and_unknown_canteen_are_proven_infeasible (test_solver.SolverAcceptanceTests.test_empty_low_budget_missing_slot_and_unknown_canteen_are_proven_infeasible) ... ok
+test_goals_and_price_match_a_objective (test_solver.SolverAcceptanceTests.test_goals_and_price_match_a_objective) ... ok
+test_inputs_are_unchanged_and_permutation_preserves_top_objective (test_solver.SolverAcceptanceTests.test_inputs_are_unchanged_and_permutation_preserves_top_objective) ... ok
+test_invalid_request_and_options_are_errors_not_infeasibility (test_solver.SolverAcceptanceTests.test_invalid_request_and_options_are_errors_not_infeasibility) ... ok
+test_missing_optional_dependency_uses_checked_enumeration (test_solver.SolverAcceptanceTests.test_missing_optional_dependency_uses_checked_enumeration) ... ok
+test_no_cross_canteen_three_slot_plate (test_solver.SolverAcceptanceTests.test_no_cross_canteen_three_slot_plate) ... ok
+test_retention_precedes_preference_and_price (test_solver.SolverAcceptanceTests.test_retention_precedes_preference_and_price) ... ok
+test_small_seeded_menus_match_exhaustive_oracle (test_solver.SolverAcceptanceTests.test_small_seeded_menus_match_exhaustive_oracle) ... ok
+test_soldout_and_excluded_previous_never_selected (test_solver.SolverAcceptanceTests.test_soldout_and_excluded_previous_never_selected) ... ok
+test_spicy_requires_at_least_one_confirmed_spicy_dish (test_solver.SolverAcceptanceTests.test_spicy_requires_at_least_one_confirmed_spicy_dish) ... ok
+test_boundary_conditions (test_validation.ConditionsTests.test_boundary_conditions) ... ok
+test_defaults_and_normalization (test_validation.ConditionsTests.test_defaults_and_normalization) ... ok
+test_invalid_conditions_raise_value_error (test_validation.ConditionsTests.test_invalid_conditions_raise_value_error) ... ok
+test_invalid_menu_and_required_fields (test_validation.MenuTests.test_invalid_menu_and_required_fields) ... ok
+test_menu_copy_and_empty_menu (test_validation.MenuTests.test_menu_copy_and_empty_menu) ... ok
+test_nullable_tags_and_expensive_facts (test_validation.MenuTests.test_nullable_tags_and_expensive_facts) ... ok
+test_canteen_and_legacy_unrestricted_aliases (test_validation.PlanTests.test_canteen_and_legacy_unrestricted_aliases) ... ok
+test_empty_unknown_and_malformed_ids_fail (test_validation.PlanTests.test_empty_unknown_and_malformed_ids_fail) ... ok
+test_explicit_exclusion_rejects_unknown_and_true (test_validation.PlanTests.test_explicit_exclusion_rejects_unknown_and_true) ... ok
+test_independent_of_solver_imports_and_filters (test_validation.PlanTests.test_independent_of_solver_imports_and_filters) ... ok
+test_previous_never_overrides_constraints (test_validation.PlanTests.test_previous_never_overrides_constraints) ... ok
+test_sold_out_and_excluded (test_validation.PlanTests.test_sold_out_and_excluded) ... ok
+test_structure_and_duplicates (test_validation.PlanTests.test_structure_and_duplicates) ... ok
+test_supplied_price_recomputed_and_budget_checked (test_validation.PlanTests.test_supplied_price_recomputed_and_budget_checked) ... ok
+test_taste_requires_confirmed_information (test_validation.PlanTests.test_taste_requires_confirmed_information) ... ok
+test_valid_complete_meals_and_exact_budget (test_validation.PlanTests.test_valid_complete_meals_and_exact_budget) ... ok
+
+----------------------------------------------------------------------
+Ran 42 tests in 2.253s
+
+OK
+
+python -m unittest discover -s tests/agents -p test*.py -v
+test_bad_json_and_timeout_metadata (test_workflow.ModelAdapterTests.test_bad_json_and_timeout_metadata) ... ok
+test_https_validation (test_workflow.ModelAdapterTests.test_https_validation) ... ok
+test_json_usage_and_redacted_metadata (test_workflow.ModelAdapterTests.test_json_usage_and_redacted_metadata) ... ok
+test_live_disabled_gate (test_workflow.ModelAdapterTests.test_live_disabled_gate) ... ok
+test_ambiguity (test_workflow.WorkflowTests.test_ambiguity) ... ok
+test_closed_loop_and_outer_contract (test_workflow.WorkflowTests.test_closed_loop_and_outer_contract) ... ok
+test_existing_A_adapter (test_workflow.WorkflowTests.test_existing_A_adapter) ... ok
+test_fabricated_dish_and_price_are_rejected (test_workflow.WorkflowTests.test_fabricated_dish_and_price_are_rejected) ... ok
+test_input_snapshot_not_mutated (test_workflow.WorkflowTests.test_input_snapshot_not_mutated) ... ok
+test_invalid_intents (test_workflow.WorkflowTests.test_invalid_intents) ... ok
+test_keep_previous_and_confirmed_exclusions (test_workflow.WorkflowTests.test_keep_previous_and_confirmed_exclusions) ... ok
+test_menu_failure (test_workflow.WorkflowTests.test_menu_failure) ... ok
+test_missing_text (test_workflow.WorkflowTests.test_missing_text) ... ok
+test_no_configuration_never_calls_tools_or_provider (test_workflow.WorkflowTests.test_no_configuration_never_calls_tools_or_provider) ... ok
+test_no_solution_and_no_review_call (test_workflow.WorkflowTests.test_no_solution_and_no_review_call) ... ok
+test_relaxations_require_form_confirmation (test_workflow.WorkflowTests.test_relaxations_require_form_confirmation) ... ok
+test_review_structure (test_workflow.WorkflowTests.test_review_structure) ... ok
+test_solver_failure (test_workflow.WorkflowTests.test_solver_failure) ... ok
+test_timeouts_at_both_model_nodes (test_workflow.WorkflowTests.test_timeouts_at_both_model_nodes) ... ok
+test_unexpected_tool_exception_is_safe (test_workflow.WorkflowTests.test_unexpected_tool_exception_is_safe) ... ok
+test_unknown_ingredients_cannot_satisfy_exclusion (test_workflow.WorkflowTests.test_unknown_ingredients_cannot_satisfy_exclusion) ... ok
+test_unsupported_numeric_or_link_claims (test_workflow.WorkflowTests.test_unsupported_numeric_or_link_claims) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.007s
+
+OK
+
+python -m unittest discover -s tests/frontend -p test_frontend_contract.py -v
+test_extended_product_views_are_present (test_frontend_contract.FrontendHTTPTest.test_extended_product_views_are_present) ... ok
+test_frontend_uses_contract_endpoints_without_fake_execution (test_frontend_contract.FrontendHTTPTest.test_frontend_uses_contract_endpoints_without_fake_execution) ... ok
+test_invalid_budget_returns_contract_error (test_frontend_contract.FrontendHTTPTest.test_invalid_budget_returns_contract_error) ... 127.0.0.1 - - [02/Dec/2026 16:02:37] "POST /api/plan HTTP/1.1" 400 -
+ok
+test_mock_fixture_matches_public_contract (test_frontend_contract.FrontendHTTPTest.test_mock_fixture_matches_public_contract) ... ok
+test_page_assets_are_served_same_origin (test_frontend_contract.FrontendHTTPTest.test_page_assets_are_served_same_origin) ... 127.0.0.1 - - [02/Dec/2026 16:02:37] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 16:02:37] "GET /styles.css HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 16:02:37] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 16:02:37] "GET /api-adapter.js HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 16:02:37] "GET /mock-contract.json HTTP/1.1" 200 -
+ok
+test_plan_chat_and_menu_are_available (test_frontend_contract.FrontendHTTPTest.test_plan_chat_and_menu_are_available) ... 127.0.0.1 - - [02/Dec/2026 16:02:37] "GET /api/menu HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 16:02:37] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 16:02:37] "POST /api/chat HTTP/1.1" 200 -
+ok
+test_responsive_and_accessible_markers (test_frontend_contract.FrontendHTTPTest.test_responsive_and_accessible_markers) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.800s
+
+OK

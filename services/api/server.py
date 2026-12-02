@@ -81,7 +81,11 @@ class APIHandler(BaseHTTPRequestHandler):
             data = candidate.read_bytes()
         except (ValueError, OSError):
             return False
-        self.send_bytes(200, data, guess_type(candidate.name)[0] or "application/octet-stream")
+        # Windows may register application/javascript while the frontend uses
+        # the same text/javascript response type on all platforms.
+        content_type = ("text/javascript" if candidate.suffix.lower() in (".js", ".mjs")
+                        else guess_type(candidate.name)[0] or "application/octet-stream")
+        self.send_bytes(200, data, content_type)
         return True
 
     def read_body(self, limit):
