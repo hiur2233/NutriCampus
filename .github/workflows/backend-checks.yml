@@ -40,6 +40,7 @@ jobs:
       - run: python -m pip install -r services/api/optimization/requirements.txt
       - run: python -m unittest discover -s tests/optimization -v
       - run: python -m unittest discover -s tests/backend -p test_merged_components.py -v
+      - run: python -m unittest discover -s tests/backend -p test_campus_reference.py -v
       - run: python -m unittest discover -s tests/agents -v
       - run: python -m unittest discover -s tests/frontend -p test_frontend_contract.py -v
       - name: Re-run E's demo-runtime set with real CP-SAT
