@@ -84,7 +84,7 @@ class FrontendHTTPTest(unittest.TestCase):
         self.assertIn('requestJSON("/api/chat"', adapter)
         self.assertIn('fetch("/api/menu-preview"', adapter)
         self.assertIn("事件内容直接来自服务端响应", javascript)
-        self.assertIn("页面不会生成模拟预览", javascript)
+        self.assertIn("页面不会生成模拟结果", javascript)
         self.assertNotIn("setTimeout(() => renderEvents", javascript)
 
     def test_mock_fixture_matches_public_contract(self):
@@ -100,6 +100,10 @@ class FrontendHTTPTest(unittest.TestCase):
             'id="draft-result"',
             'data-view-panel="decision"',
             'id="adapter-mode-toggle"',
+            'id="menu-floor"',
+            'id="menu-result-summary"',
+            'id="decision-pipeline"',
+            "浙江工业大学",
         ):
             self.assertIn(marker, html)
 
@@ -160,6 +164,15 @@ class FrontendHTTPTest(unittest.TestCase):
         self.assertIn('aria-labelledby="overview-title"', html)
         self.assertIn('aria-labelledby="decision-title"', html)
         self.assertIn('accept="image/jpeg,image/png"', html)
+        javascript = (WEB / "app.js").read_text(encoding="utf-8")
+        self.assertIn("const MENU_PAGE_SIZE = 40", javascript)
+        self.assertIn("function interpretRequest", javascript)
+        self.assertIn("function renderDecisionLab", javascript)
+        self.assertIn("pipeline-stage", javascript)
+        self.assertIn("function dishFloor", javascript)
+        self.assertIn("price_unit", javascript)
+        self.assertIn("review_state", javascript)
+        self.assertIn("menu_mode", javascript)
 
 
 if __name__ == "__main__":

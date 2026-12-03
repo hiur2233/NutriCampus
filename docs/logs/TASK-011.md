@@ -126,6 +126,69 @@ python -c "import json,jsonschema,pathlib; ..."
 - 本次仅迁移正式证据并更新路径，不重写页面。原生 HTML/CSS/ES Modules 方案已通过第一阶段审核并继续保留。
 - 下一阶段保持现有页面，与 B 组真实 Agent、C 组算法和 E 组真实数据进行最终联调，并继续改善视觉、交互、真实状态和答辩演示。
 
+## 2026-12-02 第二阶段：体验与 AI 可视化
+
+- 基线：已合并 `main@fd39771`；分支 `task/TASK-011-phase2-experience`。未重构框架，继续使用原生 HTML/CSS/ES Modules。
+- 品牌与首页调整为浙江工业大学校园场景；食堂名称仍完全来自接口，不在前端写死养贤府、家和堂或菜品数据。
+- 菜单支持可选 `floor`/`canteen_floor`/`floor_name`/`level`/`window_floor` 字段，并从真实 `window` 的“一楼/…”等前缀解析楼层；无楼层时自动隐藏楼层筛选。
+- 千条菜单采用单次 HTTP 快照、前端过滤和每批 40 条按需渲染；支持菜名、价格、档口与楼层搜索，以及食堂、楼层、类别组合筛选。
+- 自然语言请求新增请求前条件摘要，识别预算、食堂、口味、运动目标、蛋/肉/菌菇限制和指定保留菜品；摘要明确标识为前端提炼，最终以服务端结果为准。
+- 未配置模型时，仍会先请求 `/api/chat`，随后明确回退 `/api/plan`；没有当前餐盘时也可通过自然语言直接生成规则方案。无解、冲突、等待和失败重试均有独立状态。
+- 决策实验室增加七阶段实际流程视图。Supervisor、Planning、CP-SAT/求解、校验、Review 事件按服务端返回值展示，缺失节点显示“未返回”；支持可选 citations 知识引用，不展示隐藏推理。
+- 当前本机没有 OR-Tools，C 组模块通过 HTTP 接入后真实事件按实际响应显示 `optimizer/cp_sat` 跳过或 `solve`、`validate` 完成，没有把枚举回退标成 CP-SAT 成功。GitHub CI 的 CP-SAT 作业已通过。
+- B 组 DeepSeek 尚未配置，真实模型调用保持未测；成功返回分支继续使用显式 `test_double_agent` 测试替身验证，不计作真实模型调用。
+- 已启动 `--menu-mode campus` 联调 A 组正式校园参考库：1197 条采集菜，养贤府 767 条、家和堂 430 条；全部为 OCR 整理 `needs_review`，实际供应和营养保持未知。前端没有写入虚构校园菜品。
+- 第二阶段截图使用 `phase2-` 前缀，第一阶段截图保留为优化前证据，共新增 21 张。
+
+第二阶段验证：
+
+```powershell
+python -m unittest tests.frontend.test_frontend_contract -v
+```
+
+- 7 项通过。
+
+```powershell
+python -m unittest discover -s tests/backend -v
+```
+
+- 31 项通过。
+
+```powershell
+python -m unittest discover -s tests/agents -v
+python -m unittest discover -s tests/optimization -v
+```
+
+- B Agent：22 项通过。
+- C 优化：42 项通过，4 项因本机未安装可选 OR-Tools 跳过。
+
+```powershell
+python tests/frontend/e2e_cdp.py
+```
+
+- `TASK-011 CDP browser smoke passed`。
+- 覆盖 1440/1280/390 视口、自然语言配餐、保留菜品、连续换菜、冲突提示、请求等待与失败重试、真实 1197 条校园菜单的菜名/价格/食堂/楼层/类别筛选、分批渲染、A/C 事件流水线、B 成功形状测试替身、RAG 引用占位展示、Mock/断网和无未捕获异常。
+
+```powershell
+python scripts/validate_evidence.py
+```
+
+- 第二阶段最终校验通过：全局 149 条事件，其中 D 组 TASK-011 为 31 条。
+
+后续联调需求：
+
+- A 组：当前已联调 `menu_mode/school/notice/price_unit/review_state/source_ids/reference_eligible` 与 `available:null`；后续可在 Dish 增加显式 `floor` 以减少从档口名称解析楼层的依赖。
+- B 组：通过现有 `/api/chat` 返回实际 Supervisor/Planning/Review 事件和 `mode=live_model`；前端已兼容，无需新路由。
+- C 组：安装启用 OR-Tools 后沿用现有 optimizer 注入；前端已将 `cp_sat`、`solve`、`validate` 映射到决策流程。
+- E 组：真实菜单导入后可继续附带 `review_state` 和可选每菜 `nutrition`；缺少时显示待核验/营养未知。
+
+第二阶段 PR：
+
+- PR [#14](https://github.com/hiur2233/NutriCampus/pull/14)，分支 `task/TASK-011-phase2-experience`，目标 `main`。
+- Head 提交 `947d2c2`。
+- GitHub Actions 的 Windows、Ubuntu、CP-SAT、campus-reference 和 demo-screenshot 五项检查全部通过。
+- 当前 D 组正式证据共 31 条，全局校验 149 条。
+
 未测项：
 
 - 未验证 B 组真实智能体、DeepSeek/其他文本模型和 `/api/chat` 成功返回方案的分支，因为当前状态为 `model_configured=false`。

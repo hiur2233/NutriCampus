@@ -24,7 +24,7 @@
           </span>
           <span>
             <strong>膳知</strong>
-            <small>NutriCampus</small>
+            <small>ZJUT · NutriCampus</small>
           </span>
         </a>
 
@@ -93,7 +93,7 @@
             <span class="sun-icon" data-icon="sun"></span>
             <span>
               <small id="today-date">今天</small>
-              <strong>午餐工作台</strong>
+              <strong>浙江工业大学 · 午餐工作台</strong>
             </span>
           </div>
 
@@ -109,6 +109,10 @@
         </header>
 
         <main id="main-content" tabindex="-1">
+          <div class="site-disclaimer" role="note">
+            <span data-icon="shield-check"></span>
+            <span id="site-disclaimer-text">菜单价格、楼层和供应状态为可用数据快照，最终以食堂现场为准。</span>
+          </div>
           <div class="offline-banner" id="offline-banner" role="alert" hidden>
             <div>
               <strong>配餐服务未连接</strong>
@@ -126,9 +130,9 @@
           <section class="view is-active" id="view-overview" data-view-panel="overview" aria-labelledby="overview-title">
             <div class="overview-hero">
               <div>
-                <p class="eyebrow"><span></span> TODAY AT A GLANCE</p>
-                <h1 id="overview-title">今天，从真实数据开始。</h1>
-                <p class="hero-copy">菜单、供应、数据来源与当前餐盘在这里汇合。没有读取到的数据会保持空白，不使用演示内容冒充真实采集。</p>
+                <p class="eyebrow"><span></span> ZJUT · TODAY AT A GLANCE</p>
+                <h1 id="overview-title">今天，从校园餐桌开始。</h1>
+                <p class="hero-copy">连接浙江工业大学食堂菜单、价格与供应状态，让预算、口味和运动安排落在真正可选的餐盘上。</p>
               </div>
               <div class="overview-actions">
                 <button class="button button-primary button-large" type="button" data-view-link="plan">
@@ -198,9 +202,9 @@
           <section class="view" id="view-plan" data-view-panel="plan" aria-labelledby="plan-page-title" hidden>
             <div class="hero">
               <div>
-                <p class="eyebrow"><span></span> LUNCH, MADE CLEAR</p>
-                <h1 id="plan-page-title">今天，吃得刚好。</h1>
-                <p class="hero-copy">把预算、食堂和今天的节奏交给膳知。每个价格有来源，每段营养都标清依据。</p>
+                <p class="eyebrow"><span></span> AI PLANNING · LUNCH</p>
+                <h1 id="plan-page-title">说出想法，配好这一餐。</h1>
+                <p class="hero-copy">膳知会整理你的预算、食堂和饮食限制，再由规则、Agent 或优化器生成经独立校验的餐盘。</p>
               </div>
               <div class="hero-note" aria-label="服务说明">
                 <span class="hero-note-icon" data-icon="shield-check"></span>
@@ -324,8 +328,8 @@
                   <div class="assistant-heading">
                     <span class="assistant-orb" data-icon="wand"></span>
                     <div>
-                      <span class="step-kicker">自然语言换菜</span>
-                      <h2>换菜助手</h2>
+                      <span class="step-kicker">自然语言配餐与换菜</span>
+                      <h2>和膳知商量</h2>
                     </div>
                     <span class="mode-tag" id="assistant-mode">检查中</span>
                   </div>
@@ -333,21 +337,21 @@
                     <div class="message message-assistant">
                       <span class="message-avatar" aria-hidden="true"><span data-icon="sparkles"></span></span>
                       <div>
-                        <p>告诉我哪道菜想换，我会先给出新餐盘与差值，确认后才会应用。</p>
+                        <p>告诉我预算、食堂、想保留的菜，或直接说想换什么。我会先整理条件，再请求 Agent 或规则方案。</p>
                       </div>
                     </div>
                   </div>
                   <div class="quick-prompts" id="quick-prompts" aria-label="换菜示例">
-                    <button type="button" data-prompt="换掉配菜，想试试鱼">换一道鱼</button>
-                    <button type="button" data-prompt="换掉最贵的一道菜">换个便宜点</button>
-                    <button type="button" data-prompt="蔬菜想换一种">换种蔬菜</button>
+                    <button type="button" data-prompt="预算20元，不吃辣，只去一食堂">20元 · 不辣</button>
+                    <button type="button" data-prompt="保留米饭，换一道鱼">保留米饭 · 换鱼</button>
+                    <button type="button" data-prompt="换掉配菜，想试试鱼">换道配菜</button>
                   </div>
                   <div id="swap-preview"></div>
                   <form class="chat-form" id="chat-form">
                     <label class="sr-only" for="chat-input">描述你想怎么换菜</label>
-                    <textarea id="chat-input" maxlength="500" rows="2" placeholder="例如：换掉番茄炒蛋，想试试鱼"></textarea>
+                    <textarea id="chat-input" maxlength="500" rows="2" placeholder="例如：预算25元，不吃辣，保留米饭，换一道鱼"></textarea>
                     <div class="chat-form-foot">
-                      <span><span data-icon="info"></span> 先预览，再应用</span>
+                      <span><span data-icon="info"></span> 先整理条件，再请求方案</span>
                       <button class="send-button" type="submit" id="chat-submit" aria-label="预览换菜">
                         <span data-icon="arrow-up"></span>
                       </button>
@@ -390,7 +394,7 @@
               <div>
                 <p class="eyebrow"><span></span> CAMPUS MENU</p>
                 <h1 id="menu-page-title">校园菜单</h1>
-                <p>查看窗口、价格、供应和每道菜的证据来源。未知信息保持为空。</p>
+                <p id="menu-intro">浏览养贤府、家和堂等食堂的楼层、档口、价格与供应；超过千条菜单时分批展示。</p>
               </div>
               <div class="subpage-stat">
                 <strong id="menu-available-count">0</strong>
@@ -428,12 +432,19 @@
               <div class="menu-toolbar">
                 <label class="search-field">
                   <span data-icon="search"></span>
-                  <input type="search" id="menu-search" placeholder="搜索菜名或窗口" aria-label="搜索菜单">
+                  <input type="search" id="menu-search" placeholder="搜索菜名、价格、楼层或档口" aria-label="搜索菜名、价格、楼层或档口">
                 </label>
                 <label class="field field-inline">
                   <span class="sr-only">按食堂筛选</span>
                   <span class="select-wrap">
                     <select id="menu-canteen"><option value="">全部食堂</option></select>
+                    <span data-icon="chevron-down"></span>
+                  </span>
+                </label>
+                <label class="field field-inline">
+                  <span class="sr-only">按楼层筛选</span>
+                  <span class="select-wrap">
+                    <select id="menu-floor"><option value="">全部楼层</option></select>
                     <span data-icon="chevron-down"></span>
                   </span>
                 </label>
@@ -451,6 +462,10 @@
                   </span>
                 </label>
               </div>
+              <div class="menu-result-bar">
+                <span id="menu-result-summary" aria-live="polite">正在读取菜单…</span>
+                <button class="text-button" type="button" id="menu-clear-filters">清除筛选</button>
+              </div>
               <div class="menu-list" id="menu-list"></div>
             </div>
           </section>
@@ -467,6 +482,16 @@
                 <span id="decision-mode">等待请求</span>
               </div>
             </div>
+            <section class="lab-pipeline-panel" aria-labelledby="lab-pipeline-title">
+              <div class="lab-pipeline-head">
+                <div>
+                  <span class="step-kicker">ACTUAL WORKFLOW</span>
+                  <h2 id="lab-pipeline-title">从需求到餐盘</h2>
+                </div>
+                <span class="quiet-badge"><span data-icon="route"></span> 只显示实际返回节点</span>
+              </div>
+              <div class="lab-pipeline" id="decision-pipeline"></div>
+            </section>
             <div class="lab-grid">
               <section class="panel lab-events-panel" aria-labelledby="lab-events-title">
                 <div class="panel-heading">
