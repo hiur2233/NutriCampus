@@ -103,6 +103,7 @@ class FrontendHTTPTest(unittest.TestCase):
             'id="menu-floor"',
             'id="menu-result-summary"',
             'id="decision-pipeline"',
+            'id="reset-conversation"',
             "浙江工业大学",
         ):
             self.assertIn(marker, html)
@@ -173,6 +174,9 @@ class FrontendHTTPTest(unittest.TestCase):
         self.assertIn("price_unit", javascript)
         self.assertIn("review_state", javascript)
         self.assertIn("menu_mode", javascript)
+        self.assertIn("confirmed_conditions", javascript)
+        self.assertIn("previous_ids", javascript)
+        self.assertIn("plan-degraded", javascript)
 
 
 if __name__ == "__main__":

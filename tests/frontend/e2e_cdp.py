@@ -30,7 +30,7 @@ import websocket
 ROOT = Path(__file__).resolve().parents[2]
 WEB = ROOT / "apps" / "web"
 EVIDENCE = Path(__file__).resolve().parent / "evidence"
-SHOT_PREFIX = "phase2-"
+SHOT_PREFIX = "dialogue-final-"
 EDGE_CANDIDATES = (
     Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
     Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
@@ -164,6 +164,7 @@ def run() -> None:
         env={
             **os.environ,
             "NUTRICAMPUS_OPTIMIZER_MODULE": "services.api.optimization",
+            "NUTRICAMPUS_AGENT_MODULE": "agents",
             "NUTRICAMPUS_CAMPUS_DB": str(campus_db),
             "NUTRICAMPUS_MENU_MODE": "campus",
         },
@@ -261,6 +262,7 @@ def run() -> None:
             ))"""
         ))
         assert canteen_intent["updates"]["canteen"] == "家和堂"
+        budget_before_chat = client.evaluate("document.querySelector('#custom-budget').value")
         client.evaluate(
             """(() => {
               const kept = window.NutriCampus.state.currentPlan.items[0].name;
@@ -277,7 +279,7 @@ def run() -> None:
             "!document.querySelector('#generate-button').classList.contains('is-loading')",
             timeout=25,
         )
-        assert client.evaluate("document.querySelector('#custom-budget').value === '30'")
+        assert client.evaluate("document.querySelector('#custom-budget').value") == budget_before_chat
         if client.evaluate("Boolean(document.querySelector('.swap-preview-card'))"):
             preview_ids = client.evaluate("window.NutriCampus.state.preview.afterPlan.ids")
             assert any(item_id in preview_ids for item_id in parsed["preserveIds"])
@@ -390,53 +392,182 @@ def run() -> None:
         )
         client.wait_for("document.querySelectorAll('.menu-list-item').length === 40")
 
+        first_plan_ids = client.evaluate("window.NutriCampus.state.currentPlan.ids")
+        test_canteen = client.evaluate("window.NutriCampus.state.currentPlan.items[0].canteen")
+        assert first_plan_ids and test_canteen
+        first_text = f"预算15元，还是在{test_canteen}，不吃蛋，换掉配菜"
         client.evaluate(
-            """(() => {
+            f"""(() => {{
               window.__task011OriginalFetch = window.fetch.bind(window);
-              window.fetch = async (url, options = {}) => {
-                if (String(url).endsWith('/api/chat')) {
+              window.__task011ChatBodies = [];
+              window.fetch = async (url, options = {{}}) => {{
+                if (String(url).endsWith('/api/chat')) {{
+                  const body = JSON.parse(options.body);
+                  window.__task011ChatBodies.push(body);
                   const before = window.NutriCampus.state.currentPlan;
+                  const category = body.text.includes('蔬菜') ? '蔬菜' : '配菜';
+                  const retained = before.items.filter(d => d.category !== category);
+                  const retainedPrice = retained.reduce((sum, d) => sum + d.price_fen, 0);
                   const replacement = window.NutriCampus.state.menu.find(d =>
-                    d.reference_eligible === true && d.category === '配菜' &&
-                    d.canteen === before.items[0].canteen && !before.ids.includes(d.id)
+                    d.reference_eligible === true && d.category === category &&
+                    d.canteen === body.canteen && !before.ids.includes(d.id) &&
+                    !(body.excluded_ids || []).includes(d.id) &&
+                    retainedPrice + d.price_fen <= body.budget_fen
                   );
-                  const items = before.items.map(d => d.category === '配菜' ? replacement : d);
-                  const plan = {
+                  const items = before.items.map(d => d.category === category ? replacement : d);
+                  const plan = {{
                     ...before,
                     ids: items.map(d => d.id),
                     items,
                     price_fen: items.reduce((sum, d) => sum + d.price_fen, 0),
                     title: items.map(d => d.name).join(' · '),
-                    reason: '显式测试替身：模拟模型返回的候选餐盘。'
-                  };
-                  return new Response(JSON.stringify({
+                    reason: '显式测试替身：模拟服务端已确认的多轮换菜。'
+                  }};
+                  return new Response(JSON.stringify({{
                     status: 'ok', mode: 'live_model', plans: [plan], warnings: [],
-                    citations: [{title: '膳食指南测试引用', source: 'test-double-only'}],
+                    citations: [{{title: '膳食指南测试引用', source: 'test-double-only'}}],
+                    confirmed_conditions: {{
+                      budget_fen: body.budget_fen, canteen: body.canteen,
+                      taste: body.taste, goal: body.goal, prefs: body.prefs,
+                      excluded_ids: body.excluded_ids, previous_ids: plan.ids
+                    }},
                     events: [
-                      {node: 'test_double_agent', status: 'completed', detail: '测试替身：模拟真实模型方案返回'},
-                      {node: 'validate', status: 'completed', detail: '测试替身：模拟服务端复核'}
+                      {{node: 'Supervisor', status: 'completed', detail: '测试替身：确认本轮条件'}},
+                      {{node: 'Planning', status: 'completed', detail: '测试替身：调用配餐工具'}},
+                      {{node: 'validate', status: 'completed', detail: '测试替身：独立复核'}}
                     ]
-                  }), {status: 200, headers: {'Content-Type': 'application/json'}});
-                }
+                  }}), {{status: 200, headers: {{'Content-Type': 'application/json'}}}});
+                }}
                 return window.__task011OriginalFetch(url, options);
-              };
+              }};
               const input = document.querySelector('#chat-input');
-              input.value = '按模型建议换一道配菜';
-              input.dispatchEvent(new Event('input', {bubbles: true}));
+              input.value = {json.dumps(first_text, ensure_ascii=False)};
+              input.dispatchEvent(new Event('input', {{bubbles: true}}));
               document.querySelector('#chat-form').requestSubmit();
-            })()"""
+            }})()"""
         )
         client.wait_for("Boolean(document.querySelector('.swap-preview-card'))", timeout=15)
-        assert "对话服务" in client.evaluate("document.querySelector('#swap-preview').innerText")
-        assert "test_double_agent" in client.evaluate("document.querySelector('#events-list').innerText")
-        client.evaluate("document.querySelector('[data-swap-action=\"cancel\"]').click()")
-        client.evaluate("window.fetch = window.__task011OriginalFetch")
+        first_request = client.evaluate("window.__task011ChatBodies[0]")
+        assert first_request["budget_fen"] == 1500
+        assert first_request["canteen"] == test_canteen
+        assert "noEgg" in first_request["prefs"]
+        assert first_request["excluded_ids"]
+        first_removed = client.evaluate("window.NutriCampus.state.preview.removed.map(d => d.id)")
+        assert first_removed and all(item_id in first_request["excluded_ids"] for item_id in first_removed)
+        client.evaluate("document.querySelector('[data-swap-action=\"apply\"]').click()")
+        first_state = json.loads(client.evaluate("""JSON.stringify({
+          budget: window.NutriCampus.state.conditions.budget_fen,
+          canteen: window.NutriCampus.state.conditions.canteen,
+          prefs: window.NutriCampus.state.conditions.prefs,
+          previous: window.NutriCampus.state.conditions.previous_ids,
+          excluded: window.NutriCampus.state.conditions.excluded_ids,
+          current: window.NutriCampus.state.currentPlan.ids
+        })"""))
+        assert first_state["budget"] == 1500
+        assert first_state["canteen"] == test_canteen
+        assert "noEgg" in first_state["prefs"]
+        assert first_state["previous"] == first_state["current"]
+        assert all(item_id in first_state["excluded"] for item_id in first_removed)
+
+        client.evaluate(
+            "(() => { const input = document.querySelector('#chat-input'); input.value = '换掉蔬菜，其他条件不变'; input.dispatchEvent(new Event('input', {bubbles:true})); document.querySelector('#chat-form').requestSubmit(); })()"
+        )
+        client.wait_for("Boolean(document.querySelector('.swap-preview-card'))", timeout=15)
+        second_request = client.evaluate("window.__task011ChatBodies[1]")
+        assert second_request["budget_fen"] == 1500
+        assert second_request["canteen"] == test_canteen
+        assert "noEgg" in second_request["prefs"]
+        assert all(item_id in second_request["excluded_ids"] for item_id in first_removed)
+        assert set(second_request["previous_ids"]) == set(first_state["current"])
+        second_removed = client.evaluate("window.NutriCampus.state.preview.removed.map(d => d.id)")
+        assert second_removed and all(item_id in second_request["excluded_ids"] for item_id in second_removed)
+        client.evaluate("document.querySelector('[data-swap-action=\"apply\"]').click()")
+        second_state = json.loads(client.evaluate("""JSON.stringify({
+          previous: window.NutriCampus.state.conditions.previous_ids,
+          excluded: window.NutriCampus.state.conditions.excluded_ids,
+          current: window.NutriCampus.state.currentPlan.ids
+        })"""))
+        assert second_state["previous"] == second_state["current"]
+        assert all(item_id in second_state["excluded"] for item_id in first_removed + second_removed)
+        assert not set(first_removed) & set(second_state["current"])
+
         client.evaluate("document.querySelector('.nav-item[data-view=\"decision\"]').click()")
         client.wait_for("document.querySelectorAll('.pipeline-stage[data-state=\"completed\"]').length >= 2")
-        assert "test_double_agent" in client.evaluate("document.querySelector('#decision-events').innerText")
+        assert "Supervisor" in client.evaluate("document.querySelector('#decision-events').innerText")
         assert "膳食指南测试引用" in client.evaluate("document.querySelector('#decision-facts').innerText")
+        knowledge_question = "校园日常饮食为什么强调食物多样？"
+        client.evaluate(
+            f"(() => {{ const input = document.querySelector('#knowledge-question'); input.value = {json.dumps(knowledge_question, ensure_ascii=False)}; document.querySelector('#knowledge-form').requestSubmit(); }})()"
+        )
+        client.wait_for("!document.querySelector('#knowledge-submit').disabled && document.querySelector('#knowledge-result').innerText.length > 0", timeout=20)
+        knowledge_text = client.evaluate("document.querySelector('#knowledge-result').innerText")
+        assert "离线资料摘录" in knowledge_text, knowledge_text
+        assert client.evaluate("document.querySelectorAll('#knowledge-sources a').length >= 1")
         time.sleep(0.35)
         client.screenshot(EVIDENCE / "desktop-13-agent-decision-lab.png", full_page=False)
+
+        client.evaluate("document.querySelector('.nav-item[data-view=\"plan\"]').click()")
+        client.evaluate(
+            """(() => {
+              const underlying = window.fetch.bind(window);
+              window.__dialogueDelayedFetch = underlying;
+              window.fetch = async (url, options = {}) => {
+                if (String(url).endsWith('/api/chat')) {
+                  await new Promise(resolve => setTimeout(resolve, 450));
+                }
+                return underlying(url, options);
+              };
+              const input = document.querySelector('#chat-input');
+              input.value = '换掉配菜';
+              input.dispatchEvent(new Event('input', {bubbles:true}));
+              document.querySelector('#chat-form').requestSubmit();
+              setTimeout(() => document.querySelector('#reset-conversation').click(), 30);
+            })()"""
+        )
+        client.wait_for("document.querySelector('#assistant-thread').innerText.includes('新会话已开始')", timeout=5)
+        time.sleep(0.6)
+        reset_state = json.loads(client.evaluate("""JSON.stringify({
+          previous: window.NutriCampus.state.conditions.previous_ids,
+          excluded: window.NutriCampus.state.conditions.excluded_ids,
+          current: window.NutriCampus.state.currentPlan,
+          result: window.NutriCampus.state.result,
+          preview: window.NutriCampus.state.preview,
+          budget: window.NutriCampus.state.conditions.budget_fen,
+          canteen: window.NutriCampus.state.conditions.canteen,
+          prefs: window.NutriCampus.state.conditions.prefs
+        })"""))
+        assert reset_state["previous"] == [] and reset_state["excluded"] == []
+        assert reset_state["current"] is None and reset_state["result"] is None
+        assert reset_state["preview"] is None
+        assert reset_state["budget"] == 1500 and reset_state["canteen"] == test_canteen
+        assert "新会话已开始" in client.evaluate("document.querySelector('#assistant-thread').innerText")
+        assert not client.evaluate("Boolean(document.querySelector('.swap-preview-card'))")
+        client.evaluate("window.fetch = window.__task011OriginalFetch")
+
+        client.evaluate(
+            f"""(() => {{
+              window.__timeoutFetch = window.fetch.bind(window);
+              window.fetch = async (url, options = {{}}) => {{
+                if (String(url).endsWith('/api/plan')) {{
+                  const body = JSON.parse(options.body);
+                  const row = window.NutriCampus.state.menu.find(d =>
+                    d.reference_eligible === true && d.price_fen <= body.budget_fen
+                  ) || window.NutriCampus.state.menu[0];
+                  return new Response(JSON.stringify({{
+                    status: 'degraded', mode: 'rule', warnings: ['优化达到时限；现有方案已校验，但未完成最优性证明。'],
+                    events: [{{node: 'solve', status: 'completed', detail: 'feasible_timeout；已校验 1 个餐盘'}}],
+                    plans: [{{ids: [row.id], items: [row], price_fen: row.price_fen, title: row.name,
+                      reason: '时限内完成的测试候选。', nutrition: {{method: 'unknown', unit: 'g', protein: null, carbs: null, fiber: null, fat: null}}}}]
+                  }}), {{status: 200, headers: {{'Content-Type': 'application/json'}}}});
+                }}
+                return window.__timeoutFetch(url, options);
+              }};
+              document.querySelector('#generate-button').click();
+            }})()"""
+        )
+        client.wait_for("Boolean(document.querySelector('.plan-degraded'))", timeout=10)
+        assert "未完成全部最优性证明" in client.evaluate("document.querySelector('.plan-degraded').innerText")
+        client.evaluate("window.fetch = window.__timeoutFetch")
         client.evaluate("document.querySelector('.nav-item[data-view=\"menu\"]').click()")
 
         image_script = """(() => {
@@ -524,20 +655,23 @@ def run() -> None:
         client.screenshot(EVIDENCE / "desktop-12-large-menu.png", full_page=False)
 
         client.evaluate("document.querySelector('.nav-item[data-view=\"plan\"]').click()")
+        client.evaluate("document.querySelector('#reset-conversation').click()")
         client.evaluate(
-            "(() => { window.NutriCampus.state.currentPlan = null; window.NutriCampus.state.result = null; const input = document.querySelector('#chat-input'); input.value = '预算25元，口味不限，所有食堂'; input.dispatchEvent(new Event('input', {bubbles:true})); document.querySelector('#chat-form').dispatchEvent(new Event('submit', {bubbles:true, cancelable:true})); })()"
+            "(() => { const input = document.querySelector('#chat-input'); input.value = '预算25元，口味不限，所有食堂，可以吃蛋'; input.dispatchEvent(new Event('input', {bubbles:true})); document.querySelector('#chat-form').dispatchEvent(new Event('submit', {bubbles:true, cancelable:true})); })()"
         )
         client.wait_for(
             "!document.querySelector('#generate-button').classList.contains('is-loading') && Boolean(document.querySelector('.plan-card'))",
-            timeout=25,
+            timeout=45,
         )
         canteen_state = json.loads(client.evaluate("""JSON.stringify({
           value: document.querySelector('#canteen-select').value,
           options: [...document.querySelector('#canteen-select').options].map(option => option.value),
           condition: window.NutriCampus.state.conditions.canteen,
+          prefs: window.NutriCampus.state.conditions.prefs,
           understanding: document.querySelector('#assistant-thread').innerText
         })"""))
         assert canteen_state["value"] == "", canteen_state
+        assert canteen_state["prefs"] == [], canteen_state
         assert client.evaluate("document.querySelector('#custom-budget').value === '25'")
         assert "本次请求的条件摘要" in client.evaluate("document.querySelector('#assistant-thread').innerText")
         client.screenshot(EVIDENCE / "desktop-14-natural-language-plan.png", full_page=False)

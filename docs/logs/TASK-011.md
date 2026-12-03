@@ -206,3 +206,37 @@ python scripts/validate_evidence.py
 - PR [#10](https://github.com/hiur2233/NutriCampus/pull/10) 已创建，目标分支 `main`，当前等待审核。
 - 2026-12-02 扩展提交 `718c6eb`、证据回填 `56f5a92` 已推送到 PR #10；GitHub Actions Windows 与 Ubuntu 检查均通过，当前等待人工审核。
 - 公共合同无需变更；联调 B 组真实对话、E 组采集数据后需重新执行浏览器 smoke。
+
+## 2026-12-03 最终多轮状态收尾
+
+- 基线：PR #20 已合并，从 `origin/main@0e2bf9e` 新建独立分支 `task/TASK-011-dialogue-state`；继续保持原生 HTML/CSS/ES Modules，不重构页面。
+- 自然语言请求改用独立条件快照，预览阶段不提前覆盖表单。成功应用 `/api/chat` 或回退 `/api/plan` 餐盘后，再同步预算、食堂、口味、运动目标、饮食限制和排除项。
+- 优先读取 A 组可选的 `confirmed_conditions`；当前接口没有该字段时，只使用本次实际提交且经服务端外层校验的条件，不根据自然语言或模型文本猜测已确认结果。
+- 应用推荐餐盘、切换候选和应用换菜后更新 `previous_ids`；本轮换菜目标和历史排除项合并发送，应用后把实际移除菜品加入 `excluded_ids`。
+- 主动提交条件表单生成新餐盘时清空历史；重试、放宽预算、清除偏好保留历史；新增“新会话”按钮清空餐盘、候选、事件、预览、保留与排除历史，但保留表单条件。
+- 使用请求序号防止已取消的旧请求在“新会话”后重新写入餐盘或预览；浏览器测试包含延迟响应期间点击新会话的竞态检查。
+- 对 `status=degraded` 且仍有方案的响应增加“时限内可行方案”提示，明确已独立校验但未完成全部最优性证明。
+- 知识问答浏览器检查通过真实 `/api/knowledge` 调用离线 BM25，显示 `KB-DIET-001`、原文来源和 HTTPS 证书警告说明；live 保持关闭，没有付费模型请求。
+
+最终验证：
+
+```powershell
+python -m py_compile tests/frontend/e2e_cdp.py tests/frontend/test_frontend_contract.py
+python -m unittest tests.frontend.test_frontend_contract -v
+python -m unittest discover -s tests/agents -v
+python -m unittest discover -s tests/backend -v
+python tests/frontend/e2e_cdp.py
+```
+
+- 前端合同：7 项通过。
+- B 组 Agent/对话：40 项通过。
+- 后端：34 项通过。
+- 浏览器：`TASK-011 CDP browser smoke passed`；真实 campus 菜单、显式模型替身两轮换菜、知识问答、超时可行餐盘、新会话和 1440/390 视口均通过。
+- 浏览器测试使用 `dialogue-final-` 新前缀生成 21 张截图；旧的 `desktop-*` 与 `phase2-*` 截图未被覆盖。
+- 额外执行 C 组优化回归：89 项中 73 项通过、2 项失败、14 项跳过。失败为测试固定期望值不匹配当前 E 组快照哈希，以及本机未安装 OR-Tools 时仍要求真实 `cp_sat:` 事件；均不属于 D 组前端改动，已在 PR 中如实说明。
+- 未调用 DeepSeek 或其他付费模型，未记录 `model_call` 成功事件。
+
+联调边界：
+
+- 前端已兼容可选 `result.confirmed_conditions`。若后续需要让用户区分“前端请求条件”“模型已确认条件”和“模型澄清后的条件”，建议 A 组在 `/api/chat` 成功响应中增加该字段；当前不凭前端猜测补造。
+- `previous_ids` 和 `excluded_ids` 已通过两轮浏览器替身和真实后端请求体检查；B 组真实模型仍需在启用 DeepSeek 后复测实际语义。
