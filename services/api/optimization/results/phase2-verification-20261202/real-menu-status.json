@@ -1,0 +1,20 @@
+{
+  "status": "blocked_pending_authorized_snapshot",
+  "raw_ocr_count_reported_by_A_E": 1479,
+  "raw_ocr_rows_received_this_round": 0,
+  "verified_collected_offerings_reported_in_main": 0,
+  "complete_importable_reference_count": null,
+  "real_snapshot_experiment_attempts": 0,
+  "real_snapshot_pass_rate": null,
+  "canteens_named_by_user": [
+    "养贤府",
+    "家和堂"
+  ],
+  "source_review": [
+    "datasets/README.md",
+    "docs/logs/TASK-003-E-INTAKE-20261202.md",
+    "origin/task/TASK-008-campus-reference:docs/logs/TASK-003-CAMPUS-REFERENCE-20261202.md"
+  ],
+  "limitation": "No authorized row-level OCR or A-exported Dish snapshot is present in this workspace/main; no raw prices, categories or unknown ingredient labels were invented. Synthetic1479 is not the importable real menu count. User has been asked for an authorized snapshot.",
+  "private_data_search": "Targeted filename search did not locate an E/NutriCampus package; unrelated files were not read."
+}

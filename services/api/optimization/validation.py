@@ -7,12 +7,19 @@ the documented v1 unrestricted canteen value remains the empty string.
 from __future__ import annotations
 
 from copy import deepcopy
+import re
 
 
 CATEGORIES = ("主食", "配菜", "蔬菜")
 PREF_TAGS = {"noEgg": "egg", "noMeat": "meat", "noMushroom": "mushroom"}
 TAGS = ("spicy", "meat", "egg", "mushroom")
 UNRESTRICTED_CANTEENS = ("", "all", "所有食堂")
+# Local resource guard, not a public Conditions limit or a promise that every
+# menu size meets a particular latency. Campus catalogs exceed intake batches.
+MAX_DISHES = 10000
+# Match A's explicit fixed-count order units. A complete meal is decided by
+# category and price_basis, not whether its label happens to say 份 or 套.
+FIXED_UNIT = re.compile(r"(?:[1-9][0-9]{0,2})?[份套个碗盘杯瓶盒只块片根串袋屉笼颗包张]")
 
 
 def _ids(payload, field):
@@ -64,16 +71,22 @@ def conditions(payload):
     }
 
 
-def validate_dishes(dishes):
-    """Validate a supplied v1 menu snapshot and return an independent copy.
+def validate_dishes(dishes, *, copy=True):
+    """Validate a supplied v1 menu snapshot; copy it unless explicitly disabled.
 
-    Empty menus are permitted and lead to infeasibility. The 500-offering limit
-    matches A's verified-menu intake. The integer price upper bound keeps model
-    coefficient arithmetic safely bounded; prices above the maximum supported
-    budget remain valid facts but cannot be selected.
+    Empty menus are permitted and lead to infeasibility. MAX_DISHES is a local
+    resource guard for the whole catalog; request ID arrays remain capped at
+    500. The integer price upper bound keeps model coefficient arithmetic
+    safely bounded; prices above the supported budget remain valid facts.
+
+    Optional price_basis / price_unit metadata may only affirm fixed serving
+    or complete-package prices and explicitly fixed-count order units. Weight and unknown units are never converted
+    to serving prices. Missing metadata remains compatible with v1 Dish.
+    copy=False is an internal read-only path: all facts are still checked,
+    and the caller must supply a stable snapshot throughout the operation.
     """
-    if not isinstance(dishes, list) or len(dishes) > 500:
-        raise ValueError("菜单应为最多 500 条供餐记录的列表")
+    if not isinstance(dishes, list) or len(dishes) > MAX_DISHES:
+        raise ValueError(f"菜单应为最多 {MAX_DISHES} 条供餐记录的列表")
     seen = set()
     for index, dish in enumerate(dishes):
         if not isinstance(dish, dict):
@@ -92,12 +105,24 @@ def validate_dishes(dishes):
             raise ValueError("菜品来源类型无效")
         if type(dish.get("price_fen")) is not int or not 1 <= dish["price_fen"] <= 100000000:
             raise ValueError("菜品价格应为 1 至 100000000 的整数分")
+        basis = dish.get("price_basis")
+        if "price_basis" in dish and (
+            basis not in ("serving", "package")
+            or basis == "package" and dish["category"] != "套餐"
+        ):
+            raise ValueError("计价依据须为固定份价或完整套餐价格，不转换称重价格")
+        unit = dish.get("price_unit")
+        if "price_unit" in dish and (
+            not isinstance(unit, str)
+            or unit not in ("serving", "package") and FIXED_UNIT.fullmatch(unit) is None
+        ):
+            raise ValueError("计价单位须为明确固定数量单位，不转换称重价格")
         if type(dish.get("available")) is not bool:
             raise ValueError("供应状态应为布尔值")
         for tag in TAGS:
             if tag not in dish or (dish[tag] is not None and type(dish[tag]) is not bool):
                 raise ValueError(f"{tag} 应为布尔值或 null")
-    return deepcopy(dishes)
+    return deepcopy(dishes) if copy else dishes
 
 
 def validate_plan(ids, payload, dishes):
@@ -107,7 +132,7 @@ def validate_plan(ids, payload, dishes):
     IDs return a failed verification, never a partial price for a known subset.
     """
     current = conditions(payload)
-    inventory = {dish["id"]: dish for dish in validate_dishes(dishes)}
+    inventory = {dish["id"]: dish for dish in validate_dishes(dishes, copy=False)}
     if not isinstance(ids, (list, tuple)) or not ids or any(
         not isinstance(identifier, str) or identifier not in inventory for identifier in ids
     ):

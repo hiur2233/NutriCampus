@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="510" viewBox="0 0 1000 510" role="img" aria-label="Paired solver benchmark latency by menu size">
+<rect width="100%" height="100%" fill="white"/>
+<g font-family="Arial,sans-serif" font-size="13" fill="#24324a">
+<text x="85" y="28" font-size="20">TASK-010 measured solver latency</text>
+<text x="85" y="50">Caller-declared supplied snapshots; all scenarios, repeats and timeouts included</text>
+<path d="M85 80V390H945" stroke="#586579" fill="none"/>
+<path d="M85 390.00H945" stroke="#e1e6ee"/><text x="72" y="394.00" text-anchor="end">0</text>
+<path d="M85 343.37H945" stroke="#e1e6ee"/><text x="72" y="347.37" text-anchor="end">1</text>
+<path d="M85 269.47H945" stroke="#e1e6ee"/><text x="72" y="273.47" text-anchor="end">5</text>
+<path d="M85 228.70H945" stroke="#e1e6ee"/><text x="72" y="232.70" text-anchor="end">10</text>
+<path d="M85 125.51H945" stroke="#e1e6ee"/><text x="72" y="129.51" text-anchor="end">50</text>
+<text x="85.00" y="414" text-anchor="middle">1197</text>
+<polyline points="85.00,137.12" fill="none" stroke="#2465b5" stroke-width="2.5"/>
+<circle cx="85.00" cy="137.12" r="3.5" fill="#2465b5"><title>enumeration p50; n=24; size=1197; 41.916 ms</title></circle>
+<polyline points="85.00,114.75" fill="none" stroke="#2465b5" stroke-width="2.5" stroke-dasharray="6 4"/>
+<circle cx="85.00" cy="114.75" r="3.5" fill="#2465b5"><title>enumeration p95; n=24; size=1197; 58.845 ms</title></circle>
+<polyline points="85.00,123.82" fill="none" stroke="#c74b37" stroke-width="2.5"/>
+<circle cx="85.00" cy="123.82" r="3.5" fill="#c74b37"><title>cp_sat p50; n=24; size=1197; 51.294 ms</title></circle>
+<polyline points="85.00,90.00" fill="none" stroke="#c74b37" stroke-width="2.5" stroke-dasharray="6 4"/>
+<circle cx="85.00" cy="90.00" r="3.5" fill="#c74b37"><title>cp_sat p95; n=24; size=1197; 85.461 ms</title></circle>
+<text x="510" y="443" text-anchor="middle">Menu offerings (caller-declared snapshot provenance; not automatically verified)</text>
+<text x="16" y="240" transform="rotate(-90 16 240)" text-anchor="middle">Full call milliseconds (log1p axis)</text>
+<text x="85" y="475" fill="#2465b5">Blue: enumeration</text>
+<text x="300" y="475" fill="#c74b37">Red: CP-SAT</text>
+<text x="490" y="475">Solid: median; dashed: nearest-rank p95</text>
+</g></svg>

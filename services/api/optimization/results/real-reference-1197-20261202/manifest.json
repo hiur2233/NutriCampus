@@ -1,0 +1,66 @@
+{
+  "version": "task010-campus-scale-v1",
+  "run_id": "TASK-010-scale-20261202T145853Z-06d2914f",
+  "timestamp": "2026-12-02T14:58:53.050963+00:00",
+  "git_commit": "a9e858da32c78b2c52de1782eab48da7fc3f7950",
+  "git_dirty": false,
+  "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "processor": "",
+  "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+  "logical_cpus": 9,
+  "ortools": "9.15.6755",
+  "seed": 0,
+  "threads": 1,
+  "repeat": 3,
+  "time_limit_s": 2.0,
+  "profile": "mixed",
+  "sizes": [],
+  "mode": "local",
+  "cases": 8,
+  "clock": {
+    "name": "perf_counter_ns",
+    "resolution_s": 1e-09,
+    "monotonic": true
+  },
+  "objective": [
+    "negative preserved previous dish count",
+    "negative inherited A goal preference",
+    "price_fen"
+  ],
+  "file_sha256": {
+    "services/api/optimization/__init__.py": "990efe36baf75d6c55c5bde9ed053618e2af1acc996607e54ee7e87f8a320d31",
+    "services/api/optimization/experiments.py": "23e58ebbb7bfd97e85291eae16b469752fa8b83d1528c51bae46c3db66f65e8c",
+    "services/api/optimization/nutrition.py": "f4a63de9c9000937c0013635fcfee3c699e034caafef9c50467e2124a45a81fe",
+    "services/api/optimization/scale_experiments.py": "062bd8e7e6cb438091348e80cc3393344fe08b397d0cf43698daa07882f7e91a",
+    "services/api/optimization/solver.py": "4731aa0d1696576cbc9985d9c90853483d0cd06af34acc1de4daa3f8f02f3c2c",
+    "services/api/optimization/validation.py": "4e296949bd6cc718336c87bc15215d1b5fc9d26e003d56626747bfb96460174c"
+  },
+  "datasets": [
+    {
+      "id": "snapshot-campus-1197-audit",
+      "kind": "campus_reference",
+      "source": "campus-1197-audit.json",
+      "source_sha256": "85dd2fcbb185ffd433e44ba109879bb07bba130301bf55303c50aa2c3ff0651f",
+      "verification": "caller-declared; protocol shape checked, no human/factual verification performed",
+      "size": 1197,
+      "normalized_sha256": "ba1d7fb99deb1f294eae4d24ed3777210f61d623be1ff3d5a3488e08a2eed480",
+      "categories": {
+        "配菜": 455,
+        "套餐": 527,
+        "主食": 180,
+        "蔬菜": 35
+      },
+      "available": 1197
+    }
+  ],
+  "input_sha256": "1bd36077f0ca541325fddf02e5be31d5a3d20c337a6e3d92e88b4aee649e8b6a",
+  "cold_policy": "first solver call flagged separately from cp_module_imported_before_call; no observations discarded; no automatic claim of fresh process",
+  "prune": true,
+  "pruning_policy": "equivalent_signature_top3",
+  "candidate_count_policy": "candidate_count is never interpreted as full feasible-set size when null; reduced_candidate_count refers to reduced search only",
+  "source_snapshot": "runner-source.py",
+  "model_calls": null,
+  "tokens": null,
+  "cost": null
+}

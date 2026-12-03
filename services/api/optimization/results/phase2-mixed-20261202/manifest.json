@@ -1,0 +1,146 @@
+{
+  "version": "task010-campus-scale-v1",
+  "run_id": "TASK-010-scale-20261202T141312Z-2894d847",
+  "timestamp": "2026-12-02T14:13:12.824486+00:00",
+  "git_commit": "ff0c472569a41880a513eabc6c9f626a32921ea6",
+  "git_dirty": false,
+  "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "processor": "",
+  "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+  "logical_cpus": 9,
+  "ortools": "9.15.6755",
+  "seed": 0,
+  "threads": 1,
+  "repeat": 3,
+  "time_limit_s": 2.0,
+  "profile": "mixed",
+  "sizes": [
+    27,
+    100,
+    300,
+    500,
+    1000,
+    1479
+  ],
+  "mode": "local",
+  "cases": 48,
+  "clock": {
+    "name": "perf_counter_ns",
+    "resolution_s": 1e-09,
+    "monotonic": true
+  },
+  "objective": [
+    "negative preserved previous dish count",
+    "negative inherited A goal preference",
+    "price_fen"
+  ],
+  "file_sha256": {
+    "services/api/optimization/__init__.py": "990efe36baf75d6c55c5bde9ed053618e2af1acc996607e54ee7e87f8a320d31",
+    "services/api/optimization/experiments.py": "23e58ebbb7bfd97e85291eae16b469752fa8b83d1528c51bae46c3db66f65e8c",
+    "services/api/optimization/nutrition.py": "f4a63de9c9000937c0013635fcfee3c699e034caafef9c50467e2124a45a81fe",
+    "services/api/optimization/scale_experiments.py": "062bd8e7e6cb438091348e80cc3393344fe08b397d0cf43698daa07882f7e91a",
+    "services/api/optimization/solver.py": "4731aa0d1696576cbc9985d9c90853483d0cd06af34acc1de4daa3f8f02f3c2c",
+    "services/api/optimization/validation.py": "a8b1eb7a721ae217155a6f8a705d52558aa44b8276553db70cbe5f6d86fde67a"
+  },
+  "datasets": [
+    {
+      "id": "v3-demo-27",
+      "kind": "demo",
+      "source": "prototype/校园营养搭子-V3.html",
+      "verification": "public prototype demonstration only",
+      "size": 27,
+      "normalized_sha256": "5836dd3f737ce5df98c089f3dbb345ae3965c5a83f212891f4807ff2f7e7022f",
+      "categories": {
+        "主食": 6,
+        "配菜": 13,
+        "蔬菜": 8
+      },
+      "available": 27
+    },
+    {
+      "id": "synthetic-mixed-100",
+      "kind": "synthetic",
+      "source": "seeded generator in scale_experiments.py",
+      "verification": "constructed test data; no real menu source",
+      "size": 100,
+      "normalized_sha256": "07f79f7013db9e4ba270185208302eb78e61f2c239290d4c61e306651b6dffa4",
+      "categories": {
+        "主食": 33,
+        "配菜": 30,
+        "蔬菜": 28,
+        "套餐": 9
+      },
+      "available": 89
+    },
+    {
+      "id": "synthetic-mixed-300",
+      "kind": "synthetic",
+      "source": "seeded generator in scale_experiments.py",
+      "verification": "constructed test data; no real menu source",
+      "size": 300,
+      "normalized_sha256": "4a60bbbcc7e59f5eef3c82448aab181953be7d6c5425644a4542c3aa0c7b6390",
+      "categories": {
+        "主食": 90,
+        "配菜": 83,
+        "蔬菜": 92,
+        "套餐": 35
+      },
+      "available": 267
+    },
+    {
+      "id": "synthetic-mixed-500",
+      "kind": "synthetic",
+      "source": "seeded generator in scale_experiments.py",
+      "verification": "constructed test data; no real menu source",
+      "size": 500,
+      "normalized_sha256": "2fbebba3f436df9c25dff19d832ff2b506146a3b18cba5b0e8dccba8d38215f2",
+      "categories": {
+        "主食": 151,
+        "配菜": 141,
+        "蔬菜": 151,
+        "套餐": 57
+      },
+      "available": 447
+    },
+    {
+      "id": "synthetic-mixed-1000",
+      "kind": "synthetic",
+      "source": "seeded generator in scale_experiments.py",
+      "verification": "constructed test data; no real menu source",
+      "size": 1000,
+      "normalized_sha256": "bce5ca286bdcce1bbfc82440b9f36dc039afd0c308ea4d5cf1b4023a1b6eb0ef",
+      "categories": {
+        "主食": 303,
+        "配菜": 292,
+        "蔬菜": 290,
+        "套餐": 115
+      },
+      "available": 900
+    },
+    {
+      "id": "synthetic-mixed-1479",
+      "kind": "synthetic",
+      "source": "seeded generator in scale_experiments.py",
+      "verification": "constructed test data; no real menu source",
+      "size": 1479,
+      "normalized_sha256": "a78c90b936db18bf413768aa226bc6206d5abe1b928731d0e4ec76011da8f486",
+      "categories": {
+        "主食": 439,
+        "配菜": 431,
+        "蔬菜": 432,
+        "套餐": 177
+      },
+      "available": 1325
+    }
+  ],
+  "input_sha256": "e79d3f477400372610918d735a1e12369fb3bfc236a761c973d6aceb7c508740",
+  "cold_policy": "first solver call flagged separately from cp_module_imported_before_call; no observations discarded; no automatic claim of fresh process",
+  "prune": true,
+  "pruning_policy": "equivalent_signature_top3",
+  "candidate_count_policy": "candidate_count is never interpreted as full feasible-set size when null; reduced_candidate_count refers to reduced search only",
+  "source_snapshot": "runner-source.py",
+  "model_calls": null,
+  "tokens": null,
+  "cost": null
+}

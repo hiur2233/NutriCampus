@@ -1,0 +1,9 @@
+{
+  "optimization:cp_sat": {
+    "mode": "local",
+    "implementation": "services.api.optimization.scale_experiments:cp_sat_evaluate",
+    "timeout_ms": 2000,
+    "seed": 0,
+    "threads": 1
+  }
+}
