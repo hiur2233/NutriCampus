@@ -229,7 +229,8 @@ function cacheDom() {
     "overview-mode", "overview-source-mix", "overview-data-note", "overview-meal",
     "overview-quality", "menu-image-input", "menu-image-button", "menu-image-name",
     "menu-preview-submit", "draft-result", "decision-mode", "decision-event-count",
-    "decision-events", "decision-request", "decision-facts", "decision-pipeline"
+    "decision-events", "decision-request", "decision-facts", "decision-pipeline",
+    "knowledge-form", "knowledge-question", "knowledge-submit", "knowledge-result", "knowledge-sources"
   ];
   ids.forEach((id) => {
     dom[id] = document.getElementById(id);
@@ -364,6 +365,11 @@ function bindEvents() {
   dom["chat-form"].addEventListener("submit", (event) => {
     event.preventDefault();
     previewSwap(dom["chat-input"].value);
+  });
+
+  dom["knowledge-form"].addEventListener("submit", (event) => {
+    event.preventDefault();
+    askKnowledge();
   });
 
   dom["chat-input"].addEventListener("keydown", (event) => {
@@ -1058,6 +1064,42 @@ function renderOverview() {
   `;
   hydrateIcons(dom["overview-meal"]);
   hydrateIcons(dom["overview-quality"]);
+}
+
+async function askKnowledge() {
+  const question = dom["knowledge-question"].value.trim();
+  const button = dom["knowledge-submit"];
+  const result = dom["knowledge-result"];
+  const sources = dom["knowledge-sources"];
+  if (!question || button.disabled) return;
+  button.disabled = true;
+  sources.replaceChildren();
+  result.textContent = "正在检索已复核资料…";
+  try {
+    const { payload } = await api.knowledge(question);
+    const mode = payload.abstained ? "" : payload.mode === "live_model" || payload.mode === "live"
+      ? "模型按来源回答 · " : "离线资料摘录 · ";
+    result.textContent = `${mode}${payload.answer}`;
+    for (const source of payload.sources || []) {
+      const url = new URL(source.url);
+      if (url.protocol !== "https:" || url.username || url.password) continue;
+      const item = document.createElement("li");
+      const link = document.createElement("a");
+      link.href = url.href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = `${source.id} · ${source.title}`;
+      item.append(link, ` · ${source.scope}`);
+      if (source.source_access_status === "http_verified_tls_warning") {
+        item.append(" · 原站通过 HTTP 复核，HTTPS 有证书警告");
+      }
+      sources.append(item);
+    }
+  } catch (error) {
+    result.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function renderDecisionLab(events = state.lastEvents.length ? state.lastEvents : state.result?.events || [], meta = state.lastRequest) {

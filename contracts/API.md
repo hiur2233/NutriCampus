@@ -12,7 +12,11 @@
 Conditions：budget_fen 为1到100000整数，默认2000；canteen 空字符串表示不限；taste 为 all/mild/spicy；goal 为 balanced/strength/activity；prefs 为 noEgg/noMeat/noMushroom 子集；excluded_ids、previous_ids 是菜品ID数组，默认空。text 最长500字。未知的明确排除配料不得入选。
 Dish：id 为供餐记录ID；name/canteen/window/category 为字符串；category 为 主食/配菜/蔬菜/套餐；price_fen 正整数固定份价，available 布尔，spicy/meat/egg/mushroom 均可为 null。origin 为 demo/collected，source 为证据引用。供餐列表可含售罄项。
 Result：status 为 ok/infeasible/needs_clarification/degraded，mode 为 rule/live_model；plans、events、warnings 始终为数组。无解 plans=[]；追问文案写 warnings。每个方案含 ids、title、items（Dish数组）、price_fen、reason、nutrition。营养项 protein/carbs/fiber/fat 为每份克数上下限或 null，method 为 template_demo/recipe_estimate/unknown。前端只渲染实际返回事件 {node,status,detail}，status 为 started/completed/failed/skipped；演示夹具显式标记。无供应商凭据时降级为 rule；图片无法识别返回 503。
-新增知识入口 `POST /api/knowledge` 接收 `{"question":"1 至 500 字"}`，返回 `answer`、`citations`、`sources`、`abstained`、`mode`。当前正式批准片段为 0，返回资料不足和空引用。图片仍通过既有草稿接口。
+知识入口 `POST /api/knowledge` 接收 `{"question":"1 至 500 字"}`，返回 `answer`、`citations`、`sources`、`abstained`、`mode`。
+BM25 使用 E 组批准的 9 条教育用片段。`sources` 保留片段 ID、原站链接、适用范围、
+来源访问状态和专业审批状态。关闭文本模型时可返回 `retrieval_mode:"bm25_extract"`，
+表示直接摘录已复核的摘要。资料不足、菜品成分未知或超出教育范围时返回空引用。
+图片使用既有草稿接口。
 CP-SAT 的容量由优化模块导出。目前上限为 10000 条候选。返回可附实际 `backend`、`termination` 和候选诊断。Supervisor 只接收明确相关的最小菜单字段（最多 24 道），求解与复核全量在本地执行。
 所有失败统一 {error:{code,message}}，错参400、过大413、格式415、依赖不可用503。服务端独立复核可售、同食堂、排除及预算。模型输出不得覆盖权威金额。
 模块合同：A 调 B.run(payload,solve,menu)，menu()返回 Dish[]，solve(payload,dishes) 返回 Result。A 调 C.solve(payload,dishes) 及 C.validate_plan(ids,payload,dishes) → {pass,violations,price_fen}。事件由执行节点产生。v1 变更在 A 的 PR 同步本文件、Mock 与消费者。

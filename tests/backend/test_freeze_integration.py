@@ -9,7 +9,8 @@ import unittest
 from unittest.mock import patch
 
 from agents import workflow
-from services.api import core
+from agents.model import ModelClient
+from services.api import core, knowledge
 from services.api.integrations import Integrations
 from services.api.server import APIHandler
 
@@ -58,12 +59,27 @@ class FreezeIntegrationTests(unittest.TestCase):
         self.assertLess(nodes.index("Planning"), nodes.index("solve"))
         self.assertLess(nodes.index("solve"), nodes.index("Review"))
 
+    def test_formal_knowledge_corpus_preserves_citations_and_abstentions(self):
+        rows = knowledge.load_corpus()
+        self.assertEqual(len({row["id"] for row in rows}), 9)
+        self.assertTrue(all(row["professional_approval"] is False for row in rows))
+        self.assertNotIn("KB-ALLERGEN-001", {row["id"] for row in rows})
+        self.assertNotIn("KB-COMP-001", {row["id"] for row in rows})
+        client = ModelClient(env={})
+        result = knowledge.answer("校园日常饮食为什么强调食物多样？", client=client)
+        self.assertEqual(result["citations"], ["KB-DIET-001"])
+        self.assertEqual(result["sources"][0]["source_access_status"], "http_verified_tls_warning")
+        self.assertIs(result["sources"][0]["professional_approval"], False)
+        result = knowledge.answer("菜单没写配料时，能否保证菜品完全不含鸡蛋？", client=client)
+        self.assertTrue(result["abstained"])
+        self.assertEqual(result["citations"], [])
+
     def test_product_knowledge_route_abstains_on_empty_approved_corpus(self):
         class Handler(APIHandler):
             pass
 
-        with patch.dict(os.environ, SETTINGS), patch("agents.rag.load_approved", return_value=[]), \
-                patch("agents.rag.ModelClient", side_effect=AssertionError("no approved evidence")):
+        with patch.dict(os.environ, SETTINGS), patch("services.api.knowledge.load_corpus", return_value=[]), \
+                patch("services.api.knowledge.ModelClient", side_effect=AssertionError("no approved evidence")):
             Handler.integrations = Integrations.from_environment()
             with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
                 thread = Thread(target=server.serve_forever, daemon=True)

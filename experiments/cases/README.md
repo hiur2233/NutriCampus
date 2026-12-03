@@ -7,8 +7,9 @@
 ## 候选题集
 
 - `development_v1.json`：30 条开发集。
-- `holdout_v1.json`：20 条冻结候选集。
+- `holdout_v1.json`：20 条冻结集。
 - `runtime_holdout_v1.json`：8 条枚举优化、5 条降级/HTTP、8 条 RAG 题。
+- `REFERENCE_ANSWER_REVIEW_20261203.json`：最终复核参考答案及修正依据。
 - `DEEPSEEK_CONNECTIVITY.md`：DeepSeek 认证与模型列表端点检查，不含密钥。
 
 意图金标只使用 `contracts/API.md` 支持的正式槽位：
@@ -18,12 +19,13 @@
 `dishes`。不伪造不存在的 Conditions 字段，也不在无需 `goal` 的句子里补
 “balanced”金标。
 
-所有正式题集当前标记为 `ai_contract_checked_needs_human_review`，仍待组员人工
-复核。开发集与冻结集题号不重叠。运行时的菜单、条件、证据和公开结果见
+E 组已复核 50 条自然语言题与 8 条知识题。开发集的
+`workflow-nc-nl-023` 使用 `needs_clarification`。开发集与冻结集题号不重叠。
+运行时的菜单、条件、证据和公开结果见
 `results/`，不得把 `blocked` 或 Mock 计为通过。
 
 ## A 组复核
 
-题集经过当前运行器格式校验。开发集 30 条、冻结候选集 20 条、运行集中的 8 条知识题均为待人工复核金标。运行集其余 13 条为合同夹具，可用于实现回归。不要用候选答案发布正式模型准确率。E 组历史输出按原件保留，与 A 组本次复跑区分。
+当前运行器通过 30 条开发集、20 条冻结集和 21 条运行集的格式校验。运行集文件与历史实验、运行清单原样保留。参考答案复核只涵盖题集标签和知识证据。
 
 运行方法与适配器见 [TASK-006 实验协议](../../reports/experiments/README.md)。B 的真实聊天补全、JSON 和工作流需单独验收。当前连通性只证明模型列表端点返回 HTTP 200。
