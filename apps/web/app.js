@@ -216,7 +216,7 @@ function cacheDom() {
     "today-date", "service-dot", "service-mini-title", "service-mini-copy", "service-pill",
     "offline-banner", "offline-retry", "retry-connection", "conditions-form", "custom-budget",
     "canteen-select", "goal-grid", "pref-chips", "condition-summary", "generate-button",
-    "condition-hint", "results-content", "candidate-tabs", "menu-count", "menu-search",
+    "condition-hint", "results-content", "candidate-tabs", "candidate-note", "menu-count", "menu-search",
     "menu-canteen", "menu-floor", "menu-category", "menu-list", "menu-available-count",
     "menu-result-summary", "menu-clear-filters", "assistant-mode",
     "assistant-thread", "quick-prompts", "swap-preview", "chat-form", "chat-input",
@@ -340,6 +340,20 @@ function bindEvents() {
       document.querySelectorAll("[data-pref]").forEach((button) => button.setAttribute("aria-pressed", "false"));
       renderConditionSummary();
       generatePlan();
+    } else if (action === "reset-taste") {
+      state.conditions.taste = "all";
+      syncConditionControls();
+      generatePlan();
+    } else if (action === "clear-canteen") {
+      state.conditions.canteen = "";
+      syncConditionControls();
+      generatePlan();
+    } else if (action === "open-menu-sources") {
+      switchView("menu");
+      dom["menu-canteen"].value = state.conditions.canteen;
+      dom["menu-category"].value = "";
+      dom["menu-floor"].value = "";
+      resetMenuView();
     } else if (action === "choose-swap") {
       const dishId = event.target.closest("[data-dish-id]")?.dataset.dishId;
       const dish = state.currentPlan?.items?.find((item) => item.id === dishId);
@@ -716,19 +730,33 @@ function renderResults() {
   const result = state.result;
   if (!result) {
     dom["candidate-tabs"].innerHTML = "";
+    dom["candidate-note"].hidden = true;
     return;
   }
   if (!result.plans?.length) {
     dom["candidate-tabs"].innerHTML = "";
+    dom["candidate-note"].hidden = true;
     renderPlanState(result);
     return;
   }
   dom["candidate-tabs"].innerHTML = result.plans.map((_, index) => `
     <button class="candidate-tab ${index === state.selectedPlanIndex ? "is-selected" : ""}"
       type="button" role="tab" aria-selected="${index === state.selectedPlanIndex}"
-      data-plan-index="${index}">0${index + 1}</button>
+      data-plan-index="${index}"><strong>0${index + 1}</strong><small>¥${escapeHTML(formatFen(result.plans[index].price_fen))}</small></button>
   `).join("");
   dom["candidate-tabs"].setAttribute("aria-label", `共 ${result.plans.length} 个候选餐盘`);
+  const prices = result.plans.map((plan) => Number(plan.price_fen));
+  const uniquePrices = [...new Set(prices)];
+  if (result.plans.length > 1 && uniquePrices.length === 1) {
+    dom["candidate-note"].hidden = false;
+    dom["candidate-note"].textContent = `当前 ${result.plans.length} 个候选价格均为 ¥${formatFen(uniquePrices[0])}；预算内不同价位组合的排序仍由求解器决定。`;
+  } else if (uniquePrices.length > 1) {
+    dom["candidate-note"].hidden = false;
+    dom["candidate-note"].textContent = `候选参考价：${prices.map((price) => `¥${formatFen(price)}`).join(" / ")}`;
+  } else {
+    dom["candidate-note"].hidden = true;
+    dom["candidate-note"].textContent = "";
+  }
   dom["results-content"].innerHTML = renderPlanCard(state.currentPlan || result.plans[0], result);
   hydrateIcons(dom["results-content"]);
   dom["chat-submit"].disabled = state.busy || state.connection === "offline";
@@ -877,18 +905,134 @@ function nutritionMethodLabel(method) {
   return "来源未知";
 }
 
+function diagnoseNoSolution() {
+  const conditions = state.conditions;
+  const menu = Array.isArray(state.menu) ? state.menu : [];
+  const canteenLabel = conditions.canteen || "所有食堂";
+  const referenceEligible = (dish) => dish.reference_eligible === true || dish.available === true;
+  const base = menu.filter((dish) =>
+    referenceEligible(dish) &&
+    (!conditions.canteen || dish.canteen === conditions.canteen) &&
+    !conditions.excluded_ids.includes(dish.id)
+  );
+  const withinBudget = base.filter((dish) => Number(dish.price_fen) <= conditions.budget_fen);
+  if (!base.length) {
+    return {
+      kind: "canteen_empty",
+      title: "这个食堂没有可用参考菜",
+      message: `${canteenLabel} 当前没有具备参考推荐资格的菜品。提高预算不能解决，建议切换到其他食堂或查看菜单来源。`,
+      counts: { base: 0, budget: 0 },
+      actions: ["clear-canteen", "open-menu-sources"]
+    };
+  }
+  if (!withinBudget.length) {
+    return {
+      kind: "budget_too_low",
+      title: "当前预算低于所有可选菜品",
+      message: `${canteenLabel} 有 ${base.length} 道参考菜，但预算 ¥${formatFen(conditions.budget_fen)} 内没有单品。提高预算或切换条件后再试。`,
+      counts: { base: base.length, budget: 0 },
+      actions: ["loosen-budget", ...(conditions.prefs.length ? ["clear-prefs"] : [])]
+    };
+  }
+
+  const prefRules = [
+    { pref: "noEgg", tag: "egg", label: "蛋" },
+    { pref: "noMeat", tag: "meat", label: "肉" },
+    { pref: "noMushroom", tag: "mushroom", label: "菌菇" }
+  ];
+  for (const rule of prefRules) {
+    if (!conditions.prefs.includes(rule.pref)) continue;
+    const safe = withinBudget.filter((dish) => dish[rule.tag] === false);
+    if (safe.length) continue;
+    const unknown = withinBudget.filter((dish) => dish[rule.tag] == null).length;
+    return {
+      kind: "ingredient_unknown",
+      title: `配料标签不足，不能安全满足“不吃${rule.label}”`,
+      message: `${canteenLabel} 预算内共有 ${withinBudget.length} 道参考菜，其中明确不含${rule.label}的有 0 道，${rule.label}标签未知的有 ${unknown} 道。提高预算无法解决。`,
+      counts: { base: base.length, budget: withinBudget.length, safe: 0, unknown },
+      actions: ["clear-prefs", "open-menu-sources"],
+      footnote: "需要 E 组为主食、配菜、蔬菜补充一小批人工核验的肉蛋菌菇标签，才能形成完整安全餐盘。"
+    };
+  }
+
+  if (conditions.taste === "mild") {
+    const knownMild = withinBudget.filter((dish) => dish.spicy === false);
+    if (!knownMild.length) {
+      const unknown = withinBudget.filter((dish) => dish.spicy == null).length;
+      return {
+        kind: "taste_unknown",
+        title: "辣度标签不足，不能确认“不吃辣”",
+        message: `${canteenLabel} 预算内有 ${withinBudget.length} 道参考菜，但明确“不辣”的有 0 道，辣度未知的有 ${unknown} 道。提高预算无法解决。`,
+        counts: { base: base.length, budget: withinBudget.length, safe: 0, unknown },
+        actions: ["reset-taste", "open-menu-sources"],
+        footnote: "需要补充人工核验的辣度标签；当前不能把未知辣度当成不辣。"
+      };
+    }
+  }
+
+  const filtered = withinBudget.filter((dish) =>
+    (!conditions.prefs.includes("noEgg") || dish.egg === false) &&
+    (!conditions.prefs.includes("noMeat") || dish.meat === false) &&
+    (!conditions.prefs.includes("noMushroom") || dish.mushroom === false) &&
+    (conditions.taste !== "mild" || dish.spicy === false)
+  );
+  const categories = new Set(filtered.map((dish) => dish.category));
+  const hasCombo = categories.has("套餐");
+  const missing = ["主食", "配菜", "蔬菜"].filter((category) => !categories.has(category));
+  if (!hasCombo && missing.length) {
+    return {
+      kind: "category_missing",
+      title: "缺少组成完整餐盘的类别",
+      message: `${canteenLabel} 在预算和限制后缺少${missing.join("、")}，也没有可用的完整套餐。提高预算未必能解决。`,
+      counts: { base: base.length, budget: withinBudget.length, filtered: filtered.length },
+      actions: ["clear-canteen", "open-menu-sources"]
+    };
+  }
+  return {
+    kind: "generic",
+    title: "当前条件组合没有可行餐盘",
+    message: `预算内仍有 ${withinBudget.length} 道单品，但预算、食堂、口味和排除条件无法组合成餐盘。请调整条件后再试。`,
+    counts: { base: base.length, budget: withinBudget.length, filtered: filtered.length },
+    actions: ["retry-plan", "open-menu-sources"]
+  };
+}
+
+function renderInfeasibleAction(action, diagnosis) {
+  const actions = {
+    "loosen-budget": { label: "提高预算 ¥5", className: "button-primary", icon: "arrow-right" },
+    "clear-prefs": { label: "清除饮食限制并重试", className: "button-primary", icon: "refresh" },
+    "reset-taste": { label: "改用口味不限并重试", className: "button-primary", icon: "refresh" },
+    "clear-canteen": { label: "改为所有食堂", className: "button-primary", icon: "refresh" },
+    "open-menu-sources": { label: "查看菜单来源", className: "button-secondary", icon: "database" },
+    "retry-plan": { label: "重新生成", className: "button-primary", icon: "refresh" }
+  };
+  const detail = actions[action];
+  if (!detail) return "";
+  return `<button class="button ${detail.className}" type="button" data-action="${action}">${icon(detail.icon)} ${detail.label}</button>`;
+}
+
 function renderPlanState(result) {
   const warnings = (result.warnings || []).join("；");
   if (result.status === "infeasible") {
+    const diagnosis = diagnoseNoSolution();
+    const actions = diagnosis.actions.map((action) => renderInfeasibleAction(action, diagnosis)).join("");
     dom["results-content"].innerHTML = `
-      <div class="infeasible-state">
+      <div class="infeasible-state" data-cause="${escapeHTML(diagnosis.kind)}">
         <span class="state-icon">${icon("alert")}</span>
-        <h3>当前条件下没有可行餐盘</h3>
-        <p>${escapeHTML(warnings || "预算、食堂、供应和偏好可能共同限制了候选范围。")}</p>
-        <div class="state-actions">
-          <button class="button button-primary" type="button" data-action="loosen-budget">${icon("arrow-right")} 提高预算 ¥5</button>
-          <button class="button button-secondary" type="button" data-action="clear-prefs">清除饮食偏好</button>
+        <h3>${escapeHTML(diagnosis.title)}</h3>
+        <p id="infeasible-reason">${escapeHTML(diagnosis.message)}</p>
+        <div class="cause-counts">
+          ${Object.entries(diagnosis.counts).map(([key, value]) => {
+            const labels = { base: "参考菜", budget: "预算内", safe: "明确符合", unknown: "标签未知", filtered: "条件后" };
+            return `<span><small>${labels[key] || key}</small><strong>${value}</strong></span>`;
+          }).join("")}
         </div>
+        ${diagnosis.footnote ? `<p class="cause-footnote">${escapeHTML(diagnosis.footnote)}</p>` : ""}
+        <div class="state-actions">${actions}</div>
+        <details class="reason-warnings">
+          <summary>查看服务端原始提示</summary>
+          <p>${escapeHTML(warnings || "服务端未提供额外说明。")}</p>
+        </details>
       </div>
     `;
     hydrateIcons(dom["results-content"]);
@@ -909,6 +1053,7 @@ function renderPlanState(result) {
 
 function renderError(error, { auto = false } = {}) {
   dom["candidate-tabs"].innerHTML = "";
+  dom["candidate-note"].hidden = true;
   dom["results-content"].innerHTML = renderErrorState(
     error.kind === "network" ? "无法连接配餐服务" : "配餐请求未完成",
     error.message || "请检查本地服务后重试。",
@@ -2048,6 +2193,7 @@ window.NutriCampus = {
   formatFen,
   renderOverview,
   renderDecisionLab,
+  diagnoseNoSolution,
   interpretRequest,
   dishFloor,
   inferSwapTarget,
