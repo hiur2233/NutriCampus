@@ -74,7 +74,7 @@ jobs:
           --settings services/api/optimization/evaluation-settings.json
           --out test-results/e-intake-cp-sat --repeat 3
       - uses: actions/upload-artifact@v4
-        if: ${{ always() }}
+        if: success()
         with:
           name: e-intake-cp-sat-${{ matrix.os }}
           path: test-results/e-intake-cp-sat/
