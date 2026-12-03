@@ -1,0 +1,5 @@
+First attempted command: python -m reports.experiments.run --adapter optimization:enumeration=services.api.optimization.scale_experiments:enum_evaluate --adapter optimization:cp_sat=services.api.optimization.scale_experiments:cp_sat_evaluate --cases experiments/cases/runtime_holdout_v1.json --settings services/api/optimization/phase2-evaluation-settings.json --out services/api/optimization/results/phase2-runtime-holdout-20261202 --repeat 3
+Exit 2: 实验配置无效：无效或重复的适配器：optimization:enumeration
+No output directory was created. A's CLI explicitly reserves the enumeration slot.
+Correction: removed the external enumeration registration and its settings entry; kept A's built-in enumeration and registered C cp_sat only. No A files changed. Corrected run: 21 cases, 63 measured, 63 passed, 63 blocked.
+The official runtime regression is not used as a same-preprocessing speed comparison. The C scale runner uses equal preprocessing and active time limits for paired performance results.

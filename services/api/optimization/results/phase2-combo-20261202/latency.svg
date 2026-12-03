@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="510" viewBox="0 0 1000 510" role="img" aria-label="Paired solver benchmark latency by menu size">
+<rect width="100%" height="100%" fill="white"/>
+<g font-family="Arial,sans-serif" font-size="13" fill="#24324a">
+<text x="85" y="28" font-size="20">TASK-010 measured solver latency</text>
+<text x="85" y="50">Public demo + synthetic fixtures; all scenarios, repeats and timeouts included</text>
+<path d="M85 80V390H945" stroke="#586579" fill="none"/>
+<path d="M85 390.00H945" stroke="#e1e6ee"/><text x="72" y="394.00" text-anchor="end">0</text>
+<path d="M85 339.41H945" stroke="#e1e6ee"/><text x="72" y="343.41" text-anchor="end">1</text>
+<path d="M85 259.23H945" stroke="#e1e6ee"/><text x="72" y="263.23" text-anchor="end">5</text>
+<path d="M85 214.99H945" stroke="#e1e6ee"/><text x="72" y="218.99" text-anchor="end">10</text>
+<path d="M85 103.04H945" stroke="#e1e6ee"/><text x="72" y="107.04" text-anchor="end">50</text>
+<text x="85.00" y="414" text-anchor="middle">27</text>
+<text x="127.73" y="414" text-anchor="middle">100</text>
+<text x="244.81" y="414" text-anchor="middle">300</text>
+<text x="361.89" y="414" text-anchor="middle">500</text>
+<text x="654.59" y="414" text-anchor="middle">1000</text>
+<text x="935.00" y="414" text-anchor="middle">1479</text>
+<polyline points="85.00,307.10 127.73,288.86 244.81,209.03 361.89,181.25 654.59,142.18 935.00,123.59" fill="none" stroke="#2465b5" stroke-width="2.5"/>
+<circle cx="85.00" cy="307.10" r="3.5" fill="#2465b5"><title>enumeration p50; n=24; size=27; 2.114 ms</title></circle>
+<circle cx="127.73" cy="288.86" r="3.5" fill="#2465b5"><title>enumeration p50; n=24; size=100; 2.998 ms</title></circle>
+<circle cx="244.81" cy="209.03" r="3.5" fill="#2465b5"><title>enumeration p50; n=24; size=300; 10.936 ms</title></circle>
+<circle cx="361.89" cy="181.25" r="3.5" fill="#2465b5"><title>enumeration p50; n=24; size=500; 16.465 ms</title></circle>
+<circle cx="654.59" cy="142.18" r="3.5" fill="#2465b5"><title>enumeration p50; n=24; size=1000; 28.830 ms</title></circle>
+<circle cx="935.00" cy="123.59" r="3.5" fill="#2465b5"><title>enumeration p50; n=24; size=1479; 37.485 ms</title></circle>
+<polyline points="85.00,300.31 127.73,274.31 244.81,186.19 361.89,166.46 654.59,111.34 935.00,90.00" fill="none" stroke="#2465b5" stroke-width="2.5" stroke-dasharray="6 4"/>
+<circle cx="85.00" cy="300.31" r="3.5" fill="#2465b5"><title>enumeration p95; n=24; size=27; 2.417 ms</title></circle>
+<circle cx="127.73" cy="274.31" r="3.5" fill="#2465b5"><title>enumeration p95; n=24; size=100; 3.880 ms</title></circle>
+<circle cx="244.81" cy="186.19" r="3.5" fill="#2465b5"><title>enumeration p95; n=24; size=300; 15.322 ms</title></circle>
+<circle cx="361.89" cy="166.46" r="3.5" fill="#2465b5"><title>enumeration p95; n=24; size=500; 20.388 ms</title></circle>
+<circle cx="654.59" cy="111.34" r="3.5" fill="#2465b5"><title>enumeration p95; n=24; size=1000; 44.514 ms</title></circle>
+<circle cx="935.00" cy="90.00" r="3.5" fill="#2465b5"><title>enumeration p95; n=24; size=1479; 59.974 ms</title></circle>
+<polyline points="85.00,262.46 127.73,224.48 244.81,197.16 361.89,174.67 654.59,153.52 935.00,132.84" fill="none" stroke="#c74b37" stroke-width="2.5"/>
+<circle cx="85.00" cy="262.46" r="3.5" fill="#c74b37"><title>cp_sat p50; n=24; size=27; 4.740 ms</title></circle>
+<circle cx="127.73" cy="224.48" r="3.5" fill="#c74b37"><title>cp_sat p50; n=24; size=100; 8.659 ms</title></circle>
+<circle cx="244.81" cy="197.16" r="3.5" fill="#c74b37"><title>cp_sat p50; n=24; size=300; 13.043 ms</title></circle>
+<circle cx="361.89" cy="174.67" r="3.5" fill="#c74b37"><title>cp_sat p50; n=24; size=500; 18.113 ms</title></circle>
+<circle cx="654.59" cy="153.52" r="3.5" fill="#c74b37"><title>cp_sat p50; n=24; size=1000; 24.536 ms</title></circle>
+<circle cx="935.00" cy="132.84" r="3.5" fill="#c74b37"><title>cp_sat p50; n=24; size=1479; 32.904 ms</title></circle>
+<polyline points="85.00,246.26 127.73,198.44 244.81,186.57 361.89,157.90 654.59,141.67 935.00,121.25" fill="none" stroke="#c74b37" stroke-width="2.5" stroke-dasharray="6 4"/>
+<circle cx="85.00" cy="246.26" r="3.5" fill="#c74b37"><title>cp_sat p95; n=24; size=27; 6.166 ms</title></circle>
+<circle cx="127.73" cy="198.44" r="3.5" fill="#c74b37"><title>cp_sat p95; n=24; size=100; 12.800 ms</title></circle>
+<circle cx="244.81" cy="186.57" r="3.5" fill="#c74b37"><title>cp_sat p95; n=24; size=300; 15.236 ms</title></circle>
+<circle cx="361.89" cy="157.90" r="3.5" fill="#c74b37"><title>cp_sat p95; n=24; size=500; 23.051 ms</title></circle>
+<circle cx="654.59" cy="141.67" r="3.5" fill="#c74b37"><title>cp_sat p95; n=24; size=1000; 29.038 ms</title></circle>
+<circle cx="935.00" cy="121.25" r="3.5" fill="#c74b37"><title>cp_sat p95; n=24; size=1479; 38.739 ms</title></circle>
+<text x="510" y="443" text-anchor="middle">Menu offerings (demo at 27; other sizes synthetic; supplied snapshots excluded)</text>
+<text x="16" y="240" transform="rotate(-90 16 240)" text-anchor="middle">Full call milliseconds (log1p axis)</text>
+<text x="85" y="475" fill="#2465b5">Blue: enumeration</text>
+<text x="300" y="475" fill="#c74b37">Red: CP-SAT</text>
+<text x="490" y="475">Solid: median; dashed: nearest-rank p95</text>
+</g></svg>

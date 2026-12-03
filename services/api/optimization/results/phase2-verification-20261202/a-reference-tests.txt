@@ -1,0 +1,29 @@
+test_http_campus_and_demo_switch (test_campus_reference.CampusReferenceTest.test_http_campus_and_demo_switch) ... 127.0.0.1 - - [02/Dec/2026 08:11:38] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 08:11:38] "GET /api/status HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 08:11:38] "GET /api/menu HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 08:11:38] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 08:11:38] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 08:11:38] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 08:11:38] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 08:11:38] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 08:11:38] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 08:11:38] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 08:11:38] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 08:11:38] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 08:11:38] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 08:11:38] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 08:11:38] "GET /api/status HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 08:11:38] "GET /api/menu HTTP/1.1" 200 -
+ok
+test_large_pool_routes_without_truncating (test_campus_reference.CampusReferenceTest.test_large_pool_routes_without_truncating) ... 127.0.0.1 - - [02/Dec/2026 08:11:39] "GET /api/menu HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 08:11:39] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [02/Dec/2026 08:11:39] "POST /api/plan HTTP/1.1" 200 -
+ok
+test_missing_campus_never_uses_demo (test_campus_reference.CampusReferenceTest.test_missing_campus_never_uses_demo) ... 127.0.0.1 - - [02/Dec/2026 08:11:40] "GET /api/menu HTTP/1.1" 503 -
+ok
+test_reference_eligibility_and_rollback (test_campus_reference.CampusReferenceTest.test_reference_eligibility_and_rollback) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 2.386s
+
+OK

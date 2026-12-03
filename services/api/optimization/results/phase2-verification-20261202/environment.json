@@ -1,0 +1,15 @@
+{
+  "base_main": "6eda46d25267841e44fc7bb903e9fe45b42e2917",
+  "benchmark_source_commit": "ff0c472569a41880a513eabc6c9f626a32921ea6",
+  "A_reference_branch": "task/TASK-008-campus-reference",
+  "A_reference_commit": "613a1a39311c5b32c008a51abcb8f76b92aaf1f4",
+  "python": "3.12.16",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "ortools": "9.15.6755",
+  "core_sha256": "21c107881a152aaccdca08071b697eb6fb30d15c8c4f2b70acd9b0c5d7da4c4c",
+  "workflow_sha256": "432f56eebb2f3bc61be1a65028939ae24017067f9442d4eaad71181cfa4d1a07",
+  "public_contract_sha256": "2edcc997ae2e20426b0c7cd795a18d99acf7f8ca4618dd7077fe1b942079ba45",
+  "model_requests": 0,
+  "windows_this_revision_tested": false,
+  "notes": "A optional integration tests use synthetic reference rows and a labelled in-memory capacity override; no A source file edited."
+}

@@ -1,0 +1,8 @@
+test_existing_a_gate_is_a_separate_integration_limit (test_a_reference_compatibility.AReferenceCompatibilityTests.test_existing_a_gate_is_a_separate_integration_limit) ... ok
+test_proposed_gate_change_allows_real_c_solver_without_a_file_edit (test_a_reference_compatibility.AReferenceCompatibilityTests.test_proposed_gate_change_allows_real_c_solver_without_a_file_edit) ... ok
+test_unknown_ingredients_still_prevent_explicit_exclusion (test_a_reference_compatibility.AReferenceCompatibilityTests.test_unknown_ingredients_still_prevent_explicit_exclusion) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.456s
+
+OK

@@ -1,7 +1,9 @@
 """Bounded exact enumeration and Boolean CP-SAT with the same lexicographic goal."""
 from collections import Counter, defaultdict
+from copy import deepcopy
 import itertools
 import math
+import sys
 import time
 
 from services.api.core import CATEGORIES, GOAL_REASONS, _preference
@@ -12,6 +14,18 @@ from .validation import conditions, validate_dishes, validate_plan
 def _cp_module():
     from ortools.sat.python import cp_model
     return cp_model
+
+
+def warmup():
+    """Optional A startup hook in the serving process, never a model API call.
+
+    This imports the dependency only; it does not certify a particular solve or
+    warm another process. Keep import latency visible rather than a timeout.
+    """
+    mark = time.perf_counter()
+    _cp_module()
+    return {"backend": "cp_sat", "dependency_imported": True,
+            "import_ms": (time.perf_counter()-mark)*1000}
 
 
 def _options(time_limit_s, seed=0, threads=1):
@@ -42,7 +56,58 @@ def _ordered(items):
     return sorted(items, key=lambda d: (order[d["category"]], d["id"]))
 
 
-def _result(chosen, payload, dishes, c, backend, termination, **metrics):
+def _prepare(dishes, c, prune):
+    """Hard-filter, prove slot lower bounds, then keep three equivalent leaders.
+
+    Within a signature, any plate uses at most one offering. Prior to the third
+    recommendation at most two such IDs/full assignments have been used. Three
+    cheapest representatives therefore suffice for price and overlap optima.
+    Signatures retain every hard/goal/previous-membership distinction; this is
+    not a global top-K, a name deduplicator, or a change to the objective.
+    """
+    if type(prune) is not bool:
+        raise ValueError("prune 应为布尔值")
+    eligible = [d for d in dishes if _eligible(d, c)]
+    pools = defaultdict(lambda: defaultdict(list))
+    for d in eligible:
+        pools[d["canteen"]][d["category"]].append(d)
+    feasible = []
+    for pool in pools.values():
+        feasible.extend(pool["套餐"])
+        if not all(pool[k] for k in CATEGORIES):
+            continue
+        minima = {k: min(d["price_fen"] for d in pool[k]) for k in CATEGORIES}
+        floor = sum(minima.values())
+        if floor > c["budget"]:
+            continue
+        if c["taste"] == "spicy" and not any(
+            d["spicy"] is True for k in CATEGORIES for d in pool[k]
+        ):
+            continue
+        for k in CATEGORIES:
+            feasible.extend(d for d in pool[k]
+                            if d["price_fen"] + floor-minima[k] <= c["budget"])
+    if prune:
+        groups = defaultdict(list)
+        for d in feasible:
+            key = (d["canteen"], d["category"], d["spicy"] is True,
+                   _preference([d], c["goal"]), d["id"] in c["previous"])
+            groups[key].append(d)
+        reduced = [d for group in groups.values()
+                   for d in sorted(group, key=lambda d: (d["price_fen"], d["id"]))[:3]]
+    else:
+        reduced = feasible
+    facts = {"raw_menu_count": len(dishes), "eligible_count": len(eligible),
+             "feasible_slot_count": len(feasible), "model_candidate_count": len(reduced),
+             "pruned_count": len(feasible)-len(reduced),
+             "pruning_policy": "equivalent_signature_top3" if prune else "none",
+             "unknown_ingredient_rejections": sum(
+                 any(d[t] is None for t in c["tags"]) for d in dishes)}
+    return sorted(reduced, key=lambda d: d["id"]), facts
+
+
+def _result(chosen, payload, dishes, c, backend, termination, *, proven, timers, started, **metrics):
+    verify_started = time.perf_counter()
     plans = []
     for items in chosen:
         items = _ordered(items)
@@ -51,9 +116,11 @@ def _result(chosen, payload, dishes, c, backend, termination, **metrics):
         if not check["pass"]:
             raise RuntimeError("生成结果与独立校验不一致")
         plans.append({"ids": ids, "title": " · ".join(d["name"] for d in items),
-                      "items": items, "price_fen": check["price_fen"],
+                      "items": deepcopy(items), "price_fen": check["price_fen"],
                       "nutrition": nutrition(items),
                       "reason": GOAL_REASONS[c["goal"]] + "；依次优先保留原菜、类别偏好与价格，备选同分时减少重复。"})
+    timers["verification"] = (time.perf_counter()-verify_started)*1000
+    timers["total"] = (time.perf_counter()-started)*1000
     timeout = termination in ("timeout", "feasible_timeout")
     warnings = ["营养区间为 V3 演示模板，非实测。" if any(d["origin"] == "demo" for d in dishes)
                 else "无经核验的每份配方营养数据，营养保持未知。"]
@@ -61,31 +128,50 @@ def _result(chosen, payload, dishes, c, backend, termination, **metrics):
         warnings.append("优化达到时限；现有方案已校验，但未完成全部最优性证明，不能据此判定无解。")
     elif not plans:
         warnings.append("已证明当前预算、供应、食堂和排除条件下无可行餐盘。")
+        if not metrics.get("eligible_count"):
+            warnings.append("没有同时满足单项预算、指定食堂、供应和明确排除条件的菜品。")
+        else:
+            warnings.append("剩余菜品无法组成预算内的同食堂完整套餐或主食、配菜、蔬菜组合。")
+        if metrics.get("unknown_ingredient_rejections"):
+            warnings.append("存在配料未知的记录，不能用于满足明确食材排除条件。")
     return {"status": "degraded" if timeout else "ok" if plans else "infeasible",
             "mode": "rule", "plans": plans, "warnings": warnings,
             "events": [{"node": "solve", "status": "failed" if timeout else "completed",
                         "detail": f"{backend}: {termination}；独立校验 {len(plans)} 个餐盘"}],
             "diagnostics": {"backend": backend, "termination": termination,
-                            "objectives": [list(objective(p["items"], c)) for p in plans], **metrics}}
+                            "primary_optimal": bool(proven) and proven[0],
+                            "plan_optimal": proven,
+                            "infeasibility_proven": not plans and not timeout,
+                            "objectives": [list(objective(p["items"], c)) for p in plans],
+                            "timing_ms": timers, "duration_ms": timers["total"],
+                            "active_duration_ms": timers["total"]-timers["import"], **metrics}}
 
 
-def solve_enumeration(payload, dishes, *, time_limit_s=2.0):
-    """Streaming exact baseline. Deadline applies to the complete three-plan search."""
+def solve_enumeration(payload, dishes, *, time_limit_s=2.0, prune=True):
+    """Bounded exact baseline with provably equivalent candidate reduction."""
     _options(time_limit_s)
+    started = time.perf_counter()
     start = time.monotonic()
     deadline = start + time_limit_s
     c, dishes = conditions(payload), validate_dishes(dishes)
+    timers = dict.fromkeys(("import", "validation", "filter", "build", "search", "verification", "total"), 0.0)
+    timers["validation"] = (time.perf_counter()-started)*1000
+    mark = time.perf_counter()
+    candidates, facts = _prepare(dishes, c, prune)
     pools = defaultdict(lambda: defaultdict(list))
-    for d in sorted(dishes, key=lambda d: d["id"]):
-        if _eligible(d, c):
-            pools[d["canteen"]][d["category"]].append(d)
-    chosen, seen, overlaps = [], set(), Counter()
+    for d in candidates:
+        pools[d["canteen"]][d["category"]].append(d)
+    timers["filter"] = (time.perf_counter()-mark)*1000
+    chosen, seen, overlaps, proven = [], set(), Counter(), []
     count = 0
     termination = "optimal"
+    mark = time.perf_counter()
     for index in range(3):
         best, best_rank = None, None
-        timed_out = False
+        timed_out = time.monotonic() >= deadline
         for pool in pools.values():
+            if timed_out:
+                break
             combos = ((d,) for d in pool["套餐"])
             triples = itertools.product(*(pool[k] for k in CATEGORIES))
             for items in itertools.chain(combos, triples):
@@ -106,6 +192,7 @@ def solve_enumeration(payload, dishes, *, time_limit_s=2.0):
                 break
         if best is not None:
             chosen.append(best)
+            proven.append(not timed_out)
             ids = tuple(d["id"] for d in best)
             seen.add(ids)
             overlaps.update(ids)
@@ -114,19 +201,33 @@ def solve_enumeration(payload, dishes, *, time_limit_s=2.0):
             break
         if best is None:
             break
+    timers["search"] = (time.perf_counter()-mark)*1000
     return _result(chosen, payload, dishes, c, "enumeration", termination,
-                   candidate_count=count if termination == "optimal" else None,
-                   duration_ms=(time.monotonic()-start)*1000, time_limit_s=time_limit_s)
+                   proven=proven, timers=timers, started=started,
+                   candidate_count=count if termination == "optimal" and not facts["pruned_count"] else None,
+                   reduced_candidate_count=count if termination == "optimal" else None,
+                   time_limit_s=time_limit_s, **facts)
 
 
-def solve_cp_sat(payload, dishes, *, time_limit_s=2.0, seed=0, threads=1):
+def solve_cp_sat(payload, dishes, *, time_limit_s=2.0, seed=0, threads=1, prune=True):
     """Select one combo OR one of each slot, from one canteen, without enumerating triples."""
     _options(time_limit_s, seed, threads)
+    started = time.perf_counter()
     start = time.monotonic()
-    deadline = start + time_limit_s
     c, dishes = conditions(payload), validate_dishes(dishes)
+    timers = dict.fromkeys(("import", "validation", "filter", "build", "search", "verification", "total"), 0.0)
+    timers["validation"] = (time.perf_counter()-started)*1000
+    mark = time.perf_counter()
+    import_was_cached = "ortools.sat.python.cp_model" in sys.modules
     cp = _cp_module()
-    eligible = [d for d in sorted(dishes, key=lambda d: d["id"]) if _eligible(d, c)]
+    timers["import"] = (time.perf_counter()-mark)*1000
+    # Dependency initialization is visible in total latency, not charged as a
+    # failed search. Validation/filter/model/search still share one active budget.
+    deadline = start + time_limit_s + timers["import"]/1000
+    mark = time.perf_counter()
+    eligible, facts = _prepare(dishes, c, prune)
+    timers["filter"] = (time.perf_counter()-mark)*1000
+    mark = time.perf_counter()
     model = cp.CpModel()
     x = [model.new_bool_var(f"dish_{i}") for i in range(len(eligible))]
     triple = model.new_bool_var("three_slot_plate")
@@ -154,21 +255,30 @@ def solve_cp_sat(payload, dishes, *, time_limit_s=2.0, seed=0, threads=1):
         preference = protein if c["goal"] == "strength" else protein + grain
     # keep 0..3; preference 0..2. One higher-priority unit dominates every lower unit.
     primary = ((3-keep)*3 + (2-preference))*(c["budget"]+1) + price
-    chosen, overlaps, statuses = [], Counter(), []
+    timers["build"] = (time.perf_counter()-mark)*1000
+    chosen, overlaps, statuses, proven = [], Counter(), [], []
     termination = "optimal"
     for index in range(3):
         remaining = deadline-time.monotonic()
         if remaining <= 0:
             termination = "feasible_timeout" if chosen else "timeout"
             break
+        mark = time.perf_counter()
         overlap = sum(v*overlaps[d["id"]] for v, d in zip(x, eligible))
         # Overlap <= 3*index; this multiplier cannot change the primary ordering.
         model.minimize(primary*(3*index+1) + overlap)
         engine = cp.CpSolver()
+        timers["build"] += (time.perf_counter()-mark)*1000
+        remaining = deadline-time.monotonic()
+        if remaining <= 0:
+            termination = "feasible_timeout" if chosen else "timeout"
+            break
         engine.parameters.max_time_in_seconds = remaining
         engine.parameters.num_search_workers = threads
         engine.parameters.random_seed = seed
+        mark = time.perf_counter()
         status = engine.solve(model)
+        timers["search"] += (time.perf_counter()-mark)*1000
         statuses.append(engine.status_name(status))
         if status == cp.INFEASIBLE:
             break
@@ -180,15 +290,21 @@ def solve_cp_sat(payload, dishes, *, time_limit_s=2.0, seed=0, threads=1):
         selected = [i for i, v in enumerate(x) if engine.value(v)]
         items = [eligible[i] for i in selected]
         chosen.append(items)
+        proven.append(status == cp.OPTIMAL)
         overlaps.update(d["id"] for d in items)
         # Exact no-good: exclude this assignment, allowing either plate size next.
-        model.add(sum((1-v) if i in selected else v for i, v in enumerate(x)) >= 1)
+        mark = time.perf_counter()
+        selected_set = set(selected)
+        model.add(sum((1-v) if i in selected_set else v for i, v in enumerate(x)) >= 1)
+        timers["build"] += (time.perf_counter()-mark)*1000
         if status == cp.FEASIBLE:
             termination = "feasible_timeout"
             break
     return _result(chosen, payload, dishes, c, "cp_sat", termination,
+                   proven=proven, timers=timers, started=started,
                    solver_statuses=statuses, seed=seed, threads=threads,
-                   time_limit_s=time_limit_s, duration_ms=(time.monotonic()-start)*1000)
+                   time_limit_s=time_limit_s, import_was_cached=import_was_cached,
+                   model_boolean_variables=len(x)+len(y)+1, **facts)
 
 
 def solve(payload, dishes):

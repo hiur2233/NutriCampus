@@ -1,0 +1,19 @@
+{
+  "attempted": 1152,
+  "completion_passed": 1075,
+  "failed_or_incomplete": 77,
+  "timeouts": 77,
+  "errors": 0,
+  "plan_count": 2902,
+  "violating_plans": 0,
+  "proved_objective_pairs": 445,
+  "proved_equal_objectives": 445,
+  "real_menu_experiment_attempts": 0,
+  "real_menu_experiment_pass_rate": null,
+  "source_sha256": {
+    "phase2-mixed-20261202": "a0c868c01ca9e08307743b66a2a3a23a30f8ab47bc9cdf6707cbe4e6d31e81c2",
+    "phase2-combo-20261202": "38a34f7b8d0f486cc67d59b9c0a792f40d62fa53f03cee4cd11fb7e096122850",
+    "phase2-triple-20261202": "8963fc092fea8ab2d4fbedcff7a0c8e460df2e8febd7cbdd48ff7dca3f093b08",
+    "phase2-triple-unpruned-20261202": "6ac147b8d15792f153a62310b5b83560b7a5b3bdcb07a29eea3dc221f05ff556"
+  }
+}

@@ -76,3 +76,85 @@
 实际执行 `GIT_TERMINAL_PROMPT=0 git push -u origin task/TASK-010-optimization` 返回128，未获得GitHub用户名凭据。未创建远端分支或PR。PR完整说明保存在本模块PR.md，最终补丁/离线Git包由交付目录提供。发布失败不影响已经完成的本地实现、测试和证据，后续恢复仓库写访问即可提交，不需要重新开发。
 
 提交前执行 `python scripts/validate_evidence.py`：58条全仓事件通过，其中本次C组新增21条；未修改全局汇总。`git diff --check` 通过。未产生PR URL，发布状态如实保留失败。
+
+
+## 2026-12-02 · 第二阶段：校园规模适配、同条件性能与真实性边界
+
+### 基线、授权与分支
+
+从最新 `origin/main@6eda46d25267841e44fc7bb903e9fe45b42e2917` 建立独立分支 `task/TASK-010-campus-scale`；PR #11、#12 已合并。正式任务板TASK-010为C进行中。本轮完整读取AGENTS、TASKS、本组任务包、API合同、现有C实现/测试、TASK-006框架与E题集说明、A离线接收记录。只写C优化目录、tests/optimization、本日志及C证据；不改A/B/E代码、公共合同或工作流。
+
+用户本轮要求继承算法处理1479候选规模，并明确选择不连接GitHub。遵循该选择，不再请求登录或尝试外部写入；最终提供可网页上传的增量文件包和独立PR正文，不声称PR已创建。原始实现提交 `ff0c472`，规模观测的manifest记录其完整SHA。后续修改仅为TASK-006命令/配置说明与相应回归，不改变已实测的求解器或规模runner源码；逐项SHA与当前实现一致。除首轮manifest干净，其余轮git_dirty来自之前新生成的结果目录，求解与runner源码保持同一版本。
+
+### 实际修改
+
+- C本地菜单资源上限从500改10000，导出MAX_DISHES；公共Conditions中的ID数组仍限500，不擅改A导入上限。
+- 保留原枚举/CP-SAT模型及 `(-保留数,-类别偏好,价格)` 主目标。新增单项硬过滤、同食堂槽位最低价下界和等价签名前三缩减，两后端相同处理。组合完整性、之前菜品、明确辣菜和食材排除信息不被全局价格截断丢失。可用prune=False保留未缩减基线，给出逐方案穷举回归。
+- 独立校验仍检查完整权威菜单事实，减少反复深拷贝；明示称重/未知/冲突计价信息报错、不转换份价。不同供餐ID的同名菜保留，重复ID/非正/非整数价格拒绝。面食、盖浇饭、黄焖鸡米饭按明确category参与完整套餐或三槽，不从名称猜类别。未知配料不能满足排除，采集菜营养保持unknown。
+- 增加validation/import/filter/build/search/verification/total分段计时，以及primary_optimal、逐方案plan_optimal、infeasibility_proven。冷导入耗时单独记录并包含在完整延迟中，排除出活动搜索预算；warmup只在当前服务进程导入依赖，不是一次模型/求解成功声明。
+- 旧版导入计入2秒预算具备“导入耗尽预算”机制，受控5秒导入测试验证修复；A历史5.03秒样本无分段数据，不能断言其唯一根因为冷启动。
+
+### A/B联动与边界
+
+只读核对A `task/TASK-008-campus-reference@613a1a3`：仍有500候选门禁和实验blocked_size。C实现已支持10000，A需自行审核更新门禁、提示与实验入口，不能只改C后宣称HTTP已解除500限制。A原CSV导入是整快照替换，不可分批覆盖后声称已保留全部1479条。参考资格、available:null公开供应未知的还原及CSV来源去重由A/E负责，C只接受其协议布尔内部快照。具体请求见PHASE2-INTEGRATION.md。
+
+已在隔离A参考工作树只覆盖C目录验证：原500门禁确会跳过C；仅测试时patch A容量常量到10000，真实CP通过，未知配料仍返回无解，公开供应仍unknown。未编辑A源文件，该patch不是已经发布的A修复。隔离准备首步因源路径误指目标触发SameFileError，改为显式源绝对路径后运行，未把准备失败算为测试通过。
+
+经已合并B.execute及本地模型替身验证两轮换菜，C收到累计排除和当前previous_ids，预算/食堂/偏好保留，低预算无解不放宽。发现B只接收ok/infeasible，C degraded会进入通用错误并丢弃可行盘和超时提示；需要B自行处理，不由C修改B代码。所有模型回应为明确的本地测试替身，DeepSeek/LLM实际请求0。
+
+### 实测与原始结果
+
+Linux/Python3.12、OR-Tools9.15.6755；CPU、源码/数据SHA、clock、线程/种子、每例时限见各轮manifest。未验证第二阶段Windows；A第一阶段Windows42/42不作为本轮源码证明。
+
+- 最终 `python -m unittest discover -s tests/optimization -v`：85项，82通过、0失败、3跳过，2.375秒。跳过的是A未合并参考模块测试。
+- 主分支 `python -m unittest discover -s tests/backend -v`：27通过、0失败，5.546秒。
+- 隔离A参考分支 `python -m unittest discover -s tests/optimization -p test_a_reference_compatibility.py -v`：3通过、0失败，0.456秒；其原有 `tests/backend/test_campus_reference.py`：4通过、0失败，2.386秒。
+- 主C真实HTTP/隔离SQLite1479合成记录测试明确确认cp_sat事件，不把静默回退计作CP启用。
+
+冻结实现后按顺序、没有并行CPU性能测试作业运行四轮：
+
+1. `python -m services.api.optimization.scale_experiments --out services/api/optimization/results/phase2-mixed-20261202 --repeat 3 --profile mixed`：288完成、0超时。
+2. 同命令 `--out .../phase2-combo-20261202 --profile combo-heavy`：288完成、0超时。
+3. 同命令 `--out .../phase2-triple-20261202 --profile triple-heavy`：288完成、0超时。
+4. 同命令 `--out .../phase2-triple-unpruned-20261202 --profile triple-heavy --no-prune`：288观测、211完成、77枚举超时，CP无超时；CLI退出1如实保留。
+
+四轮共1152观测，1075完成，77未完成，无运行错误；2902个返回方案0硬约束违规。445对双方首选已证明最优全部一致。未缩减轮126对可行目标91对相同，35对不同也保留；其中只有67对双方首选已证最优，不能将其余59对未证最优结果纳入最优一致率。备选超时而首选已证最优与完全完成分开报告。
+
+每轮27菜为V3演示，100/300/500/1000/1479为合成。全观测含冷启动、错位/无解条件及不利结果；mean、P50、P95、max、超时及证明状态见完整CSV/JSON，曲线PNG/SVG/PDF及解释在results/phase2-summary-20261202。均值混合8种场景，不能解释成某一固定请求的速度或真实菜单性能。未缩减枚举约2秒的平台是时限截断，不是完整穷举耗时。
+
+TASK-006首次尝试外部注册enumeration被A CLI保留槽位规则拒绝，退出2、无结果目录。未改A代码；修正为仅外接C CP-SAT、保留A枚举，并增加配置回归测试。最终使用E的runtime_holdout_v1.json：21题，63观测通过、63缺适配器blocked，其中8优化和5HTTP为演示合同夹具、8RAG待人审。官方CLI的A枚举与C预处理不同，结果只作合同/冻结候选回归，不据此作公平规模速度排名。
+
+### 真实菜单状态
+
+1479是A/E文档报告的OCR草稿数，不是本轮实际可导入记录数。当前main逐行OCR和原始ZIP未公开；A参考分支也注明新版ZIP尚未落盘。已向用户请求有授权的内部快照/模式；定向资料文件名检索未找到E/NutriCampus包，未读取无关资料。本轮真实菜单快照收到0条、真实菜单实验0次、真实通过率null，完整可导入参考菜单规模未知。保留blocked状态，不合成价格或配料后冒充真实菜单。收到同版快照后追加新run_id，不覆盖当前结果。
+
+### 实际AI、工具、开发Agent和人工
+
+ChatGPT Work/Codex，具体开发模型版本不可核验，model=null。本轮实际复用三个开发子Agent：independent_validator改容量/计价与独立校验测试；experiment_harness实现规模runner/统计/曲线和测试；solver_tests独立逐方案穷举、规模HTTP与超时回归。主线程完成候选缩减、时限分段、A/B实测、官方框架接入修正和最终交付；每个Agent只写指定C文件。没有新增产品Agent或付费模型调用。
+
+实际手动读取并按说明执行资料文件检索；未安装外部Skill，未虚报TDD等命名Skill。Git/Python/unittest/pip/OR-Tools/Matplotlib为工具或库，Matplotlib仅用于精确数据曲线，不是产品依赖；没有生成式图片。模型token/开发费用未知，未从订阅推算费用。
+
+用户提供第二阶段任务并选择不连接GitHub是本轮真实人工决策；没有虚构E逐行人工审核或第二阶段Windows验收。A/B公共变更与真实菜单/正式金标仍需对应组审核。
+
+提交前正式证据校验：`python scripts/validate_evidence.py` 全仓153条事件通过；C本轮新增24条，保留第一阶段21条。`git diff --check`通过；全部四轮manifest的实现SHA与当前源码一致。新增PR-PHASE2.md为可直接使用的独立PR正文；按用户选择不连接GitHub，不声称已推送或创建PR。
+
+交付整理仅将四份机器summary.json紧凑序列化，并逐份核对json.loads前后完全相等；原始observations、源码快照、运行ID和指标均未删除。图表汇总中的summary文件SHA随之更新，避免PR出现大量纯缩进噪声。此为格式整理，不重复计为实验。
+
+全分支最终diff检查发现Matplotlib SVG路径行末空格及CSV默认CRLF被Git判为尾随空白；统一CSV LF并去SVG行尾格式空白，CSV解析前后完全一致、SVG重新解析有效，报告生成器同步规范化。不删除任何统计值或原始观测。修复后再次检查完整分支差异。
+
+
+## PR #13 后续检查：资料阻塞已解决并补做1197条参考快照实测
+
+用户要求复查“新版ZIP与逐行菜单仍不可用”是否解决。只读fetch确认最新main为fd397717ad1c0826edb65e5eafa8ab7d03ff5092，PR #13已合并。实际公开文件为services/api/campus_data/zjut-20261202.csv及来源登记CSV。旧datasets/README尚未同步，A新日志与实文件已经更新，不能继续凭旧README判断无数据。
+
+实际导入复现1479→1197、282候选，养贤府767、家和堂430；规范化快照SHA为ba1d7fb99deb1f294eae4d24ed3777210f61d623be1ff3d5a3488e08a2eed480，与A完全一致。公开CSV SHA为df9892e235b552aa9d94ec13633d9e91ecd9319da83ec93e6867126a2b1e41bc。全部1197仍needs_review/supply_status=unknown，四个配料/口味标签均未知，内部available=True仅为A参考资格映射。数据类型明确campus_reference，不是已核验单餐。再用保存的export_snapshot.py导出一次，字节与实际运行输入完全相同；不复制原始照片或私有ZIP。
+
+联调发现新A格式支持固定计价单位个/根/只，且大量完整套餐price_basis=package、price_unit=份；旧C过严要求份/套及package绑定套，导致首个完整输入校验失败。C按A明确固定数量单位校验，保留价格/单位/类别原样，不除以件数、不过秤、不凭单位猜套餐。price_basis=package仍要求套餐类别，称重与未知单位继续拒绝。新增真实公开CSV、快照SHA、固定单位及两食堂CP回归。
+
+同步origin/main到原独立C分支，未编辑A/E源文件。初次全C测试因新A500门禁出现1failure+1error，原输出保留。两个“大于500且强制走C”的集成用例明确标记为待A解除门禁的skip；A门禁及测试覆盖后CP启用的独立测试继续运行，不以修改A源码或静默回退伪造通过。最新89项C测试87通过、2skip，0失败；后端31通过。原85项结果不覆盖。主算法仍支持10000，A主分支常量仍500，产品全量HTTP尚未闭环。
+
+实测源提交a9e858d，用同版完整1197内部参考快照调用scale_experiments，--sizes为空、--snapshot-kind campus_reference、--repeat3；8种条件、两后端共48观测，48完成，0超时，108盘0硬约束/预算违规。24对均完成，18对双方有解且首选已证最优，18对目标一致；低预算和noEgg均按未知事实正确无解。营养unknown。枚举mean44.827/P5041.916/P9558.845/max82.495ms；CP mean65.577/P5051.294/P9585.461/max386.768ms，n各24，包含首次冷导入，未删除CP较慢的结果。为小样混合场景的参考菜单实测，不代表真实供应、营养测量或所有校园请求。
+
+原48条观测、manifest、summary、runner-source及新导出复现程序/输入审查/测试输出在services/api/optimization/results/real-reference-1197-20261202。原四轮合成数据的源码SHA对应ff0c472，不改写历史manifest；本轮因单位校验修复，validation.py SHA与旧版不同，新manifest记录实际a9e858d源码。既有real-menu-status.json的blocked为早期基线状态，最新数据事件沿用原event_id更新为收到参考快照，保留历史说明。
+
+本轮没有调用付费模型、没有新增开发子Agent或Skill；继续遵循用户不连接GitHub的选择，准备更新的网页上传包，不声称已创建PR。

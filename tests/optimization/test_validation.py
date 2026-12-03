@@ -1,8 +1,9 @@
 """TASK-010 independent constraint verification and strict input regression."""
 from copy import deepcopy
 import unittest
+from unittest.mock import patch
 
-from services.api.optimization.validation import conditions, validate_dishes, validate_plan
+from services.api.optimization.validation import MAX_DISHES, conditions, validate_dishes, validate_plan
 
 
 def dish(identifier="combo", category="套餐", **updates):
@@ -57,7 +58,7 @@ class MenuTests(unittest.TestCase):
         self.assertEqual(validate_dishes([]), [])
 
     def test_invalid_menu_and_required_fields(self):
-        invalid = [None, {}, [None], [dish(), dish()], [dish()] * 501]
+        invalid = [None, {}, [None], [dish(), dish()], [dish()] * (MAX_DISHES + 1)]
         for field in dish():
             row = dish()
             del row[field]
@@ -79,6 +80,86 @@ class MenuTests(unittest.TestCase):
         rows = [dish(price_fen=100000000, spicy=None, meat=None, egg=None, mushroom=None)]
         self.assertEqual(validate_dishes(rows), rows)
 
+    def test_campus_scale_preserves_distinct_offerings_with_same_names(self):
+        # Synthetic size regression, not a claim of campus data verification.
+        rows = [dish(f"offering-{i}", name="盖浇饭", canteen="养贤府" if i % 2 else "家和堂",
+                     window=f"窗口-{i % 37}", origin="collected", egg=None,
+                     review_state="needs_review", reference_eligible=True)
+                for i in range(1479)]
+        checked = validate_dishes(rows)
+        self.assertEqual(len(checked), 1479)
+        self.assertEqual(len({row["id"] for row in checked}), 1479)
+        self.assertEqual(checked, rows)
+        self.assertTrue(validate_plan(["offering-1478"], {}, rows)["pass"])
+        self.assertFalse(validate_plan(["offering-1478"], {"prefs": ["noEgg"]}, rows)["pass"])
+
+    def test_local_catalog_limit_does_not_change_conditions_limit(self):
+        rows = [dish(str(i)) for i in range(MAX_DISHES)]
+        self.assertIs(validate_dishes(rows, copy=False), rows)
+        rows.append(dish("over-limit"))
+        with self.assertRaises(ValueError):
+            validate_dishes(rows, copy=False)
+        with self.assertRaises(ValueError):
+            conditions({"excluded_ids": [str(i) for i in range(501)]})
+
+    def test_copy_false_still_checks_every_row_and_never_mutates(self):
+        rows = [dish("a"), dish("b", egg=None)]
+        before = deepcopy(rows)
+        self.assertIs(validate_dishes(rows, copy=False), rows)
+        self.assertEqual(rows, before)
+        rows[-1]["available"] = "true"
+        with self.assertRaises(ValueError):
+            validate_dishes(rows, copy=False)
+
+    def test_explicit_fixed_price_metadata(self):
+        for extra in ({"price_basis": "serving"}, {"price_unit": "份"},
+                      {"price_unit": "serving"}, {"price_basis": "package"},
+                      {"price_unit": "套"}, {"price_unit": "package"},
+                      {"price_basis": "serving", "price_unit": "份"},
+                      {"price_basis": "package", "price_unit": "套"},
+                      {"price_basis": "package", "price_unit": "份"},
+                      {"price_basis": "serving", "price_unit": "套"},
+                      {"price_basis": "serving", "price_unit": "个"},
+                      {"price_basis": "serving", "price_unit": "根"},
+                      {"price_basis": "serving", "price_unit": "只"},
+                      {"price_basis": "package", "price_unit": "碗"},
+                      {"price_basis": "serving", "price_unit": "3个"}):
+            with self.subTest(extra=extra):
+                rows = [dish(price_fen=1387, **extra)]
+                self.assertEqual(validate_dishes(rows)[0]["price_fen"], 1387)
+                self.assertEqual(validate_plan(["combo"], {}, rows)["price_fen"], 1387)
+
+    def test_weight_unknown_and_conflicting_metadata_never_converted(self):
+        extras = [{"price_basis": value} for value in (None, "weight", "per_100g", "斤", "unknown", [])]
+        extras += [{"price_unit": value} for value in (None, "kg", "g", "100g", "斤", "两", "元/斤", "unknown", {})]
+        extras += [{"price_unit": value} for value in ("0个", "1.5碗", "1000个", "每公斤", "100克")]
+        for extra in extras:
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                validate_dishes([dish(**extra)])
+        for category in ("主食", "配菜", "蔬菜"):
+            for extra in ({"price_basis": "package"},):
+                with self.subTest(category=category, extra=extra), self.assertRaises(ValueError):
+                    validate_dishes([dish(category=category, **extra)])
+
+    def test_fixed_count_unit_does_not_reclassify_or_convert_order_price(self):
+        row = dish("dumplings", category="主食", price_fen=1200,
+                   price_basis="serving", price_unit="6个")
+        checked = validate_dishes([row])[0]
+        self.assertEqual(checked["category"], "主食")
+        self.assertEqual(checked["price_unit"], "6个")
+        self.assertEqual(checked["price_fen"], 1200)
+
+    def test_money_not_parsed_rounded_or_read_from_display_name(self):
+        for value in ("12.50", "1250", "12元", float("nan"), float("inf"), False, -1):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                validate_dishes([dish(price_fen=value)])
+        rows = [dish(name="牛肉面 12元 / 每100g", price_fen=900)]
+        self.assertEqual(validate_plan(["combo"], {}, rows)["price_fen"], 900)
+
+    def test_duplicate_ids_error_even_when_other_fields_differ(self):
+        with self.assertRaises(ValueError):
+            validate_dishes([dish("same", canteen="养贤府"), dish("same", canteen="家和堂")])
+
 
 class PlanTests(unittest.TestCase):
     def setUp(self):
@@ -91,6 +172,23 @@ class PlanTests(unittest.TestCase):
                          {"pass": True, "violations": [], "price_fen": 1100})
         self.assertTrue(validate_plan(["combo"], {}, self.rows)["pass"])
         self.assertTrue(validate_plan(("combo",), {}, self.rows)["pass"])
+
+    def test_complete_meal_category_is_not_guessed_from_name(self):
+        for name in ("牛肉面", "鸡肉盖饭", "麻辣烫", "饺子", "米饭"):
+            rows = [dish(name=name, category="套餐")]
+            self.assertTrue(validate_plan(["combo"], {}, rows)["pass"])
+            rows[0]["category"] = "主食"
+            self.assertIn("餐盘类别不完整", validate_plan(["combo"], {}, rows)["violations"])
+
+    def test_plan_verification_avoids_deepcopy_without_omitting_menu_checks(self):
+        before = deepcopy(self.rows)
+        with patch("services.api.optimization.validation.deepcopy", side_effect=AssertionError("unexpected copy")):
+            self.assertTrue(validate_plan(["combo"], {}, self.rows)["pass"])
+            self.rows[-1]["available"] = None
+            with self.assertRaises(ValueError):
+                validate_plan(["rice", "side", "veg"], {}, self.rows)
+        self.rows[-1]["available"] = True
+        self.assertEqual(self.rows, before)
 
     def test_canteen_and_legacy_unrestricted_aliases(self):
         for canteen in ("", "all", "所有食堂", "一食堂"):
