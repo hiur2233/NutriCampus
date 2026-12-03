@@ -173,10 +173,13 @@ class CampusReferenceTest(unittest.TestCase):
         self.assertEqual(len(call("/api/menu")[1]["dishes"]), 505)
         _, filtered = call("/api/plan", {"budget_fen": 1000})
         self.assertEqual(filtered["status"], "ok")
-        self.assertFalse(any("500 条上限" in event["detail"] for event in filtered["events"]))
-        _, large = call("/api/plan", {"budget_fen": 2000, "canteen": "养贤府"})
-        self.assertEqual(large["status"], "ok")
-        self.assertTrue(any("500 条上限" in text for text in large["warnings"]))
-        self.assertTrue(any(e["node"] == "optimizer" and e["status"] == "skipped"
-                            for e in large["events"]))
-        self.assertTrue(all(plan["price_fen"] <= 2000 for plan in large["plans"]))
+        self.assertFalse(any(event["node"] == "optimizer" for event in filtered["events"]))
+        engine = "cp_sat:" if find_spec("ortools") else "enumeration:"
+        for canteen in ("", "养贤府"):
+            _, large = call("/api/plan", {"budget_fen": 2000, "canteen": canteen,
+                                          "previous_ids": ["extra-500"]})
+            self.assertEqual(large["status"], "ok")
+            self.assertTrue(any(engine in event["detail"] for event in large["events"]))
+            self.assertFalse(any(event["node"] == "optimizer" for event in large["events"]))
+            self.assertIn("extra-500", large["plans"][0]["ids"])
+            self.assertTrue(all(plan["price_fen"] <= 2000 for plan in large["plans"]))

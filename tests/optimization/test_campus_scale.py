@@ -4,6 +4,7 @@ The 1,479-row fixture matches the reported raw catalog size; it is not the E
 catalog and does not certify real supply, prices, ingredients or public consent.
 """
 from collections import Counter
+from contextlib import closing
 from copy import deepcopy
 import http.client
 from http.server import ThreadingHTTPServer
@@ -306,10 +307,6 @@ class CampusScaleCPTests(unittest.TestCase):
         self.assertLess(result["diagnostics"]["active_duration_ms"], result["diagnostics"]["duration_ms"])
 
     def test_existing_a_adapter_runs_1479_without_silent_core_fallback(self):
-        if importlib.util.find_spec("services.api.campus_menu") is not None:
-            from services.api import campus_menu
-            if campus_menu.C_OPTIMIZER_MAX_DISHES < 1479:
-                self.skipTest("A's newly merged 500-row gate still blocks this integration; see explicit A gate tests")
         integration = Integrations(solver=solver.solve, validator=validate_plan)
         payload = {"goal": "strength", "prefs": ["noEgg"], "budget_fen": 1800}
         rows = large_menu()
@@ -321,10 +318,6 @@ class CampusScaleCPTests(unittest.TestCase):
         self.assertTrue(all(validate_plan(plan["ids"], payload, rows)["pass"] for plan in result["plans"]))
 
     def test_actual_http_reads_1479_isolated_sqlite_rows_and_calls_c(self):
-        if importlib.util.find_spec("services.api.campus_menu") is not None:
-            from services.api import campus_menu
-            if campus_menu.C_OPTIMIZER_MAX_DISHES < 1479:
-                self.skipTest("A's newly merged 500-row gate still blocks this HTTP path; not a CP-SAT pass")
         with TemporaryDirectory() as directory, patch.dict(os.environ, {
             "NUTRICAMPUS_DB": str(Path(directory) / "synthetic.sqlite3"),
             "NUTRICAMPUS_OPTIMIZER_MODULE": "services.api.optimization",
@@ -333,7 +326,7 @@ class CampusScaleCPTests(unittest.TestCase):
             # The public CSV importer remains A-owned and capped independently.
             # Insert only test facts into a new disposable DB, never the real DB.
             rows = large_menu()
-            with sqlite3.connect(os.environ["NUTRICAMPUS_DB"]) as db:
+            with closing(sqlite3.connect(os.environ["NUTRICAMPUS_DB"])) as db, db:
                 db.execute(core.SCHEMA)
                 db.executemany(core.INSERT, rows)
 

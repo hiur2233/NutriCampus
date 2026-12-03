@@ -82,6 +82,7 @@ def main():
     cli.add_argument("--out", type=Path, required=True)
     cli.add_argument("--repeat", type=int, default=3)
     cli.add_argument("--cp-time-limit", type=float, default=2)
+    cli.add_argument("--require-cp-sat", action="store_true", help="缺依赖或触发容量门禁时让验证失败")
     args = cli.parse_args()
     if args.repeat < 1 or not 0 < args.cp_time_limit <= 60:
         cli.error("--repeat 应为正整数，--cp-time-limit 应在 (0, 60] 秒")
@@ -115,7 +116,9 @@ def main():
                 "scenario": row["scenario"], "eligible": row["eligible_count"],
                 "status": row["status"], "first_plan": first, "time_ms": row["time_ms"],
             }, ensure_ascii=False))
-    return int(any(row["violations"] for row in observations))
+    return int(any(row["violations"] or (args.require_cp_sat and row["method"] == "cp_sat"
+                                        and row["status"] in ("blocked_size", "missing_ortools"))
+                   for row in observations))
 
 
 if __name__ == "__main__":
