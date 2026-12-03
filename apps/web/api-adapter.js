@@ -1,4 +1,5 @@
 const API_TIMEOUT_MS = 12000;
+const MODEL_REQUEST_TIMEOUT_MS = 40000;
 
 function responseMeta(path, started, mode) {
   return {
@@ -37,9 +38,9 @@ async function readJSONResponse(response, path, started, mode) {
   return { payload, meta: responseMeta(path, started, mode) };
 }
 
-async function requestJSON(path, body = null, method = "GET") {
+async function requestJSON(path, body = null, method = "GET", timeoutMs = API_TIMEOUT_MS) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   const started = performance.now();
   try {
     const response = await fetch(path, {
@@ -136,7 +137,13 @@ export function createApiAdapter({ mode = "http", fixtureUrl = "/mock-contract.j
           warnings: ["Mock 合同示例：不调用真实对话模型。"]
         }));
       }
-      return requestJSON("/api/chat", payload, "POST");
+      return requestJSON("/api/chat", payload, "POST", MODEL_REQUEST_TIMEOUT_MS);
+    },
+    async knowledge(question) {
+      if (currentMode === "mock") {
+        throw new Error("请切回真实 HTTP 后查询正式知识库。");
+      }
+      return requestJSON("/api/knowledge", { question }, "POST", MODEL_REQUEST_TIMEOUT_MS);
     },
     async preview(image) {
       if (currentMode === "mock") {

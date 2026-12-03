@@ -1,8 +1,25 @@
 {
   "schema_version": "1.0.0",
   "generated_at": "2026-12-01T16:21:22+08:00",
-  "online_verification_status": "partial",
-  "human_review_status": "pending",
+  "online_verification_status": "verified_for_bm25_9_of_11",
+  "human_review_status": "ai_assisted_source_review_complete_professional_approval_pending",
+  "reviewed_at": "2026-12-03T14:25:16+08:00",
+  "review_method": "E group source and summary review with AI assistance; not professional nutrition approval",
+  "bm25_approved_ids": [
+    "KB-DIET-001",
+    "KB-DIET-002",
+    "KB-DIET-003",
+    "KB-DIET-004",
+    "KB-DIET-005",
+    "KB-SPORT-001",
+    "KB-SPORT-002",
+    "KB-SAFETY-001",
+    "KB-SAFETY-002"
+  ],
+  "bm25_excluded_ids": [
+    "KB-COMP-001",
+    "KB-ALLERGEN-001"
+  ],
   "snippets": [
     {
       "id": "KB-DIET-001",
@@ -18,6 +35,8 @@
       "scope": "一般膳食搭配；不构成疾病治疗或个体化处方",
       "keywords": ["食物多样", "合理搭配", "谷类", "膳食指南"],
       "verification_status": "online_verified_http_tls_warning",
+      "bm25_eligible": true,
+      "rag_review_status": "approved_for_bm25_with_scope",
       "verified_at": "2026-12-01T16:21:22+08:00",
       "notes": "HTTP页面标题和八准则内容已核对；官方HTTPS证书异常，人工复核仍待完成。"
     },
@@ -35,6 +54,8 @@
       "scope": "一般成人膳食教育；具体份量应结合个体情况",
       "keywords": ["蔬菜", "水果", "深色蔬菜", "膳食指南"],
       "verification_status": "online_verified_http_tls_warning",
+      "bm25_eligible": true,
+      "rag_review_status": "approved_for_bm25_with_scope",
       "verified_at": "2026-12-01T16:21:22+08:00",
       "notes": "数字直接来自页面“多吃蔬果、奶类、全谷、大豆”准则。"
     },
@@ -52,6 +73,8 @@
       "scope": "一般膳食习惯；不提供个体饮水量公式",
       "keywords": ["规律进餐", "早餐", "饮水", "膳食习惯"],
       "verification_status": "online_verified_http_tls_warning",
+      "bm25_eligible": true,
+      "rag_review_status": "approved_for_bm25_with_scope",
       "verified_at": "2026-12-01T16:21:22+08:00",
       "notes": "摘要未加入疾病或运动人群的个体化阈值。"
     },
@@ -69,6 +92,8 @@
       "scope": "一般人群健康教育",
       "keywords": ["健康饮食", "充足", "平衡", "适度", "多样"],
       "verification_status": "online_verified",
+      "bm25_eligible": true,
+      "rag_review_status": "approved_for_bm25_with_scope",
       "verified_at": "2026-12-01T16:21:22+08:00",
       "notes": "直接对应页面Overview中的adequacy、balance、moderation和diversity。"
     },
@@ -86,6 +111,8 @@
       "scope": "一般食物选择；不用于疾病治疗或单个菜品健康评分",
       "keywords": ["少加工", "游离糖", "钠", "不健康脂肪"],
       "verification_status": "online_verified",
+      "bm25_eligible": true,
+      "rag_review_status": "approved_for_bm25_with_scope",
       "verified_at": "2026-12-01T16:21:22+08:00",
       "notes": "页面Key facts原文强调variety of minimally processed and unprocessed foods。"
     },
@@ -103,6 +130,8 @@
       "scope": "一般成年人活动教育；不是个人运动处方",
       "keywords": ["身体活动", "有氧运动", "力量训练", "150分钟"],
       "verification_status": "online_verified",
+      "bm25_eligible": true,
+      "rag_review_status": "approved_for_bm25_with_scope",
       "verified_at": "2026-12-01T16:21:22+08:00",
       "notes": "页面可访问；不得据此推算某一次训练消耗或精确饮食量。"
     },
@@ -120,6 +149,8 @@
       "scope": "一般运动营养教育；不直接生成个人蛋白质克数",
       "keywords": ["蛋白质", "力量训练", "运动员", "个体化"],
       "verification_status": "online_verified",
+      "bm25_eligible": true,
+      "rag_review_status": "approved_for_bm25_with_scope",
       "verified_at": "2026-12-01T16:21:22+08:00",
       "notes": "页面使用2000千卡成年人作为示例；本片段未把示例值变成个人目标。"
     },
@@ -137,6 +168,8 @@
       "scope": "一般食品处理教育",
       "keywords": ["食品安全", "生熟分开", "彻底加热", "安全温度"],
       "verification_status": "online_verified",
+      "bm25_eligible": true,
+      "rag_review_status": "approved_for_bm25_with_scope",
       "verified_at": "2026-12-01T16:21:22+08:00",
       "notes": "五条关键信息直接来自页面列表；页面未公开发布日期。"
     },
@@ -154,6 +187,8 @@
       "scope": "一般食品安全教育；不评价具体食堂实时风险",
       "keywords": ["食品安全", "食源性疾病", "共同责任", "One Health"],
       "verification_status": "online_verified",
+      "bm25_eligible": true,
+      "rag_review_status": "approved_for_bm25_with_scope",
       "verified_at": "2026-12-01T16:21:22+08:00",
       "notes": "未把页面中的全球疾病负担估算转换为本项目实验结果。"
     },
@@ -171,6 +206,8 @@
       "scope": "食物成分数据使用边界；当前未取得FDC记录",
       "keywords": ["食物成分", "营养数据库", "份量", "生熟状态"],
       "verification_status": "pending_online_review",
+      "bm25_eligible": false,
+      "rag_review_status": "excluded_pending_source_review",
       "verified_at": null,
       "notes": "本次访问连接重置，未使用任何FDC数值，不能把该片段当作已完成的成分数据核验。"
     },
@@ -188,6 +225,8 @@
       "scope": "食物过敏安全边界；不提供医疗诊断",
       "keywords": ["过敏原", "交叉接触", "配料未知", "食堂"],
       "verification_status": "pending_online_review",
+      "bm25_eligible": false,
+      "rag_review_status": "excluded_pending_source_review",
       "verified_at": null,
       "notes": "仅核对门户入口可访问，未核验具体过敏原标准条款；不得声称绝对无过敏原。"
     }

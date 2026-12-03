@@ -114,7 +114,7 @@ class Integrations:
         knowledge = None
         if getattr(agent, "__name__", "") == "agents":
             from .model_context import run_with_context
-            from agents.rag import answer
+            from .knowledge import answer
             run, knowledge = run_with_context, answer
         return cls(solver=_callable(opt, "solve"), validator=_callable(opt, "validate_plan"),
                    agent=run, preview=_callable(agent, "preview"),

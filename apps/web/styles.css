@@ -3577,6 +3577,13 @@ legend,
   .help-dialog { padding: 25px 21px; }
 }
 
+.knowledge-panel { margin-block: 16px; }
+.knowledge-form { display: grid; gap: 8px; }
+.knowledge-form textarea { width: 100%; padding: 10px; font: inherit; border: 1px solid currentColor; border-radius: 8px; }
+.knowledge-form button { justify-self: start; }
+.knowledge-sources { padding-inline-start: 22px; overflow-wrap: anywhere; }
+.knowledge-sources a { color: var(--green-800); text-decoration: underline; }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

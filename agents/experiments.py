@@ -7,7 +7,7 @@ from services.api.config import load_env
 from services.api.integrations import Integrations
 
 from .model import ModelClient
-from .rag import answer, load_approved
+from .rag import answer
 from .workflow import Clarify, SUPERVISOR_PROMPT, _refine, execute
 
 SLOTS = {"budget_fen", "canteen", "taste", "goal", "prefs", "excluded_ids", "previous_ids"}
@@ -126,7 +126,9 @@ def rag_without(data):
 
 
 def rag_with(data):
-    corpus = load_approved()
+    from services.api.knowledge import load_corpus
+
+    corpus = load_corpus()
     if not corpus:
-        raise ValueError("没有人工批准的 RAG 语料；正式运行时暂不注册该变体")
+        raise ValueError("没有 E 组批准的正式 RAG 语料")
     return _rag(data, True, corpus=corpus)

@@ -492,6 +492,16 @@
               </div>
               <div class="lab-pipeline" id="decision-pipeline"></div>
             </section>
+            <section class="panel lab-summary-panel knowledge-panel" aria-labelledby="knowledge-title">
+              <h2 id="knowledge-title">校园饮食知识问答</h2>
+              <form id="knowledge-form" class="knowledge-form">
+                <label for="knowledge-question">一般膳食、运动或食品安全问题</label>
+                <textarea id="knowledge-question" rows="2" maxlength="500" required placeholder="健康饮食的四项核心原则是什么？"></textarea>
+                <button class="button button-primary" id="knowledge-submit" type="submit">查询知识库</button>
+              </form>
+              <p id="knowledge-result" role="status"></p>
+              <ul id="knowledge-sources" class="knowledge-sources"></ul>
+            </section>
             <div class="lab-grid">
               <section class="panel lab-events-panel" aria-labelledby="lab-events-title">
                 <div class="panel-heading">

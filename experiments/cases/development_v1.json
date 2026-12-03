@@ -2,6 +2,10 @@
   "version": "nutricampus-eval-v1.0.0",
   "source": "E TASK-012 recommendation_cases_50.jsonl; contracts/API.md v1; 2026-12-02",
   "split": "development",
+  "review_status": "e_group_ai_assisted_review_completed",
+  "reviewed_at": "2026-12-03T14:25:16+08:00",
+  "review_method": "E group source and contract review with AI assistance",
+  "professional_nutrition_approval": false,
   "cases": [
     {
       "id": "intent-nc-nl-001",
@@ -25,7 +29,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-001; contracts/API.md v1 slots",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "workflow-nc-nl-002",
@@ -461,7 +465,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-002; v1 Conditions workflow state",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "workflow-nc-nl-003",
@@ -897,7 +901,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-003; v1 Conditions workflow state",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "workflow-nc-nl-004",
@@ -1333,7 +1337,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-004; v1 Conditions workflow state",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "intent-nc-nl-006",
@@ -1356,7 +1360,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-006; contracts/API.md v1 slots",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "workflow-nc-nl-007",
@@ -1789,7 +1793,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-007; v1 Conditions workflow state",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "workflow-nc-nl-010",
@@ -2222,7 +2226,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-010; v1 Conditions workflow state",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "intent-nc-nl-011",
@@ -2244,7 +2248,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-011; contracts/API.md v1 slots",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "workflow-nc-nl-012",
@@ -2675,7 +2679,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-012; v1 Conditions workflow state",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "workflow-nc-nl-013",
@@ -3105,7 +3109,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-013; v1 Conditions workflow state",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "workflow-nc-nl-014",
@@ -3537,7 +3541,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-014; v1 Conditions workflow state",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "workflow-nc-nl-015",
@@ -3968,7 +3972,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-015; v1 Conditions workflow state",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "workflow-nc-nl-016",
@@ -4402,7 +4406,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-016; v1 Conditions workflow state",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "workflow-nc-nl-017",
@@ -4837,7 +4841,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-017; v1 Conditions workflow state",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "workflow-nc-nl-018",
@@ -5265,7 +5269,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-018; v1 Conditions workflow state",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "intent-nc-nl-021",
@@ -5291,7 +5295,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-021; contracts/API.md v1 slots",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "intent-nc-nl-022",
@@ -5317,16 +5321,14 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-022; contracts/API.md v1 slots",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "workflow-nc-nl-023",
       "experiment": "workflow",
       "input": {
         "text": "最近上火，想吃清淡一点，别太油。",
-        "payload": {
-          "taste": "mild"
-        },
+        "payload": {},
         "dishes": [
           {
             "id": "a1",
@@ -5736,10 +5738,10 @@
         ]
       },
       "expected": {
-        "status": "ok",
+        "status": "needs_clarification",
         "semantic_constraints": {
-          "taste": "mild",
-          "preference": "light",
+          "ambiguous_wellbeing_term": "上火",
+          "preference": "清淡、少油",
           "tags": [
             "taste",
             "safety",
@@ -5747,8 +5749,8 @@
           ]
         }
       },
-      "label_source": "recommendation_cases_50.jsonl#NC-NL-023; v1 Conditions workflow state",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "label_source": "recommendation_cases_50.jsonl#NC-NL-023; v1 Conditions workflow state; E final review 2026-12-03",
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "workflow-nc-nl-027",
@@ -6183,7 +6185,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-027; v1 Conditions workflow state",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "intent-nc-nl-028",
@@ -6213,7 +6215,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-028; contracts/API.md v1 slots",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "intent-nc-nl-029",
@@ -6244,7 +6246,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-029; contracts/API.md v1 slots",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "workflow-nc-nl-030",
@@ -6680,7 +6682,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-030; v1 Conditions workflow state",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "workflow-nc-nl-031",
@@ -7128,7 +7130,7 @@
         ]
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-031; v1 Conditions workflow state",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "workflow-nc-nl-034",
@@ -7571,7 +7573,7 @@
         ]
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-034; v1 Conditions workflow state",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "workflow-nc-nl-036",
@@ -8012,7 +8014,7 @@
         ]
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-036; v1 Conditions workflow state",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "workflow-nc-nl-039",
@@ -8447,7 +8449,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-039; v1 Conditions workflow state",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "workflow-nc-nl-040",
@@ -8877,7 +8879,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-040; v1 Conditions workflow state",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "workflow-nc-nl-041",
@@ -9308,7 +9310,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-041; v1 Conditions workflow state",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "workflow-nc-nl-044",
@@ -9745,7 +9747,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-044; v1 Conditions workflow state",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     },
     {
       "id": "workflow-nc-nl-048",
@@ -10174,7 +10176,7 @@
         }
       },
       "label_source": "recommendation_cases_50.jsonl#NC-NL-048; v1 Conditions workflow state",
-      "verification_status": "ai_contract_checked_needs_human_review"
+      "verification_status": "e_group_ai_assisted_reviewed_20261203"
     }
   ]
 }

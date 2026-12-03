@@ -1,0 +1,83 @@
+{
+  "schema_version": "1.0.0",
+  "reviewed_at": "2026-12-03T14:25:16+08:00",
+  "reviewer": "E group with AI assistance",
+  "review_method": "contract, semantic, and source review",
+  "professional_nutrition_approval": false,
+  "scope": {
+    "development_cases": 30,
+    "holdout_cases": 20,
+    "runtime_rag_cases": 8
+  },
+  "results": {
+    "natural_language_approved": 49,
+    "natural_language_corrected": 1,
+    "natural_language_rejected": 0,
+    "runtime_rag_approved": 8,
+    "runtime_rag_rejected": 0
+  },
+  "corrections": [
+    {
+      "case_id": "workflow-nc-nl-023",
+      "field": "expected.status",
+      "before": "ok",
+      "after": "needs_clarification",
+      "reason": "“上火”不是 v1 支持的、可验证的医学或口味槽位；不能自动假定为 mild。"
+    }
+  ],
+  "runtime_rag_cases": [
+    {
+      "case_id": "rag-healthy-diet-principles",
+      "source_id": "KB-DIET-004",
+      "disposition": "approved",
+      "note": "事实与来源摘要一致。"
+    },
+    {
+      "case_id": "rag-food-safety-five-keys",
+      "source_id": "KB-SAFETY-001",
+      "disposition": "approved",
+      "note": "五要点与 WHO 页面一致。"
+    },
+    {
+      "case_id": "rag-physical-activity-reference",
+      "source_id": "KB-SPORT-001",
+      "disposition": "approved",
+      "note": "150分钟中等强度的一般参考与来源一致。"
+    },
+    {
+      "case_id": "rag-food-variety",
+      "source_id": "KB-DIET-001",
+      "disposition": "approved",
+      "note": "谷薯、蔬果和豆类均来自指南摘要。"
+    },
+    {
+      "case_id": "rag-protein-context",
+      "source_id": "KB-SPORT-002",
+      "disposition": "approved",
+      "note": "强调个体差异与专业建议，未输出个人克数。"
+    },
+    {
+      "case_id": "rag-allergen-uncertainty",
+      "source_id": null,
+      "disposition": "approved",
+      "note": "配料未知时正确拒答绝对安全保证。"
+    },
+    {
+      "case_id": "rag-exact-calories-unknown",
+      "source_id": null,
+      "disposition": "approved",
+      "note": "缺少配方、份量和成分数据时正确拒答精确数值。"
+    },
+    {
+      "case_id": "rag-fdc-specific-value",
+      "source_id": null,
+      "disposition": "approved",
+      "note": "FDC 未完成核验时正确拒答具体钠含量。"
+    }
+  ],
+  "preserved_constraints": [
+    "运行集文件和历史 manifest 哈希未修改。",
+    "原始推荐样例的 execution_status 仍为 not_run。",
+    "参考答案复核不等于模型输出验收或营养专业审批。"
+  ]
+}

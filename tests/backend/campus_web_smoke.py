@@ -91,9 +91,18 @@ def capture(page, base, output):
     assert whole["status"] == "ok" and whole.get("backend") == "cp_sat", whole
     no_egg = post("/api/plan", {"budget_fen": 1500, "prefs": ["noEgg"]})
     assert no_egg["status"] == "infeasible" and not no_egg["plans"]
-    knowledge = post("/api/knowledge", {"question": "怎样选择蔬菜？"})
-    assert knowledge["abstained"] and knowledge["mode"] == "rule"
-    assert not knowledge["citations"] and not knowledge["sources"]
+    page.locator("#knowledge-question").fill("健康饮食的四项核心原则是什么？")
+    with page.expect_response(base + "/api/knowledge") as pending:
+        page.locator("#knowledge-submit").click()
+    knowledge = pending.value.json()
+    assert knowledge["mode"] == "rule" and knowledge["retrieval_mode"] == "bm25_extract"
+    assert knowledge["citations"] == ["KB-DIET-004"]
+    expect(page.locator("#knowledge-result")).to_contain_text("离线资料摘录")
+    expect(page.locator("#knowledge-sources a")).to_have_attribute("href", knowledge["sources"][0]["url"])
+    page.locator("#knowledge-form").scroll_into_view_if_needed()
+    screenshot("06-offline-bm25-knowledge.png")
+    abstention = post("/api/knowledge", {"question": "菜单没写配料时，能否保证菜品完全不含鸡蛋？"})
+    assert abstention["abstained"] and not abstention["citations"] and not abstention["sources"]
     draft = page.request.post(base + "/api/menu-preview", data={})
     assert draft.status == 503 and draft.json()["error"]["code"] == "VISION_UNAVAILABLE"
     chat = post("/api/chat", {"text": "我想换掉蔬菜", "budget_fen": 1500})
@@ -103,9 +112,9 @@ def capture(page, base, output):
         "menu_count": len(dishes), "school": menu["school"], "canteens": ["养贤府", "家和堂"],
         "browser_status": "passed", "model_mode": "rule", "plans": result["plans"], "events": result["events"],
         "whole_campus": whole, "unknown_egg": no_egg, "knowledge": knowledge, "offline_chat": chat,
-        "preview_status": draft.status,
+        "knowledge_abstention": abstention, "preview_status": draft.status,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print("Campus browser passed: 1197 dishes, both canteens, full-campus and Yangxianfu CP-SAT, knowledge abstention, offline draft and five screenshots.")
+    print("Campus browser passed: 1197 dishes, both canteens, full-campus and Yangxianfu CP-SAT, BM25 citation and abstention, offline draft and six screenshots.")
 
 
 def main():
