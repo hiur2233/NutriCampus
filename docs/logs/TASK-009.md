@@ -85,3 +85,24 @@ E 的真实菜单、知识片段和模型连通性结果尚未在本轮发现；
 - git push --set-upstream origin HEAD:refs/heads/task/TASK-009-agent 成功，新建远程B分支，未修改main，未使用强推。
 - git ls-remote 读回远程 task/TASK-009-agent 为 f7b5f0a604503d9e9b988a38efadc808b5e94cec，与本地HEAD完全一致，实际证明远程上传成功。该SHA是补充本记录之前的已上传提交。
 - 本次仅验证GitHub代码上传，未启用产品模型、未调用DeepSeek、未购买额度、未创建或合并PR。下一步由A审核B分支并安排真实模型联调。
+
+## 2026-12-02 · TASK-004/009 真实 DeepSeek 联调准备
+
+- B 联调分支 `task/TASK-009-deepseek-live` 基于 GitHub main `6eda46d25267841e44fc7bb903e9fe45b42e2917`。复核 AGENTS、B 任务包、API v1、环境模板、Agent 模型和工作流、A 的环境读取/接入/启动说明。保留既有 B/C/D 模块。
+- 创建 Git 忽略的本机配置和独立演示 SQLite 路径，确认配置检查时没有进程、用户或机器层级的同名非空覆盖变量。文本模型名和密钥留给 E 确认、由用户在本机填写；不保存或回显密钥。测试进程显式关闭 live。
+- Windows Python 3.13.9 虚拟环境按 C 组依赖文件安装 OR-Tools 9.15.6755。初次受限安装未能解析依赖，获准后从 PyPI 重新安装成功。实际工具为 Codex、PowerShell、Git、Python、pip 及 unittest；未调用开发子 Agent 或外部 Skill。
+- 使用本地虚拟环境执行 `python -B -m unittest discover -s tests/agents`、`... -s tests/optimization`、`... -s tests/backend -p test_merged_components.py`、`... -s tests/frontend -p test_frontend_contract.py`，分别为 22、42、1、7 项通过。模型场景使用测试替身；合并联调用实际 CP-SAT 和本地 HTTP。
+- 独立本地 HTTP 冒烟检查使用 27 道演示菜，首页、菜单、配餐和对话均返回 HTTP 200。确认 Agent 模块加载，`/api/plan` 发出 `cp_sat:` 完成事件。各个候选在 1500 分以内，菜品鸡蛋标签均为 false，并经项目验证器复核。模型关闭时 `/api/chat` 给出 `needs_clarification`、`rule`，没有返回未经确认的餐盘。本机脱敏输出留在忽略目录 `test-results/task-009-deepseek-preflight/`。
+- 真实供应商请求 0 次。连通与认证、文字生成、JSON、真实 Supervisor/Review、真实对话内的 CP-SAT 和浏览器对话仍待本机配置及授权。没有模型使用量或费用可记录；前端 HTTP 合同检查不能作为真实浏览器对话证据。没有改业务代码、其他组模块或公共接口。
+
+## 2026-12-02 · 真实 DeepSeek 与 CP-SAT 联调
+
+- 测试基线 `6eda46d25267841e44fc7bb903e9fe45b42e2917`，Windows Python 3.13.9、OR-Tools 9.15.6755。E 确认正式地址和 `deepseek-flash`，授权 1 次认证与至多 12 次生成。使用当前电脑 Git 忽略的配置及独立演示数据库；菜单 27 道，全部为 demo。
+- 真实供应商回包共 1 次 GET、12 次 POST，均为 HTTP 200。文字探针返回 `OK`，JSON 适配器返回 `{"ok": true}`。供应商返回模型 `deepseek-flash`，输入 20,913、输出 2,230、总计 23,143 Token；账单金额未取得，费用记为未知。逐次状态、耗时、Token 在 B 的 TASK-004 JSONL。供应商 HTTP 成功与业务成功分别记录；费用未知不记为零。
+- 首轮 REST 测试中，15 元、不吃鸡蛋成功。Supervisor、Planning、Review 与外层 validate 均完成，实际 CP-SAT 产生已复核候选。指定二食堂且不辣的请求完成 Supervisor 和 CP-SAT，但 Review 降级。原始供应商文案未保存，因此无法定位这次具体哪一条字段或词语触发。
+- B 针对官方 DeepSeek 结构化短任务关闭默认深度思考，避免将较多推理开销占到解释请求上。明确 Review 要求，纠正对「多元」这类非数值用词的误拦，对数值、链接和超范围说法仍拦截。Review 失败分类只保留安全标签。
+- 首轮 Chrome 因脚本在页面完成加载前读取 DOM，浏览器未形成已验收的真实对话；Chrome 阶段未消耗模型额度。随后用同一池、同一授权完成 REST 复测。二食堂、不辣通过；第一轮换配菜通过，保留主食 `b3` 且排除 `b9`。第二轮 Supervisor 和 CP-SAT 通过，Review 仍因解释表述检查降级，无未核验方案返回。跨轮使用 `previous_ids`，第二轮请求保留上一轮排除项。没有重新发认证请求，无超额度请求。
+- 针对第二轮暴露的故障，Review 改用经核验的食物类别、目标和营养来源类型，不再传原始用户文字、价格或营养克数。审核失败统一返回 `degraded/rule`，避免外部把失败解释当模型成功。新版本通过 B 组 26 项、合并 HTTP 1 项、前端合同 7 项。超时、无效解释及降级用替身验证。
+- 修正等待页面 DOM 的方式后，用实际 Chrome 验证关闭真实模型时，能加载 27 道演示菜、生成餐盘、看到「规则回退」并确认替换。此次 Chrome 回归无供应商调用。调试用 websocket-client 1.9.2 只安装在本机虚拟环境。读取了 computer-use 技能，实际测试复用仓库 Chrome DevTools Protocol 脚本辅助函数，未使用技能的 Windows 自动化运行时。未调用开发子 Agent。
+- 脱敏回包元数据和本机输出保存在 Git 忽略目录 `test-results/task-009-deepseek-preflight/`，正式可共享事件只保留必要字段。最终修复后的真实第二轮和 Chrome 真实对话待重新取得额度复测；本轮不计为通过。未开始必须在实调验收之后才进入的第二阶段。
+- PR 提交前在最新 GitHub main `fd397717ad1c0826edb65e5eafa8ab7d03ff5092`（合并校园参考库）重跑，B 26、后端 31、前端合同 7 项通过。全部是本地回归，未追加供应商请求。真实调用仍只覆盖上文的 27 道演示菜。

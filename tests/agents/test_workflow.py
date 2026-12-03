@@ -130,6 +130,26 @@ class WorkflowTests(unittest.TestCase):
             with self.subTest(review=review):
                 self.assertEqual(self.execute(FakeClient(review=review))["status"], "degraded")
 
+    def test_review_receives_categories_without_unneeded_meal_numbers(self):
+        client = FakeClient()
+        with patch.object(client, "complete", wraps=client.complete) as complete:
+            self.assertEqual(self.execute(client)["status"], "ok")
+        context = complete.call_args_list[1].args[1]
+        self.assertEqual(context, {"goal": "balanced", "plans": [
+            {"categories": ["套餐"], "nutrition_method": "unknown"},
+        ]})
+
+    def test_rejected_live_review_exposes_rule_degradation(self):
+        client = FakeClient(review={"reasons": ["含蛋白质30克"]})
+        client.runtime_mode = "live_model"  # Simulate the mode flag without sending a request.
+        result = self.execute(client)
+        self.assertEqual((result["status"], result["mode"], result["plans"]), ("degraded", "rule", []))
+        self.assertTrue(any(e["node"] == "Review" and e["status"] == "failed" for e in result["events"]))
+
+    def test_review_allows_character_in_non_numeric_context(self):
+        result = self.execute(FakeClient(review={"reasons": ["多元的食物搭配可支持规律用餐。"]}))
+        self.assertEqual(result["status"], "ok")
+
     def test_unsupported_numeric_or_link_claims(self):
         for reason in ("只要一元", "含蛋白质30克", "来源https://invented.invalid", "按目标体重控制进食"):
             with self.subTest(reason=reason):
@@ -186,6 +206,15 @@ class ModelAdapterTests(unittest.TestCase):
         self.assertIsNone(record["cost"])
         self.assertNotIn("not-a-real-credential", json.dumps(record))
         self.assertNotIn("PRIVATE TEST PROMPT", json.dumps(record))
+
+    def test_official_deepseek_json_requests_disable_thinking(self):
+        env = {**self.env(), "MODEL_PROVIDER": "deepseek", "MODEL_BASE_URL": "https://api.deepseek.com"}
+        def fake(req, timeout):
+            body = json.loads(req.data)
+            self.assertEqual(body["thinking"], {"type": "disabled"})
+            self.assertEqual(body["response_format"], {"type": "json_object"})
+            return json.dumps({"choices": [{"message": {"content": "{}"}}]}).encode()
+        self.assertEqual(ModelClient(env, fake).complete("return JSON", {}), {})
 
     def test_bad_json_and_timeout_metadata(self):
         def timeout(*_):
