@@ -70,7 +70,9 @@ class APIHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlsplit(self.path).path
         if path == "/api/status":
-            status = {"api_version": "1", "model_configured": config.text_model_configured()}
+            status = {"api_version": "1",
+                      "model_configured": bool(self.integrations.live and self.integrations.agent
+                                               and config.text_model_configured())}
             if self.menu_mode != "snapshot":
                 status["menu_mode"] = self.menu_mode
             self.respond(200, status)
@@ -177,7 +179,7 @@ class APIHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        if path not in ("/api/plan", "/api/chat", "/api/menu-preview"):
+        if path not in ("/api/plan", "/api/chat", "/api/menu-preview", "/api/knowledge"):
             self.problem(404, "NOT_FOUND", "接口不存在")
             return
         try:
@@ -190,6 +192,22 @@ class APIHandler(BaseHTTPRequestHandler):
                                  object_pairs_hook=strict_object, parse_constant=reject_constant)
             if not isinstance(payload, dict):
                 raise ValueError("请求体应为对象")
+            if path == "/api/knowledge":
+                question = payload.get("question")
+                if not isinstance(question, str) or not 1 <= len(question.strip()) <= 500:
+                    raise ValueError("question 应为 1 至 500 字")
+                if self.integrations.knowledge is None:
+                    self.problem(503, "KNOWLEDGE_UNAVAILABLE", "知识模块未配置")
+                    return
+                # With live disabled B still runs retrieval, but its model client
+                # receives an explicit offline environment.
+                if self.integrations.live:
+                    answer = self.integrations.knowledge(question)
+                else:
+                    from agents.model import ModelClient
+                    answer = self.integrations.knowledge(question, client=ModelClient(env={}))
+                self.respond(200, answer)
+                return
             if path == "/api/chat":
                 text = payload.get("text")
                 if not isinstance(text, str) or not text.strip() or len(text) > 500:
@@ -242,6 +260,8 @@ def main():
     APIHandler.menu_mode = menu_mode
     APIHandler.web_dir = web.resolve() if web else None
     APIHandler.integrations = Integrations.from_environment()
+    if APIHandler.integrations.live:
+        logging.basicConfig(level=logging.INFO, format="%(name)s %(message)s")
     with ThreadingHTTPServer(("127.0.0.1", port), APIHandler) as server:
         print(f"NutriCampus API: http://127.0.0.1:{server.server_port}/api/status", flush=True)
         server.serve_forever()

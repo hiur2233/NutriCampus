@@ -26,7 +26,11 @@ jobs:
       - run: python scripts/validate_evidence.py
       - run: python scripts/summarize_evidence.py --out test-results/nutricampus-summary
   cp-sat:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 8
     env:
       PYTHONUTF8: "1"
@@ -43,6 +47,25 @@ jobs:
       - run: python -m unittest discover -s tests/backend -p test_campus_reference.py -v
       - run: python -m unittest discover -s tests/agents -v
       - run: python -m unittest discover -s tests/frontend -p test_frontend_contract.py -v
+      - name: Windows campus launcher smoke
+        if: runner.os == 'Windows'
+        run: |
+          $env:NUTRICAMPUS_CAMPUS_DB = Join-Path $env:RUNNER_TEMP 'launcher-campus.sqlite3'
+          ./scripts/start-campus.ps1 -Python (Get-Command python).Source -SkipInstall -Smoke -Port 18040
+      - name: Windows Edge desktop and mobile browser regression
+        if: runner.os == 'Windows'
+        env:
+          NUTRICAMPUS_ENABLE_LIVE: "0"
+        run: |
+          python -m pip install websocket-client
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -c "from pathlib import Path; from tests.frontend import e2e_cdp as run; run.EVIDENCE = Path('test-results/windows-edge'); run.run()"
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows' && success()
+        with:
+          name: windows-edge
+          path: test-results/windows-edge/
+          if-no-files-found: error
       - name: Re-run E's demo-runtime set with real CP-SAT
         run: >-
           python -m reports.experiments.run
@@ -53,7 +76,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:
-          name: e-intake-cp-sat
+          name: e-intake-cp-sat-${{ matrix.os }}
           path: test-results/e-intake-cp-sat/
           if-no-files-found: error
   demo-screenshot:
@@ -92,6 +115,7 @@ jobs:
     env:
       NUTRICAMPUS_ENABLE_LIVE: "0"
       NUTRICAMPUS_OPTIMIZER_MODULE: services.api.optimization
+      NUTRICAMPUS_AGENT_MODULE: agents
       PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v4
@@ -116,7 +140,7 @@ jobs:
             --sources services/api/campus_data/zjut-20261202-sources.csv | tee test-results/campus-reference/import-summary.json
       - name: Measure enumeration and CP-SAT on the campus menu
         run: >-
-          python -m reports.experiments.campus_reference --repeat 3 --out test-results/campus-reference/experiments.json
+          python -m reports.experiments.campus_reference --repeat 3 --require-cp-sat --out test-results/campus-reference/experiments.json
       - name: Capture real campus HTTP and browser results
         run: |
           python -m services.api.server --port 8000 --web-dir apps/web --menu-mode campus > "$RUNNER_TEMP/campus-server.log" 2>&1 &

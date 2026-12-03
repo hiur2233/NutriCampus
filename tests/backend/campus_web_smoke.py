@@ -18,6 +18,7 @@ def capture(page, base, output):
     assert menu["menu_mode"] == "campus" and menu["school"] == "浙江工业大学"
     dishes = menu["dishes"]
     assert len(dishes) == 1197
+    assert all(item.get("price_unit") and item.get("source_ids") for item in dishes)
     assert all(item["name"] != "加面" for item in dishes)
     assert all(item["origin"] == "collected" and item["review_state"] == "needs_review"
                and item["available"] is None and item["reference_eligible"] for item in dishes)
@@ -52,12 +53,12 @@ def capture(page, base, output):
 
     select_view("plan")
     expect(page.locator("#generate-button")).to_be_enabled(timeout=15000)
-    page.locator("#canteen-select").select_option("家和堂")
-    page.locator('.segment[data-budget="2000"]').click()
+    page.locator("#canteen-select").select_option("养贤府")
+    page.locator('.segment[data-budget="1500"]').click()
     def selected_canteen(response):
         return (response.url == base + "/api/plan"
                 and response.request.method == "POST"
-                and response.request.post_data_json.get("canteen") == "家和堂")
+                and response.request.post_data_json.get("canteen") == "养贤府")
 
     with page.expect_response(selected_canteen, timeout=15000) as pending:
         page.locator("#generate-button").click()
@@ -67,26 +68,44 @@ def capture(page, base, output):
     assert result["status"] == "ok" and result["mode"] == "rule", result
     assert result["menu_mode"] == "campus"
     for plan in result["plans"]:
-        assert plan["price_fen"] <= 2000
-        assert {item["canteen"] for item in plan["items"]} == {"家和堂"}
+        assert plan["price_fen"] <= 1500
+        assert {item["canteen"] for item in plan["items"]} == {"养贤府"}
         assert plan["nutrition"]["method"] == "unknown"
     assert any("cp_sat" in event["detail"] for event in result["events"]), result["events"]
     expect(page.locator("#generate-button")).to_be_enabled(timeout=15000)
     expect(page.locator(".plan-card").first).to_be_visible()
     expect(page.locator(".plan-warnings")).to_contain_text("价格和供应情况以食堂实际为准")
     page.locator(".plan-warnings").scroll_into_view_if_needed()
-    screenshot("04-budget-20-plan.png")
+    screenshot("04-budget-15-yangxianfu.png")
 
     select_view("decision")
     expect(page.locator("#decision-events")).to_contain_text("cp_sat")
     expect(page.locator("#decision-events")).to_contain_text("独立校验")
     screenshot("05-decision-lab.png")
+    def post(path, payload):
+        response = page.request.post(base + path, data=payload)
+        assert response.ok, (path, response.status)
+        return response.json()
+
+    whole = post("/api/plan", {"budget_fen": 3000})
+    assert whole["status"] == "ok" and whole.get("backend") == "cp_sat", whole
+    no_egg = post("/api/plan", {"budget_fen": 1500, "prefs": ["noEgg"]})
+    assert no_egg["status"] == "infeasible" and not no_egg["plans"]
+    knowledge = post("/api/knowledge", {"question": "怎样选择蔬菜？"})
+    assert knowledge["abstained"] and knowledge["mode"] == "rule"
+    assert not knowledge["citations"] and not knowledge["sources"]
+    draft = page.request.post(base + "/api/menu-preview", data={})
+    assert draft.status == 503 and draft.json()["error"]["code"] == "VISION_UNAVAILABLE"
+    chat = post("/api/chat", {"text": "我想换掉蔬菜", "budget_fen": 1500})
+    assert chat["mode"] == "rule" and chat["status"] == "needs_clarification"
     assert not errors, errors
     (output / "browser-check.json").write_text(json.dumps({
         "menu_count": len(dishes), "school": menu["school"], "canteens": ["养贤府", "家和堂"],
-        "browser_status": "passed", "plans": result["plans"], "events": result["events"],
+        "browser_status": "passed", "model_mode": "rule", "plans": result["plans"], "events": result["events"],
+        "whole_campus": whole, "unknown_egg": no_egg, "knowledge": knowledge, "offline_chat": chat,
+        "preview_status": draft.status,
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print("Campus browser passed: menu 1197, both canteens, real CP-SAT, five screenshots.")
+    print("Campus browser passed: 1197 dishes, both canteens, full-campus and Yangxianfu CP-SAT, knowledge abstention, offline draft and five screenshots.")
 
 
 def main():

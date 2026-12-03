@@ -14,12 +14,12 @@ import sqlite3
 import unicodedata
 
 from . import config, core
+from .optimization.validation import MAX_DISHES as C_OPTIMIZER_MAX_DISHES
 
 
 CANTEENS = ("养贤府", "家和堂")
 SCHOOL = "浙江工业大学"
 NOTICE = "浙江工业大学校园参考菜单。价格和供应情况以食堂实际为准。"
-C_OPTIMIZER_MAX_DISHES = 500
 CATEGORIES = dict(zip(("staple", "protein_side", "vegetable", "combo"),
                       (*core.CATEGORIES, "套餐")))
 MENU_FIELDS = {"offering_id", "name_normalized", "school_id", "canteen_id", "window_id",
