@@ -126,6 +126,7 @@ class FrontendHTTPTest(unittest.TestCase):
             "prefs": [],
             "excluded_ids": [],
             "previous_ids": [],
+            "recommendation_context": {"recent_plan_ids": [], "required_ids": []},
         }
         status, content_type, body = self.request("/api/plan", payload=payload)
         self.assertEqual(status, 200)
@@ -134,6 +135,8 @@ class FrontendHTTPTest(unittest.TestCase):
         self.assertIn(result["status"], {"ok", "infeasible"})
         for key in ("plans", "events", "warnings", "mode"):
             self.assertIn(key, result)
+        self.assertIn("confirmed_conditions", result)
+        self.assertEqual(result["confirmed_conditions"]["required_ids"], [])
         if result["plans"]:
             plan = result["plans"][0]
             self.assertLessEqual(plan["price_fen"], payload["budget_fen"])
@@ -183,6 +186,11 @@ class FrontendHTTPTest(unittest.TestCase):
         self.assertIn("confirmed_conditions", javascript)
         self.assertIn("previous_ids", javascript)
         self.assertIn("plan-degraded", javascript)
+        self.assertIn("recommendation_context", javascript)
+        self.assertIn("recent_plan_ids", javascript)
+        self.assertIn("required_ids", javascript)
+        self.assertIn("recordDisplayedPlans", javascript)
+        self.assertIn("toggle-required", javascript)
 
 
 if __name__ == "__main__":

@@ -96,8 +96,12 @@ const state = {
     goal: "balanced",
     prefs: [],
     excluded_ids: [],
-    previous_ids: []
+    previous_ids: [],
+    required_ids: []
   },
+  recommendationHistory: [],
+  recommendationSignature: null,
+  menuVersion: null,
   result: null,
   currentPlan: null,
   selectedPlanIndex: 0,
@@ -266,7 +270,9 @@ function bindEvents() {
 
   document.querySelectorAll("[data-budget]").forEach((button) => {
     button.addEventListener("click", () => {
-      state.conditions.budget_fen = Number(button.dataset.budget);
+      const nextBudget = Number(button.dataset.budget);
+      if (nextBudget !== state.conditions.budget_fen) clearRecommendationHistory();
+      state.conditions.budget_fen = nextBudget;
       dom["custom-budget"].value = formatFen(state.conditions.budget_fen).padStart(2, "0");
       selectBudgetButton(button);
       renderConditionSummary();
@@ -276,19 +282,24 @@ function bindEvents() {
   dom["custom-budget"].addEventListener("input", () => {
     const yuan = Number(dom["custom-budget"].value);
     if (Number.isFinite(yuan) && yuan > 0) {
-      state.conditions.budget_fen = Math.round(yuan * 100);
+      const nextBudget = Math.round(yuan * 100);
+      if (nextBudget !== state.conditions.budget_fen) clearRecommendationHistory();
+      state.conditions.budget_fen = nextBudget;
     }
     selectBudgetButton(null);
     renderConditionSummary();
   });
 
   dom["canteen-select"].addEventListener("change", () => {
-    state.conditions.canteen = dom["canteen-select"].value;
+    const nextCanteen = dom["canteen-select"].value;
+    if (nextCanteen !== state.conditions.canteen) clearRecommendationHistory();
+    state.conditions.canteen = nextCanteen;
     renderConditionSummary();
   });
 
   document.querySelectorAll("[data-taste]").forEach((button) => {
     button.addEventListener("click", () => {
+      if (button.dataset.taste !== state.conditions.taste) clearRecommendationHistory();
       state.conditions.taste = button.dataset.taste;
       document.querySelectorAll("[data-taste]").forEach((candidate) => {
         candidate.classList.toggle("is-selected", candidate === button);
@@ -299,6 +310,7 @@ function bindEvents() {
 
   document.querySelectorAll("[data-goal]").forEach((button) => {
     button.addEventListener("click", () => {
+      if (button.dataset.goal !== state.conditions.goal) clearRecommendationHistory();
       state.conditions.goal = button.dataset.goal;
       document.querySelectorAll("[data-goal]").forEach((candidate) => {
         const selected = candidate === button;
@@ -316,14 +328,19 @@ function bindEvents() {
       state.conditions.prefs = selected
         ? [...state.conditions.prefs, pref]
         : state.conditions.prefs.filter((item) => item !== pref);
+      clearRecommendationHistory();
       button.setAttribute("aria-pressed", String(selected));
       renderConditionSummary();
     });
   });
+  dom["confirmed-ingredients-only"].addEventListener("change", () => {
+    clearRecommendationHistory();
+    renderConditionSummary();
+  });
 
   dom["conditions-form"].addEventListener("submit", (event) => {
     event.preventDefault();
-    generatePlan({ resetHistory: true });
+    generatePlan();
   });
 
   [dom["offline-retry"], dom["retry-connection"], dom["service-pill"]].forEach((button) => {
@@ -348,21 +365,25 @@ function bindEvents() {
     } else if (action === "loosen-budget") {
       const next = state.conditions.budget_fen < 3000 ? state.conditions.budget_fen + 500 : 5000;
       state.conditions.budget_fen = Math.min(next, 100000);
+      clearRecommendationHistory();
       dom["custom-budget"].value = formatFen(state.conditions.budget_fen);
       selectBudgetButton(document.querySelector(`[data-budget="${state.conditions.budget_fen}"]`));
       renderConditionSummary();
       generatePlan();
     } else if (action === "clear-prefs") {
       state.conditions.prefs = [];
+      clearRecommendationHistory();
       document.querySelectorAll("[data-pref]").forEach((button) => button.setAttribute("aria-pressed", "false"));
       renderConditionSummary();
       generatePlan();
     } else if (action === "reset-taste") {
       state.conditions.taste = "all";
+      clearRecommendationHistory();
       syncConditionControls();
       generatePlan();
     } else if (action === "clear-canteen") {
       state.conditions.canteen = "";
+      clearRecommendationHistory();
       syncConditionControls();
       generatePlan();
     } else if (action === "open-menu-sources") {
@@ -379,6 +400,9 @@ function bindEvents() {
       dom["chat-input"].value = `换掉${dish.name}`;
       dom["chat-input"].focus();
       dom["chat-input"].scrollIntoView({ behavior: "smooth", block: "center" });
+    } else if (action === "toggle-required") {
+      const dishId = event.target.closest("[data-dish-id]")?.dataset.dishId;
+      if (dishId) toggleRequiredDish(dishId);
     } else if (action === "save-plan") {
       saveCurrentPlan();
     }
@@ -495,6 +519,9 @@ function renderConditionSummary() {
   const prefs = conditions.prefs.length
     ? conditions.prefs.map((pref) => PREF_LABELS[pref]).join("、")
     : "无额外限制";
+  const requiredNames = conditions.required_ids
+    .map((id) => state.menu.find((dish) => dish.id === id)?.name)
+    .filter(Boolean);
   dom["condition-summary"].innerHTML = `
     <span class="summary-prefix">当前条件</span>
     <span class="summary-chip">${escapeHTML(`¥${formatFen(conditions.budget_fen)} 以内`)}</span>
@@ -502,13 +529,104 @@ function renderConditionSummary() {
     <span class="summary-chip">${escapeHTML(TASTE_LABELS[conditions.taste])}</span>
     <span class="summary-chip">${escapeHTML(GOAL_LABELS[conditions.goal])}</span>
     <span class="summary-chip">${escapeHTML(prefs)}</span>
+    ${requiredNames.length ? `<span class="summary-chip summary-lock">锁定 ${escapeHTML(requiredNames.join("、"))}</span>` : ""}
   `;
   dom["condition-hint"].textContent = state.connection === "offline"
     ? "服务未连接，恢复连接后才能生成真实餐盘。"
     : "将选择同一食堂、未售罄且不超预算的组合。";
 }
 
-function getConditionsPayload(extra = {}, base = state.conditions) {
+function toggleRequiredDish(dishId) {
+  const dish = state.currentPlan?.items?.find((item) => item.id === dishId);
+  if (!dish) return;
+  const required = state.conditions.required_ids;
+  if (required.includes(dishId)) {
+    state.conditions.required_ids = required.filter((id) => id !== dishId);
+    showToast(`已取消锁定“${dish.name}”。`);
+  } else {
+    if (required.length >= 3) {
+      showToast("最多明确锁定 3 道菜。", "error");
+      return;
+    }
+    state.conditions.required_ids = [...required, dishId];
+    showToast(`已锁定“${dish.name}”，后续餐盘必须保留。`);
+  }
+  clearRecommendationHistory();
+  renderConditionSummary();
+  renderResults();
+}
+
+function clearRecommendationHistory() {
+  state.recommendationHistory = [];
+  state.recommendationSignature = null;
+}
+
+function currentPreferenceBasis(base = state.conditions) {
+  const referenceAvailable = state.adapterMode !== "mock" &&
+    !dom["ingredient-mode"].hidden &&
+    state.menuMeta.menu_mode === "campus";
+  return referenceAvailable && base.prefs.length && !dom["confirmed-ingredients-only"].checked
+    ? "reference"
+    : "strict";
+}
+
+function recommendationSignature(base, preferenceBasis) {
+  return JSON.stringify({
+    menuVersion: state.menuVersion || "",
+    budget_fen: base.budget_fen,
+    canteen: base.canteen,
+    taste: base.taste,
+    goal: base.goal,
+    prefs: [...base.prefs].sort(),
+    excluded_ids: [...base.excluded_ids].sort(),
+    required_ids: [...base.required_ids].sort(),
+    preference_basis: preferenceBasis
+  });
+}
+
+function recommendationContextFor(base = state.conditions, preferenceBasis = currentPreferenceBasis(base)) {
+  const signature = recommendationSignature(base, preferenceBasis);
+  if (state.recommendationSignature && state.recommendationSignature !== signature) {
+    state.recommendationHistory = [];
+  }
+  state.recommendationSignature = signature;
+  return {
+    recent_plan_ids: state.recommendationHistory.map((ids) => [...ids]),
+    required_ids: [...base.required_ids]
+  };
+}
+
+function validPlanIds(plan) {
+  const ids = plan?.ids;
+  if (!Array.isArray(ids) || ![1, 3].includes(ids.length)) return null;
+  if (ids.some((id) => typeof id !== "string") || new Set(ids).size !== ids.length) return null;
+  return [...ids];
+}
+
+function recordDisplayedPlans(result, base = state.conditions, preferenceBasis = currentPreferenceBasis(base)) {
+  const plans = (result?.plans || []).map(validPlanIds).filter(Boolean);
+  if (!plans.length) return;
+  const signature = recommendationSignature(base, preferenceBasis);
+  if (state.recommendationSignature && state.recommendationSignature !== signature) {
+    state.recommendationHistory = [];
+  }
+  state.recommendationHistory = [...state.recommendationHistory, ...plans].slice(-20);
+  state.recommendationSignature = signature;
+}
+
+function menuVersionFor(menu) {
+  let hash = 2166136261;
+  const source = menu
+    .map((dish) => [dish.id, dish.name, dish.canteen, dish.category, dish.price_fen].join("\u0001"))
+    .join("\u0002");
+  for (let index = 0; index < source.length; index += 1) {
+    hash ^= source.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `${state.menuMeta.menu_mode}:${menu.length}:${hash >>> 0}`;
+}
+
+function getConditionsPayload(extra = {}, base = state.conditions, preferenceBasis = currentPreferenceBasis(base)) {
   return {
     budget_fen: base.budget_fen,
     canteen: base.canteen,
@@ -517,6 +635,7 @@ function getConditionsPayload(extra = {}, base = state.conditions) {
     prefs: [...base.prefs],
     excluded_ids: [...base.excluded_ids],
     previous_ids: [...base.previous_ids],
+    recommendation_context: recommendationContextFor(base, preferenceBasis),
     ...extra
   };
 }
@@ -527,11 +646,16 @@ function conditionsForRequest(understanding) {
     ...understanding.updates,
     prefs: [...(understanding.updates.prefs || state.conditions.prefs)],
     excluded_ids: [...state.conditions.excluded_ids],
-    previous_ids: [...state.conditions.previous_ids]
+    previous_ids: [...state.conditions.previous_ids],
+    required_ids: [...new Set([
+      ...state.conditions.required_ids,
+      ...understanding.preserveIds
+    ])]
   };
 }
 
 function confirmedConditionsFromResult(result, submitted) {
+  if (result?.confirmed_conditions === null) return null;
   const suggested = result?.confirmed_conditions;
   const source = suggested && typeof suggested === "object" ? suggested : {};
   const pick = (key) => Object.hasOwn(source, key) ? source[key] : submitted[key];
@@ -542,6 +666,10 @@ function confirmedConditionsFromResult(result, submitted) {
   const prefs = pick("prefs");
   const excluded = pick("excluded_ids");
   const previous = pick("previous_ids");
+  const required = pick("required_ids");
+  const submittedRequired = Array.isArray(submitted.required_ids)
+    ? submitted.required_ids
+    : submitted.recommendation_context?.required_ids || [];
   return {
     budget_fen: Number.isInteger(budget) && budget >= 1 && budget <= 100000
       ? budget : submitted.budget_fen,
@@ -556,7 +684,10 @@ function confirmedConditionsFromResult(result, submitted) {
       : [...submitted.excluded_ids],
     previous_ids: Array.isArray(previous)
       ? [...new Set(previous.filter((id) => typeof id === "string"))]
-      : [...submitted.previous_ids]
+      : [...submitted.previous_ids],
+    required_ids: Array.isArray(required)
+      ? [...new Set(required.filter((id) => typeof id === "string"))]
+      : [...submittedRequired]
   };
 }
 
@@ -569,7 +700,8 @@ function commitConfirmedConditions(conditions) {
     goal: conditions.goal,
     prefs: [...conditions.prefs],
     excluded_ids: [...conditions.excluded_ids],
-    previous_ids: [...conditions.previous_ids]
+    previous_ids: [...conditions.previous_ids],
+    required_ids: [...conditions.required_ids]
   };
   syncConditionControls();
 }
@@ -710,6 +842,21 @@ async function initializeApp() {
       school: menuPayload.school || "浙江工业大学",
       notice: menuPayload.notice || "菜单价格和供应情况以食堂实际为准。"
     };
+    const nextMenuVersion = menuVersionFor(menu);
+    if (state.menuVersion && state.menuVersion !== nextMenuVersion) {
+      clearRecommendationHistory();
+      state.conditions.previous_ids = [];
+      state.conditions.excluded_ids = [];
+      state.conditions.required_ids = [];
+      state.currentPlan = null;
+      state.result = null;
+      state.preview = null;
+      state.selectedPlanIndex = 0;
+      state.lastRequest = null;
+      state.decisionResult = null;
+      state.lastEvents = [];
+    }
+    state.menuVersion = nextMenuVersion;
     dom["ingredient-mode"].hidden = state.adapterMode !== "http" || state.menuMeta.menu_mode !== "campus";
     dom["site-disclaimer-text"].textContent = state.menuMeta.notice;
     dom["menu-intro"].textContent = `${state.menuMeta.school}校园菜单：浏览食堂、楼层、档口、价格与供应；超过千条菜单时分批展示。`;
@@ -735,7 +882,7 @@ async function initializeApp() {
   }
 }
 
-async function generatePlan({ auto = false, resetHistory = false } = {}) {
+async function generatePlan({ auto = false } = {}) {
   if (state.busy && !auto) return;
   if (state.connection === "offline") {
     showToast("配餐服务未连接，请先启动并检查本地 API。", "error");
@@ -748,31 +895,40 @@ async function generatePlan({ auto = false, resetHistory = false } = {}) {
     return;
   }
   state.conditions.budget_fen = Math.round(yuan * 100);
-  if (resetHistory) {
-    state.conditions.previous_ids = [];
-    state.conditions.excluded_ids = [];
-  }
   state.manualSwapTargetId = null;
   state.preview = null;
   dom["swap-preview"].innerHTML = "";
   setBusy(true);
   const requestId = ++state.requestSequence;
   try {
-    const payload = getConditionsPayload();
-    if (payload.prefs.length && !dom["ingredient-mode"].hidden && !dom["confirmed-ingredients-only"].checked) {
+    const preferenceBasis = currentPreferenceBasis();
+    const payload = getConditionsPayload({}, state.conditions, preferenceBasis);
+    if (preferenceBasis === "reference") {
       payload.preference_basis = "reference";
     }
+    const requestSignature = state.recommendationSignature;
     const { payload: result, meta } = await api.plan(payload);
     if (!["ok", "infeasible", "needs_clarification", "degraded"].includes(result?.status)) {
       throw Object.assign(new Error("配餐响应状态无法识别"), { kind: "protocol" });
     }
-    if (requestId !== state.requestSequence) return;
+    if (requestId !== state.requestSequence || requestSignature !== state.recommendationSignature) return;
     state.result = result;
     state.selectedPlanIndex = 0;
     state.currentPlan = result.plans?.[0] || null;
-    const confirmed = confirmedConditionsFromResult(result, payload);
-    confirmed.previous_ids = state.currentPlan?.ids || [];
-    commitConfirmedConditions(confirmed);
+    const confirmed = result.status === "needs_clarification"
+      ? null
+      : confirmedConditionsFromResult(result, payload);
+    if (confirmed) {
+      confirmed.previous_ids = state.currentPlan?.ids || [];
+      commitConfirmedConditions(confirmed);
+    } else {
+      state.conditions.previous_ids = state.currentPlan?.ids || [];
+    }
+    recordDisplayedPlans(
+      result,
+      state.conditions,
+      result.preference_basis === "reference" ? "reference" : "strict"
+    );
     state.lastRequest = {
       ...meta,
       endpoint: state.adapterMode === "mock" ? "Mock · plan.response" : "POST /api/plan",
@@ -835,16 +991,26 @@ function renderResults() {
   dom["candidate-tabs"].setAttribute("aria-label", `共 ${result.plans.length} 个候选餐盘`);
   const prices = result.plans.map((plan) => Number(plan.price_fen));
   const uniquePrices = [...new Set(prices)];
-  if (result.plans.length > 1 && uniquePrices.length === 1) {
-    dom["candidate-note"].hidden = false;
-    dom["candidate-note"].textContent = `当前 ${result.plans.length} 个候选价格均为 ¥${formatFen(uniquePrices[0])}；预算内不同价位组合的排序仍由求解器决定。`;
+  const notes = [];
+  if (result.policy === "budget_first_v2" && result.plans.length >= 3) {
+    const maxPrice = Number.isInteger(result.max_feasible_price_fen)
+      ? `已证明最高可行价 ¥${formatFen(result.max_feasible_price_fen)}；`
+      : "";
+    notes.push(`${maxPrice}前两个候选接近预算，最后一个为省钱方案，顺序按服务端返回展示。`);
+  } else if (result.plans.length > 1 && uniquePrices.length === 1) {
+    notes.push(`当前 ${result.plans.length} 个候选价格均为 ¥${formatFen(uniquePrices[0])}；排序由求解器决定。`);
   } else if (uniquePrices.length > 1) {
-    dom["candidate-note"].hidden = false;
-    dom["candidate-note"].textContent = `候选参考价：${prices.map((price) => `¥${formatFen(price)}`).join(" / ")}`;
-  } else {
-    dom["candidate-note"].hidden = true;
-    dom["candidate-note"].textContent = "";
+    notes.push(`候选参考价：${prices.map((price) => `¥${formatFen(price)}`).join(" / ")}`);
   }
+  if (Number.isInteger(result.recent_plate_count) && result.recent_plate_count > 0) {
+    notes.push(`服务端已参考最近 ${result.recent_plate_count} 盘。`);
+  }
+  const historyWarnings = (result.warnings || []).filter((warning) =>
+    /近期|历史|重复|不足|轮换/.test(warning)
+  );
+  if (historyWarnings.length) notes.push(historyWarnings.join("；"));
+  dom["candidate-note"].hidden = !notes.length;
+  dom["candidate-note"].textContent = notes.join(" ");
   dom["results-content"].innerHTML = renderPlanCard(state.currentPlan || result.plans[0], result);
   hydrateIcons(dom["results-content"]);
   dom["chat-submit"].disabled = state.busy || state.connection === "offline";
@@ -859,10 +1025,14 @@ function renderPlanCard(plan, result) {
   const warnings = [...(result.warnings || [])];
   const isSaved = isCurrentPlanSaved(plan);
   const nutritionMethod = nutritionMethodLabel(plan.nutrition?.method, plan.nutrition?.quality);
-  const dishes = plan.items.map(renderDishRow).join("");
+  const requiredIds = new Set(state.conditions.required_ids);
+  const dishes = plan.items.map((dish) => renderDishRow(dish, requiredIds)).join("");
   const candidateLabel = result.plans?.length > 1
     ? `候选 ${state.selectedPlanIndex + 1} / ${result.plans.length}`
     : "推荐餐盘";
+  const orderLabel = result.policy === "budget_first_v2" && result.plans?.length > 1
+    ? state.selectedPlanIndex === result.plans.length - 1 ? "省钱搭配" : "近预算搭配"
+    : "";
 
   return `
     <article class="plan-card" aria-label="${escapeHTML(candidateLabel)}">
@@ -874,7 +1044,7 @@ function renderPlanCard(plan, result) {
       ` : ""}
       <div class="plan-top">
         <div>
-          <div class="plan-label">${escapeHTML(candidateLabel)} · ${escapeHTML(state.adapterMode === "mock" ? "Mock 合同夹具" : result.mode === "live_model" ? "模型参与" : result.preference_basis === "reference" ? "配料参考" : "规则核验")}</div>
+          <div class="plan-label">${escapeHTML(candidateLabel)} · ${escapeHTML([orderLabel, planModeLabel(result)].filter(Boolean).join(" · "))}</div>
           <h3 class="plan-title">${escapeHTML(plan.title || plan.items.map((item) => item.name).join(" · "))}</h3>
           <p class="plan-reason">${escapeHTML(plan.reason || "依据当前预算、食堂与供应条件生成。")}</p>
         </div>
@@ -929,10 +1099,19 @@ function renderPlanCard(plan, result) {
   `;
 }
 
-function renderDishRow(dish) {
+function planModeLabel(result) {
+  if (state.adapterMode === "mock") return "Mock 合同夹具";
+  if (result.mode === "live_model") return "模型参与";
+  if (result.preference_basis === "reference") return "配料参考模式";
+  if (state.conditions.prefs.length) return "严格忌口模式";
+  return "规则核验";
+}
+
+function renderDishRow(dish, requiredIds = new Set()) {
   const style = CATEGORY_STYLE[dish.category] || CATEGORY_STYLE["配菜"];
   const spicy = dish.spicy === true ? "辣" : dish.spicy === false ? "不辣" : "";
   const meat = dish.meat === true ? "含肉" : dish.meat === false ? "不含肉" : "";
+  const required = requiredIds.has(dish.id);
   return `
     <div class="dish-row" data-dish-id="${escapeHTML(dish.id)}">
       <span class="dish-visual" style="--dish-bg:${style.bg};--dish-color:${style.color};--dish-accent:${style.accent}" aria-hidden="true">
@@ -942,6 +1121,9 @@ function renderDishRow(dish) {
         <div class="dish-name-line">
           <strong class="dish-name">${escapeHTML(dish.name)}</strong>
           <span class="category-tag">${escapeHTML(dish.category)}</span>
+          <button class="lock-dish-button${required ? " is-locked" : ""}" type="button" data-action="toggle-required" aria-pressed="${required}" aria-label="${required ? "取消锁定" : "明确锁定"}${escapeHTML(dish.name)}">
+            ${icon(required ? "check" : "shield-check")}<span>${required ? "已锁定" : "锁定"}</span>
+          </button>
         </div>
         <div class="dish-meta">
           <span>${icon("bowl")} ${escapeHTML(dishLocation(dish) || "位置未知")}</span>
@@ -1634,8 +1816,17 @@ function applyGeneratedResultDirectly(result, meta, endpoint, payload, message, 
   state.selectedPlanIndex = 0;
   state.currentPlan = result.plans?.[0] || null;
   const confirmed = confirmedConditionsFromResult(result, requestConditions);
-  confirmed.previous_ids = state.currentPlan?.ids || [];
-  commitConfirmedConditions(confirmed);
+  if (confirmed) {
+    confirmed.previous_ids = state.currentPlan?.ids || [];
+    commitConfirmedConditions(confirmed);
+  } else {
+    state.conditions.previous_ids = state.currentPlan?.ids || [];
+  }
+  recordDisplayedPlans(
+    result,
+    state.conditions,
+    result.preference_basis === "reference" ? "reference" : "strict"
+  );
   rememberRequest(meta, endpoint, payload, result);
   renderResults();
   renderEvents(result.events || [], state.lastRequest);
@@ -1660,8 +1851,13 @@ async function previewSwap(rawText) {
   const basePlan = state.currentPlan;
   const understanding = interpretRequest(text, basePlan, state.menu);
   const requestConditions = conditionsForRequest(understanding);
+  const requestPreferenceBasis = currentPreferenceBasis(requestConditions);
+  const protectedIds = [...new Set([
+    ...understanding.preserveIds,
+    ...requestConditions.required_ids
+  ])];
   const requestTarget = basePlan
-    ? inferSwapTarget(text, basePlan, state.menu, state.manualSwapTargetId, understanding.preserveIds)
+    ? inferSwapTarget(text, basePlan, state.menu, state.manualSwapTargetId, protectedIds)
     : null;
   state.preview = null;
   dom["swap-preview"].innerHTML = "";
@@ -1676,9 +1872,7 @@ async function previewSwap(rawText) {
   dom["chat-input"].value = "";
   setBusy(true);
   const requestId = ++state.requestSequence;
-  const previousIds = understanding.preserveIds.length
-    ? understanding.preserveIds
-    : [...(basePlan?.ids || [])];
+  const previousIds = [...(basePlan?.ids || [])];
   const excludedIds = [...new Set([
     ...requestConditions.excluded_ids,
     ...(requestTarget ? [requestTarget.dish.id] : [])
@@ -1687,7 +1881,11 @@ async function previewSwap(rawText) {
     previous_ids: previousIds,
     excluded_ids: excludedIds,
     text
-  }, requestConditions);
+  }, requestConditions, requestPreferenceBasis);
+  if (requestPreferenceBasis === "reference") {
+    chatPayload.preference_basis = "reference";
+  }
+  const requestSignature = state.recommendationSignature;
 
   try {
     let chatResult;
@@ -1697,14 +1895,20 @@ async function previewSwap(rawText) {
       chatResult = response.payload;
       chatMeta = response.meta;
     } catch (error) {
-      if (requestId !== state.requestSequence) return;
+      if (requestId !== state.requestSequence || requestSignature !== state.recommendationSignature) {
+        removeLoadingMessage(loading);
+        return;
+      }
       if (error.kind === "network") setConnection("offline");
       removeLoadingMessage(loading);
       appendChatError(`对话请求失败：${error.message}`, text);
       showToast(error.message, "error");
       return;
     }
-    if (requestId !== state.requestSequence) return;
+    if (requestId !== state.requestSequence || requestSignature !== state.recommendationSignature) {
+      removeLoadingMessage(loading);
+      return;
+    }
 
     if (chatResult.status === "ok" && chatResult.plans?.length) {
       rememberRequest(chatMeta, "POST /api/chat", chatPayload, chatResult);
@@ -1715,7 +1919,9 @@ async function previewSwap(rawText) {
           endpoint: "POST /api/chat",
           meta: chatMeta,
           understanding,
-          confirmedConditions: confirmedConditionsFromResult(chatResult, chatPayload)
+          confirmedConditions: confirmedConditionsFromResult(chatResult, chatPayload),
+          requestConditions,
+          preferenceBasis: requestPreferenceBasis
         });
         showSwapPreview(preview);
         removeLoadingMessage(loading);
@@ -1756,9 +1962,12 @@ async function previewSwap(rawText) {
     const target = requestTarget;
     const fallback = basePlan && target
       ? buildRuleFallbackPayload(chatPayload, basePlan, target, state.menu, understanding)
-      : { ...chatPayload, previous_ids: understanding.preserveIds };
+      : { ...chatPayload, previous_ids: [...(basePlan?.ids || [])] };
     const response = await api.plan(fallback);
-    if (requestId !== state.requestSequence) return;
+    if (requestId !== state.requestSequence || requestSignature !== state.recommendationSignature) {
+      removeLoadingMessage(loading);
+      return;
+    }
     const planResult = response.payload;
     removeLoadingMessage(loading);
 
@@ -1772,7 +1981,9 @@ async function previewSwap(rawText) {
           meta: response.meta,
           target,
           understanding,
-          confirmedConditions: confirmedConditionsFromResult(planResult, fallback)
+          confirmedConditions: confirmedConditionsFromResult(planResult, fallback),
+          requestConditions,
+          preferenceBasis: requestPreferenceBasis
         });
         showSwapPreview(preview);
         appendAssistantMessage(`对话服务未启用，已明确降级为“${target.dish.name}”的规则换菜预览。事件来自本次 /api/plan 响应。`);
@@ -1798,7 +2009,10 @@ async function previewSwap(rawText) {
       appendAssistantMessage(`当前规则下仍没有可行方案。${(planResult.warnings || []).join("；") || "请尝试调整预算、食堂或排除条件。"}`);
     }
   } catch (error) {
-    if (requestId !== state.requestSequence) return;
+    if (requestId !== state.requestSequence || requestSignature !== state.recommendationSignature) {
+      removeLoadingMessage(loading);
+      return;
+    }
     removeLoadingMessage(loading);
     appendChatError(`请求未完成：${error.message}`, text);
     if (error.kind === "network") setConnection("offline");
@@ -1863,9 +2077,10 @@ function buildRuleFallbackPayload(chatPayload, plan, target, menu, understanding
   const remainingIds = plan.items
     .filter((dish) => dish.id !== target.dish.id)
     .map((dish) => dish.id);
-  const previousIds = understanding?.preserveIds?.length
-    ? understanding.preserveIds
-    : remainingIds;
+  const requiredIds = [...new Set([
+    ...(chatPayload.recommendation_context?.required_ids || []),
+    ...(understanding?.preserveIds || [])
+  ])];
   const excludedIds = new Set([
     ...(chatPayload.excluded_ids || []),
     target.dish.id
@@ -1884,8 +2099,12 @@ function buildRuleFallbackPayload(chatPayload, plan, target, menu, understanding
   }
   return {
     ...chatPayload,
-    previous_ids: previousIds,
-    excluded_ids: [...excludedIds]
+    previous_ids: remainingIds,
+    excluded_ids: [...excludedIds],
+    recommendation_context: {
+      ...(chatPayload.recommendation_context || { recent_plan_ids: [] }),
+      required_ids: requiredIds
+    }
   };
 }
 
@@ -1976,19 +2195,25 @@ function applySwap() {
   if (!state.preview) return;
   const removedIds = state.preview.removed.map((dish) => dish.id);
   const confirmed = state.preview.context.confirmedConditions || {
-    ...state.conditions,
-    previous_ids: [...(state.preview.afterPlan.ids || [])],
-    excluded_ids: [...state.conditions.excluded_ids]
+    ...state.conditions
   };
+  const preview = state.preview;
+  const requiredIds = [...(confirmed.required_ids || state.conditions.required_ids)];
   commitConfirmedConditions({
     ...confirmed,
-    previous_ids: [...(state.preview.afterPlan.ids || [])],
-    excluded_ids: [...new Set([...confirmed.excluded_ids, ...removedIds])]
+    previous_ids: [...(preview.afterPlan.ids || [])],
+    excluded_ids: [...new Set([...(confirmed.excluded_ids || state.conditions.excluded_ids), ...removedIds])],
+    required_ids: requiredIds
   });
-  state.currentPlan = state.preview.afterPlan;
-  state.result = state.preview.result;
+  state.currentPlan = preview.afterPlan;
+  state.result = preview.result;
   state.selectedPlanIndex = 0;
   state.preview = null;
+  recordDisplayedPlans(
+    state.result,
+    state.conditions,
+    preview.context.preferenceBasis || (state.result.preference_basis === "reference" ? "reference" : "strict")
+  );
   dom["swap-preview"].innerHTML = "";
   renderResults();
   renderSourceSummary();
@@ -1999,8 +2224,10 @@ function applySwap() {
 function resetConversation() {
   state.requestSequence += 1;
   state.busy = false;
+  clearRecommendationHistory();
   state.conditions.previous_ids = [];
   state.conditions.excluded_ids = [];
+  state.conditions.required_ids = [];
   state.currentPlan = null;
   state.result = null;
   state.selectedPlanIndex = 0;

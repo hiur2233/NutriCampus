@@ -30,7 +30,7 @@ import websocket
 ROOT = Path(__file__).resolve().parents[2]
 WEB = ROOT / "apps" / "web"
 EVIDENCE = Path(__file__).resolve().parent / "evidence"
-SHOT_PREFIX = "dialogue-final-"
+SHOT_PREFIX = "recommendation-final-"
 EDGE_CANDIDATES = (
     Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
     Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
@@ -428,6 +428,375 @@ def run() -> None:
         )
         client.wait_for("document.querySelectorAll('.menu-list-item').length === 40")
 
+        client.evaluate("document.querySelector('.nav-item[data-view=\"plan\"]').click()")
+        client.evaluate("document.querySelector('#reset-conversation').click()")
+        client.evaluate(
+            """(() => {
+              const canteen = document.querySelector('#canteen-select');
+              canteen.value = '家和堂';
+              canteen.dispatchEvent(new Event('change', {bubbles:true}));
+              document.querySelector('[data-budget="3000"]').click();
+              document.querySelector('[data-taste="all"]').click();
+              document.querySelector('[data-goal="balanced"]').click();
+              document.querySelectorAll('[data-pref][aria-pressed="true"]').forEach(button => button.click());
+              const strict = document.querySelector('#confirmed-ingredients-only');
+              if (strict.checked) {
+                strict.checked = false;
+                strict.dispatchEvent(new Event('change', {bubbles:true}));
+              }
+              window.__recommendationRequests = [];
+              window.__recommendationResponses = [];
+              window.__recommendationOriginalFetch = window.fetch.bind(window);
+              window.fetch = async (url, options = {}) => {
+                const response = await window.__recommendationOriginalFetch(url, options);
+                if (String(url).endsWith('/api/plan')) {
+                  try {
+                    window.__recommendationRequests.push(JSON.parse(options.body));
+                    window.__recommendationResponses.push(await response.clone().json());
+                  } catch {}
+                }
+                return response;
+              };
+            })()"""
+        )
+        five_round_screenshots = []
+        for round_index in range(1, 6):
+            client.evaluate("document.querySelector('#generate-button').click()")
+            client.wait_for(
+                f"window.__recommendationResponses.length >= {round_index} && window.NutriCampus.state.busy === false && Boolean(document.querySelector('.plan-card'))",
+                timeout=60,
+            )
+            client.evaluate(
+                "document.querySelector('#toast-region').replaceChildren(); document.querySelector('#results-section').scrollIntoView({block:'start'})"
+            )
+            time.sleep(0.2)
+            screenshot_name = f"desktop-20-recommendation-round-{round_index}.png"
+            client.screenshot(EVIDENCE / screenshot_name, full_page=False)
+            five_round_screenshots.append(screenshot_name)
+
+        five_requests = client.evaluate("window.__recommendationRequests")
+        five_responses = client.evaluate("window.__recommendationResponses")
+        assert len(five_requests) == 5 and len(five_responses) == 5
+        assert five_requests[0]["recommendation_context"]["recent_plan_ids"] == []
+        for index, request in enumerate(five_requests):
+            context = request["recommendation_context"]
+            assert request["budget_fen"] == 3000
+            assert request["canteen"] == "家和堂"
+            assert request["prefs"] == []
+            assert request["taste"] == "all"
+            assert context["required_ids"] == []
+            expected_history = sum(len(item["plans"]) for item in five_responses[:index])
+            assert len(context["recent_plan_ids"]) == min(expected_history, 20)
+        assert all(response["status"] == "ok" for response in five_responses)
+        assert all(response.get("backend") == "cp_sat" for response in five_responses), [
+            (response.get("backend"), response.get("events")) for response in five_responses
+        ]
+        assert all(any("cp_sat" in event.get("detail", "") for event in response.get("events", []))
+                   for response in five_responses)
+        first_combinations = [
+            tuple(sorted(item["name"] for item in response["plans"][0]["items"]))
+            for response in five_responses
+        ]
+        assert len(set(first_combinations)) == 5, first_combinations
+        assert all(response.get("policy") == "budget_first_v2" for response in five_responses)
+        for response in five_responses:
+            prices = [plan["price_fen"] for plan in response["plans"]]
+            if len(prices) > 1:
+                assert prices[-1] <= min(prices[:-1]), prices
+        rendered_prices = json.loads(client.evaluate(
+            "JSON.stringify([...document.querySelectorAll('.candidate-tab small')].map(node => Number(node.innerText.replace('¥','')) * 100))"
+        ))
+        assert rendered_prices == [plan["price_fen"] for plan in five_responses[-1]["plans"]]
+        assert "前两个候选" in client.evaluate("document.querySelector('#candidate-note').innerText")
+
+        locked_id = five_responses[-1]["plans"][0]["items"][0]["id"]
+        client.evaluate(
+            f"""(() => {{
+              const button = document.querySelector('.dish-row[data-dish-id={json.dumps(locked_id)}] .lock-dish-button');
+              if (!button) throw new Error('lock button missing');
+              button.click();
+            }})()"""
+        )
+        locked_state = json.loads(client.evaluate("""JSON.stringify({
+          required: window.NutriCampus.state.conditions.required_ids,
+          summary: document.querySelector('#condition-summary').innerText
+        })"""))
+        assert locked_id in locked_state["required"]
+        assert "锁定" in locked_state["summary"]
+        locked_requests_before = len(five_requests)
+        locked_responses = []
+        for round_index in range(2):
+            client.evaluate("document.querySelector('#generate-button').click()")
+            client.wait_for(
+                f"window.__recommendationResponses.length >= {locked_requests_before + round_index + 1} && window.NutriCampus.state.busy === false && Boolean(document.querySelector('.plan-card'))",
+                timeout=60,
+            )
+            locked_responses.append(client.evaluate(
+                f"window.__recommendationResponses[{locked_requests_before + round_index}]"
+            ))
+        locked_requests = client.evaluate(
+            f"window.__recommendationRequests.slice({locked_requests_before})"
+        )
+        assert len(locked_requests) == 2
+        for request in locked_requests:
+            assert request["recommendation_context"]["required_ids"] == [locked_id]
+        for response in locked_responses:
+            assert all(locked_id in plan["ids"] for plan in response["plans"])
+        assert client.evaluate(
+            f"[...document.querySelectorAll('.lock-dish-button[aria-pressed=\"true\"]')].some(button => button.closest('.dish-row').dataset.dishId === {json.dumps(locked_id)})"
+        )
+        client.evaluate(
+            "document.querySelector('#toast-region').replaceChildren(); document.querySelector('#results-section').scrollIntoView({block:'start'})"
+        )
+        time.sleep(0.2)
+        client.screenshot(EVIDENCE / "desktop-26-locked-dish.png", full_page=False)
+        client.evaluate(
+            f"document.querySelector('.dish-row[data-dish-id={json.dumps(locked_id)}] .lock-dish-button').click()"
+        )
+        assert client.evaluate("window.NutriCampus.state.conditions.required_ids") == []
+        client.evaluate(
+            f"document.querySelector('.dish-row[data-dish-id={json.dumps(locked_id)}] .lock-dish-button').click()"
+        )
+        assert client.evaluate("window.NutriCampus.state.conditions.required_ids") == [locked_id]
+
+        chat_requests_before = client.evaluate("window.__recommendationRequests.length")
+        client.evaluate(
+            """(() => {
+              window.__recommendationChatBodies = [];
+              window.__recommendationChatUnderlying = window.fetch.bind(window);
+              window.fetch = async (url, options = {}) => {
+                if (!String(url).endsWith('/api/chat')) {
+                  return window.__recommendationChatUnderlying(url, options);
+                }
+                const body = JSON.parse(options.body);
+                window.__recommendationChatBodies.push(body);
+                const before = window.NutriCampus.state.currentPlan;
+                const requiredIds = body.recommendation_context.required_ids;
+                const protectedItem = before.items.find(item => requiredIds.includes(item.id));
+                const targetCategory = before.items.find(item =>
+                  item.category === '蔬菜' && !requiredIds.includes(item.id)
+                )?.category || before.items.find(item =>
+                  item.category === '配菜' && !requiredIds.includes(item.id)
+                )?.category;
+                const retained = before.items.filter(item => item.category !== targetCategory);
+                const retainedPrice = retained.reduce((sum, item) => sum + item.price_fen, 0);
+                const replacement = window.NutriCampus.state.menu.find(item =>
+                  item.reference_eligible === true &&
+                  item.category === targetCategory &&
+                  item.canteen === body.canteen &&
+                  !(body.excluded_ids || []).includes(item.id) &&
+                  !before.ids.includes(item.id) &&
+                  retainedPrice + item.price_fen <= body.budget_fen
+                );
+                const items = before.items.map(item => item.category === targetCategory ? replacement : item);
+                const plan = {
+                  ...before,
+                  ids: items.map(item => item.id),
+                  items,
+                  price_fen: items.reduce((sum, item) => sum + item.price_fen, 0),
+                  title: items.map(item => item.name).join(' · '),
+                  reason: '显式模型替身：保留锁定菜品并执行一次定向换菜。'
+                };
+                return new Response(JSON.stringify({
+                  status: 'ok', mode: 'live_model', policy: 'budget_first_v2',
+                  plans: [plan], warnings: [],
+                  confirmed_conditions: {
+                    budget_fen: body.budget_fen,
+                    canteen: body.canteen,
+                    taste: body.taste,
+                    goal: body.goal,
+                    prefs: body.prefs,
+                    excluded_ids: body.excluded_ids,
+                    required_ids: body.recommendation_context.required_ids
+                  },
+                  events: [
+                    {node: 'Supervisor', status: 'completed', detail: '模型替身：确认保留与排除条件'},
+                    {node: 'Planning', status: 'completed', detail: '模型替身：调用真实 Plan 工具'},
+                    {node: 'validate', status: 'completed', detail: '模型替身：复核餐盘'}
+                  ]
+                }), {status: 200, headers: {'Content-Type': 'application/json'}});
+              };
+              const locked = window.NutriCampus.state.currentPlan.items.find(
+                item => window.NutriCampus.state.conditions.required_ids.includes(item.id)
+              );
+              const input = document.querySelector('#chat-input');
+              input.value = `保留${locked.name}，换掉蔬菜`;
+              input.dispatchEvent(new Event('input', {bubbles:true}));
+              document.querySelector('#chat-form').requestSubmit();
+            })()"""
+        )
+        client.wait_for("Boolean(document.querySelector('.swap-preview-card'))", timeout=20)
+        chat_body = client.evaluate("window.__recommendationChatBodies[0]")
+        assert chat_body["budget_fen"] == 3000
+        assert chat_body["canteen"] == "家和堂"
+        assert chat_body["recommendation_context"]["required_ids"] == [locked_id]
+        client.evaluate("document.querySelector('[data-swap-action=\"apply\"]').click()")
+        ai_state = json.loads(client.evaluate("""JSON.stringify({
+          budget: window.NutriCampus.state.conditions.budget_fen,
+          canteen: window.NutriCampus.state.conditions.canteen,
+          required: window.NutriCampus.state.conditions.required_ids,
+          excluded: window.NutriCampus.state.conditions.excluded_ids,
+          previous: window.NutriCampus.state.conditions.previous_ids,
+          current: window.NutriCampus.state.currentPlan.ids
+        })"""))
+        assert ai_state["budget"] == 3000 and ai_state["canteen"] == "家和堂"
+        assert ai_state["required"] == [locked_id]
+        assert ai_state["previous"] == ai_state["current"]
+        client.evaluate("document.querySelector('#generate-button').click()")
+        client.wait_for(
+            f"window.__recommendationRequests.length >= {chat_requests_before + 1} && window.NutriCampus.state.busy === false",
+            timeout=60,
+        )
+        inherited_request = client.evaluate(f"window.__recommendationRequests[{chat_requests_before}]")
+        assert inherited_request["budget_fen"] == 3000
+        assert inherited_request["canteen"] == "家和堂"
+        assert inherited_request["recommendation_context"]["required_ids"] == [locked_id]
+        assert all(item_id in inherited_request["excluded_ids"] for item_id in ai_state["excluded"])
+        assert inherited_request["previous_ids"] == ai_state["current"]
+        null_before = json.loads(client.evaluate("""JSON.stringify({
+          budget: window.NutriCampus.state.conditions.budget_fen,
+          canteen: window.NutriCampus.state.conditions.canteen,
+          prefs: window.NutriCampus.state.conditions.prefs,
+          required: window.NutriCampus.state.conditions.required_ids
+        })"""))
+        client.evaluate(
+            """(() => {
+              const underlying = window.fetch.bind(window);
+              window.__nullConditionFetch = underlying;
+              window.fetch = async (url, options = {}) => {
+                const response = await underlying(url, options);
+                if (!String(url).endsWith('/api/plan')) return response;
+                const data = await response.json();
+                data.confirmed_conditions = null;
+                return new Response(JSON.stringify(data), {status: 200, headers: {'Content-Type': 'application/json'}});
+              };
+              document.querySelector('#generate-button').click();
+            })()"""
+        )
+        client.wait_for("window.NutriCampus.state.busy === false", timeout=60)
+        null_after = json.loads(client.evaluate("""JSON.stringify({
+          budget: window.NutriCampus.state.conditions.budget_fen,
+          canteen: window.NutriCampus.state.conditions.canteen,
+          prefs: window.NutriCampus.state.conditions.prefs,
+          required: window.NutriCampus.state.conditions.required_ids
+        })"""))
+        assert null_after == null_before
+        client.evaluate("window.fetch = window.__recommendationOriginalFetch")
+
+        client.evaluate("document.querySelector('#reset-conversation').click()")
+        reset_state = json.loads(client.evaluate("""JSON.stringify({
+          history: window.NutriCampus.state.recommendationHistory,
+          previous: window.NutriCampus.state.conditions.previous_ids,
+          excluded: window.NutriCampus.state.conditions.excluded_ids,
+          required: window.NutriCampus.state.conditions.required_ids,
+          budget: window.NutriCampus.state.conditions.budget_fen,
+          canteen: window.NutriCampus.state.conditions.canteen,
+          prefs: window.NutriCampus.state.conditions.prefs
+        })"""))
+        assert reset_state["history"] == [] and reset_state["previous"] == []
+        assert reset_state["excluded"] == [] and reset_state["required"] == []
+        assert reset_state["budget"] == 3000 and reset_state["canteen"] == "家和堂"
+
+        boundary_plan = five_responses[0]["plans"][0]
+        client.evaluate(
+            f"""(() => {{
+              window.__boundaryPlan = {json.dumps(boundary_plan, ensure_ascii=False)};
+              window.__boundaryRequests = [];
+              window.__boundaryUnderlying = window.fetch.bind(window);
+              window.fetch = async (url, options = {{}}) => {{
+                if (!String(url).endsWith('/api/plan')) return window.__boundaryUnderlying(url, options);
+                const body = JSON.parse(options.body);
+                window.__boundaryRequests.push(body);
+                const plan = structuredClone(window.__boundaryPlan);
+                return new Response(JSON.stringify({{
+                  status: 'ok', mode: 'rule', policy: 'budget_first_v2',
+                  backend: 'test_double', recent_plate_count: body.recommendation_context.recent_plan_ids.length,
+                  plans: [plan, structuredClone(plan), structuredClone(plan)], warnings: [],
+                  confirmed_conditions: {{
+                    budget_fen: body.budget_fen, canteen: body.canteen, taste: body.taste,
+                    goal: body.goal, prefs: body.prefs, excluded_ids: body.excluded_ids,
+                    required_ids: body.recommendation_context.required_ids
+                  }},
+                  events: [{{node: 'solve', status: 'completed', detail: '显式边界测试替身'}}]
+                }}), {{status: 200, headers: {{'Content-Type': 'application/json'}}}});
+              }};
+            }})()"""
+        )
+        for round_index in range(8):
+            client.evaluate("document.querySelector('#generate-button').click()")
+            client.wait_for(
+                f"window.__boundaryRequests.length >= {round_index + 1} && window.NutriCampus.state.busy === false && Boolean(document.querySelector('.plan-card'))",
+                timeout=15,
+            )
+        boundary_requests = client.evaluate("window.__boundaryRequests")
+        assert len(boundary_requests[0]["recommendation_context"]["recent_plan_ids"]) == 0
+        assert len(boundary_requests[-1]["recommendation_context"]["recent_plan_ids"]) == 20
+        assert len(client.evaluate("window.NutriCampus.state.recommendationHistory")) == 20
+        client.evaluate(
+            "document.querySelector('#toast-region').replaceChildren(); document.querySelector('#results-section').scrollIntoView({block:'start'})"
+        )
+        time.sleep(0.2)
+        client.screenshot(EVIDENCE / "desktop-27-history-boundary.png", full_page=False)
+
+        client.evaluate("document.querySelector('[data-budget=\"1500\"]').click()")
+        assert client.evaluate("window.NutriCampus.state.recommendationHistory.length") == 0
+        client.evaluate(
+            """(() => {
+              window.__latePlanUnderlying = window.fetch.bind(window);
+              window.__latePlanRequests = [];
+              window.fetch = async (url, options = {}) => {
+                if (!String(url).endsWith('/api/plan')) return window.__latePlanUnderlying(url, options);
+                const body = JSON.parse(options.body);
+                window.__latePlanRequests.push(body);
+                await new Promise(resolve => setTimeout(resolve, 450));
+                const plan = structuredClone(window.__boundaryPlan);
+                return new Response(JSON.stringify({
+                  status: 'ok', mode: 'rule', plans: [plan], warnings: [],
+                  confirmed_conditions: {
+                    budget_fen: body.budget_fen, canteen: body.canteen, taste: body.taste,
+                    goal: body.goal, prefs: body.prefs, excluded_ids: body.excluded_ids,
+                    required_ids: body.recommendation_context.required_ids
+                  },
+                  events: []
+                }), {status: 200, headers: {'Content-Type': 'application/json'}});
+              };
+              document.querySelector('#generate-button').click();
+            })()"""
+        )
+        client.wait_for("window.__latePlanRequests.length === 1", timeout=5)
+        client.evaluate("document.querySelector('#reset-conversation').click()")
+        time.sleep(0.65)
+        late_state = json.loads(client.evaluate("""JSON.stringify({
+          history: window.NutriCampus.state.recommendationHistory,
+          previous: window.NutriCampus.state.conditions.previous_ids,
+          current: window.NutriCampus.state.currentPlan,
+          result: window.NutriCampus.state.result
+        })"""))
+        assert late_state["history"] == [] and late_state["previous"] == []
+        assert late_state["current"] is None and late_state["result"] is None
+        client.evaluate("window.fetch = window.__recommendationOriginalFetch")
+        (EVIDENCE / "recommendation-context-results.json").write_text(json.dumps({
+            "five_rounds": {
+                "requests": five_requests,
+                "responses": five_responses,
+                "first_combinations": first_combinations,
+                "screenshots": five_round_screenshots
+            },
+            "locked_dish": {"id": locked_id, "requests": locked_requests, "responses": locked_responses},
+            "ai_swap": {"request": chat_body, "applied_state": ai_state, "next_request": inherited_request},
+            "session_reset": reset_state,
+            "history_boundary": {
+                "request_count": len(boundary_requests),
+                "final_history_length": len(boundary_requests[-1]["recommendation_context"]["recent_plan_ids"]),
+                "late_response_state": late_state
+            }
+        }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+        client.evaluate("document.querySelector('#generate-button').click()")
+        client.wait_for(
+            "window.NutriCampus.state.busy === false && Boolean(window.NutriCampus.state.currentPlan)",
+            timeout=60,
+        )
         first_plan_ids = client.evaluate("window.NutriCampus.state.currentPlan.ids")
         test_canteen = client.evaluate("window.NutriCampus.state.currentPlan.items[0].canteen")
         assert first_plan_ids and test_canteen
