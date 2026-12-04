@@ -91,6 +91,10 @@ class FrontendHTTPTest(unittest.TestCase):
         public_fixture = json.loads((ROOT / "contracts" / "mock.json").read_text(encoding="utf-8"))
         web_fixture = json.loads((WEB / "mock-contract.json").read_text(encoding="utf-8"))
         self.assertEqual(web_fixture, public_fixture)
+        lock = public_fixture["plan"]["request"]["recommendation_context"]["required_ids"]
+        self.assertEqual(public_fixture["plan"]["response"]["confirmed_conditions"]["required_ids"], lock)
+        self.assertTrue(all(set(lock).issubset(plan["ids"]) for plan in public_fixture["plan"]["response"]["plans"]))
+        self.assertEqual(public_fixture["chat"]["response"]["confirmed_conditions"]["excluded_ids"], ["demo-combo"])
 
     def test_extended_product_views_are_present(self):
         html = (WEB / "index.html").read_text(encoding="utf-8")
