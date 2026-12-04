@@ -351,17 +351,17 @@
                       </div>
                     </div>
                   </div>
-                  <div class="quick-prompts" id="quick-prompts" aria-label="换菜示例">
-                    <button type="button" data-prompt="预算20元，不吃辣，只去一食堂">20元 · 不辣</button>
-                    <button type="button" data-prompt="保留米饭，换一道鱼">保留米饭 · 换鱼</button>
-                    <button type="button" data-prompt="换掉配菜，想试试鱼">换道配菜</button>
+                  <div class="quick-prompts" id="quick-prompts" aria-label="对话示例">
+                    <button type="button" data-prompt="帮我配一餐" data-current-budget>按当前预算配一餐</button>
+                    <button type="button" data-prompt="保留主食，换一道配菜" data-needs-plate hidden>保留主食 · 换配菜</button>
+                    <button type="button" data-prompt="校园日常饮食为什么强调食物多样？">饮食知识 · 食物多样</button>
                   </div>
                   <div id="swap-preview"></div>
                   <form class="chat-form" id="chat-form">
-                    <label class="sr-only" for="chat-input">描述你想怎么换菜</label>
-                    <textarea id="chat-input" maxlength="500" rows="2" placeholder="例如：预算25元，不吃辣，保留米饭，换一道鱼"></textarea>
+                    <label class="sr-only" for="chat-input">说出配餐条件或饮食问题</label>
+                    <textarea id="chat-input" maxlength="500" rows="2" placeholder="例如：帮我配一餐，或问「什么是高蛋白食物？」"></textarea>
                     <div class="chat-form-foot">
-                      <span><span data-icon="info"></span> 先整理条件，再请求方案</span>
+                      <span><span data-icon="info"></span> 配餐按表单条件，知识问答会查资料</span>
                       <button class="send-button" type="submit" id="chat-submit" aria-label="预览换菜">
                         <span data-icon="arrow-up"></span>
                       </button>

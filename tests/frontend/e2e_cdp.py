@@ -219,6 +219,13 @@ def check_joint_campus(client: CDP, campus_db: Path) -> None:
             assert "preference_basis" not in chat_request and chat_request["prefs"] == ["noMeat"], chat_request
             assert strict["status"] == "infeasible" and strict["plans"] == [], strict
             assert strict["no_solution_reason"] == "ingredient_information", strict
+            _, fallback_request, fallback = client.evaluate("window.__jointRequests['/api/plan']")
+            assert fallback_request["preference_basis"] == "reference", fallback_request
+            assert fallback_request["prefs"] == ["noMeat"] and fallback_request["budget_fen"] == 2500
+            assert fallback["status"] == "ok" and fallback["preference_basis"] == "reference", fallback
+            assert "按你选择的配料参考模式找到餐盘" in client.evaluate(
+                "document.querySelector('#assistant-thread').innerText"
+            )
             screenshot("strict-chat", "#assistant-thread")
             client.evaluate("document.querySelector('#confirmed-ingredients-only').click()")
             strict_request, strict_form = generate()
@@ -1030,6 +1037,7 @@ def run() -> None:
         assert first_request["budget_fen"] == 1500
         assert first_request["canteen"] == test_canteen
         assert "noEgg" in first_request["prefs"]
+        assert "preference_basis" not in first_request, first_request
         assert first_request["excluded_ids"]
         first_removed = client.evaluate("window.NutriCampus.state.preview.removed.map(d => d.id)")
         assert first_removed and all(item_id in first_request["excluded_ids"] for item_id in first_removed)
@@ -1086,6 +1094,88 @@ def run() -> None:
         client.screenshot(EVIDENCE / "desktop-13-agent-decision-lab.png", full_page=False)
 
         client.evaluate("document.querySelector('.nav-item[data-view=\"plan\"]').click()")
+        before_knowledge = client.evaluate("JSON.stringify(window.NutriCampus.state.currentPlan.ids)")
+        chat_count = client.evaluate("window.__task011ChatBodies.length")
+        client.evaluate("""(() => {
+            const input = document.querySelector('#chat-input');
+            document.querySelector('[data-current-budget]').click();
+            if (!input.value.startsWith('预算15元')) throw Error(input.value);
+            document.querySelector('[data-prompt="校园日常饮食为什么强调食物多样？"]').click();
+            document.querySelector('#chat-form').requestSubmit();
+        })()""")
+        client.wait_for("Boolean(document.querySelector('#assistant-thread .message-assistant ul a'))", timeout=20)
+        assert client.evaluate("window.__task011ChatBodies.length") == chat_count
+        assert client.evaluate("JSON.stringify(window.NutriCampus.state.currentPlan.ids)") == before_knowledge
+        assert client.evaluate("!document.querySelector('.swap-preview-card')")
+        client.evaluate("""(() => {
+            document.querySelector('#chat-input').value = '什么是高蛋白食物？';
+            document.querySelector('#chat-form').requestSubmit();
+        })()""")
+        client.wait_for("window.NutriCampus.state.busy === false && document.querySelector('#assistant-thread').innerText.includes('什么是高蛋白食物？')")
+        assert client.evaluate("window.__task011ChatBodies.length") == chat_count
+        assert client.evaluate("JSON.stringify(window.NutriCampus.state.currentPlan.ids)") == before_knowledge
+        locked_in_chat = client.evaluate("""(() => {
+            const dish = window.NutriCampus.state.currentPlan.items[0];
+            document.querySelector('#chat-input').value = '保留' + dish.name;
+            document.querySelector('#chat-form').requestSubmit();
+            return dish.id;
+        })()""")
+        assert client.evaluate("window.NutriCampus.state.conditions.required_ids") == [locked_in_chat]
+        assert client.evaluate("window.__task011ChatBodies.length") == chat_count
+        assert client.evaluate("JSON.stringify(window.NutriCampus.state.currentPlan.ids)") == before_knowledge
+        assert client.evaluate("!document.querySelector('.swap-preview-card')")
+        client.evaluate("""document.querySelector('[data-action="toggle-required"]').click()""")
+        assert not client.evaluate("window.NutriCampus.state.conditions.required_ids")
+
+        client.evaluate("""(() => {
+            const underlying = window.fetch.bind(window);
+            window.__referencePlanRequests = [];
+            window.fetch = async (url, options = {}) => {
+              if (String(url).endsWith('/api/chat')) {
+                const body = JSON.parse(options.body);
+                const { budget_fen, canteen, taste, goal, prefs, excluded_ids } = body;
+                return new Response(JSON.stringify({
+                  status: 'infeasible', mode: 'rule', plans: [], events: [], warnings: [],
+                  no_solution_reason: 'ingredient_information',
+                  confirmed_conditions: { budget_fen, canteen, taste, goal, prefs, excluded_ids,
+                    required_ids: body.recommendation_context.required_ids }
+                }), { headers: { 'Content-Type': 'application/json' } });
+              }
+              if (String(url).endsWith('/api/plan')) {
+                window.__referencePlanRequests.push(JSON.parse(options.body));
+              }
+              return underlying(url, options);
+            };
+            document.querySelector('[data-current-budget]').click();
+            document.querySelector('#chat-form').requestSubmit();
+        })()""")
+        client.wait_for("document.querySelector('#assistant-thread').innerText.includes('已按你选择的配料参考模式找到餐盘')", timeout=20)
+        reference_request = client.evaluate("window.__referencePlanRequests[0]")
+        assert reference_request["preference_basis"] == "reference" and "noEgg" in reference_request["prefs"]
+        assert reference_request["budget_fen"] == 1500
+        excluded_in_reference_swap = client.evaluate("""(() => {
+            const items = window.NutriCampus.state.currentPlan.items;
+            const dish = items.find(item => item.category === '配菜') || items[0];
+            document.querySelector('#chat-input').value = '换掉' + dish.name;
+            document.querySelector('#chat-form').requestSubmit();
+            return dish.id;
+        })()""")
+        client.wait_for("Boolean(document.querySelector('.swap-preview-card'))", timeout=20)
+        swap_request = client.evaluate("window.__referencePlanRequests[1]")
+        assert swap_request["prefs"] == reference_request["prefs"]
+        assert swap_request["budget_fen"] == 1500
+        assert excluded_in_reference_swap in swap_request["excluded_ids"]
+        assert excluded_in_reference_swap not in client.evaluate("window.NutriCampus.state.preview.afterPlan.ids")
+        client.evaluate("document.querySelector('[data-swap-action=\"apply\"]').click()")
+        assert excluded_in_reference_swap not in client.evaluate("window.NutriCampus.state.currentPlan.ids")
+        client.evaluate("""(() => {
+            document.querySelector('#confirmed-ingredients-only').click();
+            document.querySelector('[data-current-budget]').click();
+            document.querySelector('#chat-form').requestSubmit();
+        })()""")
+        client.wait_for("window.NutriCampus.state.busy === false", timeout=20)
+        assert client.evaluate("window.__referencePlanRequests.length") == 2
+        client.evaluate("document.querySelector('#confirmed-ingredients-only').click()")
         client.evaluate(
             """(() => {
               const underlying = window.fetch.bind(window);
