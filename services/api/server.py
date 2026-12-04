@@ -61,7 +61,7 @@ class APIHandler(BaseHTTPRequestHandler):
 
     def menu_snapshot(self):
         if self.menu_mode == "campus":
-            return campus_menu.menu()
+            return campus_menu.enriched_menu()
         if self.menu_mode == "demo":
             return [{key: row[key] for key in core.COLUMNS}
                     for row in sorted(core._demo_rows(), key=lambda row: row["id"])]
