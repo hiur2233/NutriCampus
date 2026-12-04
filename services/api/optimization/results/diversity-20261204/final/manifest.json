@@ -1,0 +1,44 @@
+{
+  "kind": "campus_reference",
+  "supply": "unknown",
+  "human_verified": false,
+  "import": {
+    "raw": 1479,
+    "imported": 1197,
+    "retained_candidates": 282,
+    "candidate_reasons": {
+      "分类待确认": 160,
+      "缺少有效固定金额": 5,
+      "缺少明确的份价或整套价格": 116,
+      "加量项，独立供应未确认": 1
+    },
+    "by_canteen": {
+      "养贤府": {
+        "主食": 136,
+        "蔬菜": 23,
+        "套餐": 220,
+        "配菜": 388
+      },
+      "家和堂": {
+        "配菜": 67,
+        "套餐": 307,
+        "主食": 44,
+        "蔬菜": 12
+      }
+    },
+    "by_review_state": {
+      "needs_review": 1197
+    }
+  },
+  "snapshot_sha256": "ba1d7fb99deb1f294eae4d24ed3777210f61d623be1ff3d5a3488e08a2eed480",
+  "git_base": "0e2bf9e3d36c1ce1783da5e7e14d2412d9ed6d6a",
+  "python": "3.12.16",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "repeat": 3,
+  "time_limit_s": 2,
+  "threads": 1,
+  "seed": 0,
+  "baseline_sha256": "4731aa0d1696576cbc9985d9c90853483d0cd06af34acc1de4daa3f8f02f3c2c",
+  "solver_sha256": "637ca896b03e363ca3d64d78edc4c96cec13946ad7b2b1aeec1149f928dcd571",
+  "runner_sha256": "a036261194bd5fb446d4005db2acfa87e2d408338bdfe9b9308a0da4f89d1617"
+}

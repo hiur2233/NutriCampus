@@ -1,0 +1,4 @@
+Chat integration degraded (TimeoutError)
+Chat integration degraded (TimeoutError)
+Chat integration degraded (TimeoutError)
+21 cases, 63 measured, 63 passed, 63 blocked; services/api/optimization/results/budget-first-20261204/frozen-legacy

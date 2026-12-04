@@ -1,0 +1,38 @@
+{
+  "before/enumeration": {
+    "observations": 30,
+    "timeouts": 0,
+    "returned_plans": 54,
+    "violations": 0,
+    "mean_ms": 24.907506766665694,
+    "p50_ms": 23.186015000021598,
+    "p95_ms": 41.07659499993588
+  },
+  "before/cp_sat": {
+    "observations": 30,
+    "timeouts": 0,
+    "returned_plans": 54,
+    "violations": 0,
+    "mean_ms": 34.54759436666185,
+    "p50_ms": 24.53715399997236,
+    "p95_ms": 49.91223299998637
+  },
+  "after/enumeration": {
+    "observations": 30,
+    "timeouts": 6,
+    "returned_plans": 42,
+    "violations": 0,
+    "mean_ms": 506.0882848000081,
+    "p50_ms": 154.5632285000238,
+    "p95_ms": 2004.3705609999733
+  },
+  "after/cp_sat": {
+    "observations": 30,
+    "timeouts": 6,
+    "returned_plans": 42,
+    "violations": 0,
+    "mean_ms": 567.2557232000069,
+    "p50_ms": 85.13818250003169,
+    "p95_ms": 3192.4517510000214
+  }
+}

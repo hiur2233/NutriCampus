@@ -1,0 +1,1 @@
+{"run_id": "TASK-010-scale-20261204T013357Z-c53019c0", "attempted": 96, "completed": 71, "failed_or_incomplete": 25, "proved_objective_mismatches": 0, "out": "services/api/optimization/results/diversity-20261204/scale"}

@@ -1,0 +1,54 @@
+{
+  "run_id": "TASK-010-budget-20261204T063038Z-c4bad63f",
+  "base_commit": "d14a43bce246053b255fa3390f2d26ddf6994f32",
+  "pr24_commit": "9055a63",
+  "main_commit": "934ad87",
+  "repeat": 3,
+  "time_limit_s": 2,
+  "seed": 0,
+  "threads": 1,
+  "dataset_kind": "campus_reference",
+  "human_verified": false,
+  "supply": "unknown",
+  "ingredient_facts": "all original labels unknown",
+  "import": {
+    "raw": 1479,
+    "imported": 1197,
+    "retained_candidates": 282,
+    "candidate_reasons": {
+      "分类待确认": 160,
+      "缺少有效固定金额": 5,
+      "缺少明确的份价或整套价格": 116,
+      "加量项，独立供应未确认": 1
+    },
+    "by_canteen": {
+      "养贤府": {
+        "主食": 136,
+        "蔬菜": 23,
+        "套餐": 220,
+        "配菜": 388
+      },
+      "家和堂": {
+        "配菜": 67,
+        "套餐": 307,
+        "主食": 44,
+        "蔬菜": 12
+      }
+    },
+    "by_review_state": {
+      "needs_review": 1197
+    }
+  },
+  "snapshot_sha256": "ba1d7fb99deb1f294eae4d24ed3777210f61d623be1ff3d5a3488e08a2eed480",
+  "python": "3.12.16",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "source_sha256": {
+    "services/api/optimization/solver.py": "c2dd188e023d2d1b644f0211bc6dbbda714351ba43b258a9df71bec2df672aea",
+    "services/api/optimization/budget_policy.py": "4d41811345cfe5c402bb9961a4fa13232cb990677d8f8af9548b56cb86139428",
+    "services/api/optimization/validation.py": "7aab1a8b9c85882174dc0a04db4cb39ada7c2f07344d3bc90c569d10d231b4d1",
+    "services/api/optimization/budget_experiments.py": "caa781c3fa13d7e2f6eaa8a2f825e9d971cdcd290adb7a7cd0d6ee5bae4bf397"
+  },
+  "baseline_sha256": "637ca896b03e363ca3d64d78edc4c96cec13946ad7b2b1aeec1149f928dcd571",
+  "http_forwarder": "proposed C-only test adapter, NOT current production A/D integration; no shared session state",
+  "recent_history": "last 20 displayed plates supplied explicitly per request, includes all three returned plates"
+}

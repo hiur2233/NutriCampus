@@ -1,0 +1,96 @@
+test_bundled_estimates_reach_campus_api_without_changing_food_tags (test_campus_reference.CampusReferenceTest.test_bundled_estimates_reach_campus_api_without_changing_food_tags) ... 127.0.0.1 - - [04/Dec/2026 00:32:59] "GET /api/menu HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:32:59] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:32:59] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:32:59] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:32:59] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:32:59] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:32:59] "POST /api/chat HTTP/1.1" 400 -
+ok
+test_http_campus_and_demo_switch (test_campus_reference.CampusReferenceTest.test_http_campus_and_demo_switch) ... 127.0.0.1 - - [04/Dec/2026 00:33:00] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:00] "GET /api/status HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:00] "GET /api/menu HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:00] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:00] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:00] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:00] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:00] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:00] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:00] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:00] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:00] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:00] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:00] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:00] "GET /api/status HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:00] "GET /api/menu HTTP/1.1" 200 -
+ok
+test_large_pool_routes_without_truncating (test_campus_reference.CampusReferenceTest.test_large_pool_routes_without_truncating) ... 127.0.0.1 - - [04/Dec/2026 00:33:01] "GET /api/menu HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:01] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:01] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:01] "POST /api/plan HTTP/1.1" 200 -
+ok
+test_missing_campus_never_uses_demo (test_campus_reference.CampusReferenceTest.test_missing_campus_never_uses_demo) ... 127.0.0.1 - - [04/Dec/2026 00:33:02] "GET /api/menu HTTP/1.1" 503 -
+ok
+test_reference_eligibility_and_rollback (test_campus_reference.CampusReferenceTest.test_reference_eligibility_and_rollback) ... ok
+test_live_mock_fail_unknown_and_timezone (test_evidence_summary.ReportsTest.test_live_mock_fail_unknown_and_timezone) ... ok
+test_spreadsheet_formula_is_neutralized (test_evidence_summary.ReportsTest.test_spreadsheet_formula_is_neutralized) ... ok
+test_bad_cases (test_evidence_validation.EvidenceValidation.test_bad_cases) ... ok
+test_conflicting_duplicate (test_evidence_validation.EvidenceValidation.test_conflicting_duplicate) ... ok
+test_fixture_outside_evidence_ignored (test_evidence_validation.EvidenceValidation.test_fixture_outside_evidence_ignored) ... ok
+test_non_utf8_and_duplicate_fields (test_evidence_validation.EvidenceValidation.test_non_utf8_and_duplicate_fields) ... ok
+test_real_run_duplicate (test_evidence_validation.EvidenceValidation.test_real_run_duplicate) ... ok
+test_unassigned_task (test_evidence_validation.EvidenceValidation.test_unassigned_task) ... ok
+test_valid_and_dedup (test_evidence_validation.EvidenceValidation.test_valid_and_dedup) ... ok
+test_adapter_errors_do_not_disappear_from_denominator (test_experiment_runner.EvaluationTest.test_adapter_errors_do_not_disappear_from_denominator) ... ok
+test_paired_intent_does_not_share_gold_or_mutable_input (test_experiment_runner.EvaluationTest.test_paired_intent_does_not_share_gold_or_mutable_input) ... ok
+test_rag_separates_fact_recall_from_citation_match (test_experiment_runner.EvaluationTest.test_rag_separates_fact_recall_from_citation_match) ... ok
+test_real_baseline_with_unavailable_treatments (test_experiment_runner.EvaluationTest.test_real_baseline_with_unavailable_treatments) ... Chat integration degraded (TimeoutError)
+ok
+test_workflow_checks_exclusions_and_stated_prices (test_experiment_runner.EvaluationTest.test_workflow_checks_exclusions_and_stated_prices) ... ok
+test_formal_knowledge_corpus_preserves_citations_and_abstentions (test_freeze_integration.FreezeIntegrationTests.test_formal_knowledge_corpus_preserves_citations_and_abstentions) ... ok
+test_full_catalog_stays_local_and_solver_events_reach_chat (test_freeze_integration.FreezeIntegrationTests.test_full_catalog_stays_local_and_solver_events_reach_chat) ... ok
+test_product_knowledge_route_abstains_on_empty_approved_corpus (test_freeze_integration.FreezeIntegrationTests.test_product_knowledge_route_abstains_on_empty_approved_corpus) ... 127.0.0.1 - - [04/Dec/2026 00:33:03] "POST /api/knowledge HTTP/1.1" 200 -
+ok
+test_ambiguous_json_does_not_reach_solver (test_http.HTTPTests.test_ambiguous_json_does_not_reach_solver) ... 127.0.0.1 - - [04/Dec/2026 00:33:04] "POST /api/plan HTTP/1.1" 400 -
+127.0.0.1 - - [04/Dec/2026 00:33:04] "POST /api/plan HTTP/1.1" 400 -
+127.0.0.1 - - [04/Dec/2026 00:33:04] "POST /api/plan HTTP/1.1" 400 -
+ok
+test_contract_fields_and_exclusions (test_http.HTTPTests.test_contract_fields_and_exclusions) ... 127.0.0.1 - - [04/Dec/2026 00:33:04] "POST /api/plan HTTP/1.1" 200 -
+ok
+test_error_handling_and_degradation (test_http.HTTPTests.test_error_handling_and_degradation) ... 127.0.0.1 - - [04/Dec/2026 00:33:04] "GET /api/status HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:04] "POST /api/plan HTTP/1.1" 400 -
+127.0.0.1 - - [04/Dec/2026 00:33:04] "POST /api/plan HTTP/1.1" 400 -
+127.0.0.1 - - [04/Dec/2026 00:33:04] "POST /api/plan HTTP/1.1" 400 -
+127.0.0.1 - - [04/Dec/2026 00:33:04] "POST /api/plan HTTP/1.1" 400 -
+127.0.0.1 - - [04/Dec/2026 00:33:04] "POST /api/plan HTTP/1.1" 415 -
+127.0.0.1 - - [04/Dec/2026 00:33:04] "POST /api/plan HTTP/1.1" 413 -
+127.0.0.1 - - [04/Dec/2026 00:33:04] "POST /api/chat HTTP/1.1" 400 -
+127.0.0.1 - - [04/Dec/2026 00:33:04] "POST /api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:04] "POST /api/menu-preview HTTP/1.1" 503 -
+ok
+test_menu_plan_and_hard_constraints (test_http.HTTPTests.test_menu_plan_and_hard_constraints) ... 127.0.0.1 - - [04/Dec/2026 00:33:04] "GET /api/menu HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:04] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:04] "POST /api/plan HTTP/1.1" 200 -
+ok
+test_agent_cannot_relax_confirmed_exclusions (test_integration.IntegrationTests.test_agent_cannot_relax_confirmed_exclusions) ... Chat integration degraded (InvalidResult)
+ok
+test_env_file_precedence_and_safe_default (test_integration.IntegrationTests.test_env_file_precedence_and_safe_default) ... ok
+test_import_dry_run_and_invalid_replacements (test_integration.IntegrationTests.test_import_dry_run_and_invalid_replacements) ... ok
+test_optimizer_and_agent_failure (test_integration.IntegrationTests.test_optimizer_and_agent_failure) ... Optimizer fell back to baseline (TimeoutError)
+Chat integration degraded (TimeoutError)
+ok
+test_optimizer_validation_failure_keeps_confirmed_exclusions (test_integration.IntegrationTests.test_optimizer_validation_failure_keeps_confirmed_exclusions) ... Optimizer fell back to baseline (RuntimeError)
+ok
+test_preview_is_draft_and_never_imports (test_integration.IntegrationTests.test_preview_is_draft_and_never_imports) ... ok
+test_same_origin_asset_agent_and_optimizer (test_integration.IntegrationTests.test_same_origin_asset_agent_and_optimizer) ... ok
+test_merged_backend_workflow_and_frontend (test_merged_components.MergedComponentTest.test_merged_backend_workflow_and_frontend) ... 127.0.0.1 - - [04/Dec/2026 00:33:07] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:07] "GET /api/menu HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:07] "POST /api/plan HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:07] "POST /api/chat HTTP/1.1" 200 -
+127.0.0.1 - - [04/Dec/2026 00:33:07] "POST /api/menu-preview HTTP/1.1" 503 -
+ok
+test_clean_offline_launch (test_offline_start.OfflineStartTest.test_clean_offline_launch) ... ok
+
+----------------------------------------------------------------------
+Ran 35 tests in 9.559s
+
+OK
