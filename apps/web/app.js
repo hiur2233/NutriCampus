@@ -412,7 +412,9 @@ function bindEvents() {
     const button = event.target.closest("[data-prompt]");
     if (!button) return;
     state.manualSwapTargetId = null;
-    dom["chat-input"].value = button.dataset.prompt;
+    dom["chat-input"].value = button.hasAttribute("data-current-budget")
+      ? `预算${formatFen(state.conditions.budget_fen)}元，${button.dataset.prompt}`
+      : button.dataset.prompt;
     dom["chat-input"].focus();
   });
 
@@ -971,6 +973,9 @@ function selectPlan(index) {
 }
 
 function renderResults() {
+  const categories = new Set(state.currentPlan?.items.map((dish) => dish.category));
+  dom["quick-prompts"].querySelector("[data-needs-plate]").hidden =
+    !categories.has("主食") || !categories.has("配菜");
   const result = state.result;
   if (!result) {
     dom["candidate-tabs"].innerHTML = "";
@@ -1491,28 +1496,36 @@ async function askKnowledge() {
   result.textContent = "正在检索已复核资料…";
   try {
     const { payload } = await api.knowledge(question);
-    const mode = payload.abstained ? "" : payload.mode === "live_model" || payload.mode === "live"
-      ? "模型按来源回答 · " : "离线资料摘录 · ";
-    result.textContent = `${mode}${payload.answer}`;
-    for (const source of payload.sources || []) {
-      const url = new URL(source.url);
-      if (url.protocol !== "https:" || url.username || url.password) continue;
-      const item = document.createElement("li");
-      const link = document.createElement("a");
-      link.href = url.href;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.textContent = `${source.id} · ${source.title}`;
-      item.append(link, ` · ${source.scope}`);
-      if (source.source_access_status === "http_verified_tls_warning") {
-        item.append(" · 原站通过 HTTP 复核，HTTPS 有证书警告");
-      }
-      sources.append(item);
-    }
+    result.textContent = knowledgeAnswerText(payload);
+    appendKnowledgeSources(sources, payload.sources);
   } catch (error) {
     result.textContent = error.message;
   } finally {
     button.disabled = false;
+  }
+}
+
+function knowledgeAnswerText(payload) {
+  if (payload.abstained) return payload.answer;
+  const mode = ["live", "live_model"].includes(payload.mode) ? "模型按来源回答" : "离线资料摘录";
+  return `${mode} · ${payload.answer}`;
+}
+
+function appendKnowledgeSources(list, sources = []) {
+  for (const source of sources) {
+    const url = URL.canParse(source.url) ? new URL(source.url) : null;
+    if (!url || url.protocol !== "https:" || url.username || url.password) continue;
+    const item = document.createElement("li");
+    const link = document.createElement("a");
+    link.href = url.href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = `${source.id} · ${source.title}`;
+    item.append(link, ` · ${source.scope}`);
+    if (source.source_access_status === "http_verified_tls_warning") {
+      item.append(" · 原站通过 HTTP 复核，HTTPS 有证书警告");
+    }
+    list.append(item);
   }
 }
 
@@ -1835,6 +1848,71 @@ function applyGeneratedResultDirectly(result, meta, endpoint, payload, message, 
   if (message) appendAssistantMessage(message);
 }
 
+function isKnowledgeQuestion(text) {
+  return /[？?]|什么是|为什么|有哪些|怎么理解|有何区别|怎么样|哪些食物|有多少|有什么作用/.test(text)
+    && /膳食|饮食|营养|食物|蛋白质|高蛋白|脂肪|碳水|纤维|运动|训练|食材|吃什么/.test(text)
+    && !/预算|食堂|餐盘|保留|换掉|换一道|配一餐|配餐|点菜|下单/.test(text);
+}
+
+async function askKnowledgeInChat(question) {
+  appendMessage("user", question);
+  dom["chat-input"].value = "";
+  if (/^(?:一般)?(?:饮食|营养)?知识[。！!？?]?$/.test(question)) {
+    appendAssistantMessage("你想了解什么饮食知识？可以问「什么是高蛋白食物？」");
+    return;
+  }
+  const loading = appendMessage("assistant", "正在检索已复核资料…", true);
+  const requestId = ++state.requestSequence;
+  setBusy(true);
+  try {
+    const { payload } = await api.knowledge(question);
+    if (requestId !== state.requestSequence) return;
+    const message = appendMessage("assistant", escapeHTML(knowledgeAnswerText(payload)));
+    const sources = document.createElement("ul");
+    appendKnowledgeSources(sources, payload.sources);
+    if (sources.childElementCount) message.lastElementChild.append(sources);
+    dom["assistant-thread"].scrollTop = dom["assistant-thread"].scrollHeight;
+  } catch (error) {
+    if (requestId === state.requestSequence) appendChatError(`知识问答失败：${error.message}`, question);
+  } finally {
+    removeLoadingMessage(loading);
+    if (requestId === state.requestSequence) setBusy(false);
+  }
+}
+
+function handleKeepOnly(text) {
+  const match = /^(?:请)?(?:保留|留下|别换|不要换)\s*([^，。；,.!?！？]+)[。！!]?$/u.exec(text);
+  if (!match) return false;
+  const label = match[1].trim();
+  if (/换掉|换成|换一道|预算|不吃/.test(label)) return false;
+  const dishes = (state.currentPlan?.items || []).filter((dish) =>
+    dish.name === label || dish.category === label
+  );
+  appendMessage("user", text);
+  dom["chat-input"].value = "";
+  state.manualSwapTargetId = null;
+  if (dishes.length !== 1) {
+    appendAssistantMessage("请先生成餐盘，再说要保留的完整菜名，或点击餐盘上的锁定按钮。");
+    return true;
+  }
+  const [dish] = dishes;
+  if (state.conditions.excluded_ids.includes(dish.id)) {
+    appendAssistantMessage(`「${dish.name}」已在排除条件里，请先确认要保留还是排除。`);
+    return true;
+  }
+  if (!state.conditions.required_ids.includes(dish.id)) {
+    if (state.conditions.required_ids.length >= 3) {
+      appendAssistantMessage("当前已锁定三道菜，请先取消其中一道再锁定。");
+      return true;
+    }
+    state.preview = null;
+    dom["swap-preview"].innerHTML = "";
+    toggleRequiredDish(dish.id);
+  }
+  appendAssistantMessage(`已锁定「${dish.name}」。后续配餐会保留它，当前餐盘保持原样。`);
+  return true;
+}
+
 async function previewSwap(rawText) {
   const text = rawText.trim();
   if (!text) {
@@ -1847,12 +1925,16 @@ async function previewSwap(rawText) {
     return;
   }
   if (state.busy) return;
+  if (isKnowledgeQuestion(text) || /^(?:一般)?(?:饮食|营养)?知识[。！!？?]?$/.test(text)) {
+    await askKnowledgeInChat(text);
+    return;
+  }
+  if (handleKeepOnly(text)) return;
 
   const basePlan = state.currentPlan;
   const understanding = interpretRequest(text, basePlan, state.menu);
   const requestConditions = conditionsForRequest(understanding);
-  // Chat and its rule fallback use confirmed ingredient information.
-  const requestPreferenceBasis = "strict";
+  const requestPreferenceBasis = currentPreferenceBasis(requestConditions);
   const protectedIds = [...new Set([
     ...understanding.preserveIds,
     ...requestConditions.required_ids
@@ -1882,8 +1964,8 @@ async function previewSwap(rawText) {
     previous_ids: previousIds,
     excluded_ids: excludedIds,
     text
-  }, requestConditions, requestPreferenceBasis);
-  const requestSignature = state.recommendationSignature;
+  }, requestConditions, "strict");
+  let requestSignature = state.recommendationSignature;
 
   try {
     let chatResult;
@@ -1919,7 +2001,7 @@ async function previewSwap(rawText) {
           understanding,
           confirmedConditions: confirmedConditionsFromResult(chatResult, chatPayload),
           requestConditions,
-          preferenceBasis: requestPreferenceBasis
+          preferenceBasis: "strict"
         });
         showSwapPreview(preview);
         removeLoadingMessage(loading);
@@ -1939,7 +2021,12 @@ async function previewSwap(rawText) {
       return;
     }
 
-    if (chatResult.status === "infeasible") {
+    const accepted = confirmedConditionsFromResult(chatResult, chatPayload);
+    const referenceFallback = chatResult.status === "infeasible"
+      && chatResult.no_solution_reason === "ingredient_information"
+      && accepted && currentPreferenceBasis(accepted) === "reference";
+
+    if (chatResult.status === "infeasible" && !referenceFallback) {
       rememberRequest(chatMeta, "POST /api/chat", chatPayload, chatResult);
       renderEvents(chatResult.events || [], state.lastRequest);
       removeLoadingMessage(loading);
@@ -1948,7 +2035,7 @@ async function previewSwap(rawText) {
       return;
     }
 
-    if (state.status?.model_configured || state.adapterMode === "mock") {
+    if (!referenceFallback && (state.status?.model_configured || state.adapterMode === "mock")) {
       rememberRequest(chatMeta, "POST /api/chat", chatPayload, chatResult);
       renderEvents(chatResult.events || [], state.lastRequest);
       removeLoadingMessage(loading);
@@ -1958,9 +2045,17 @@ async function previewSwap(rawText) {
     }
 
     const target = requestTarget;
-    const fallback = basePlan && target
-      ? buildRuleFallbackPayload(chatPayload, basePlan, target, state.menu, understanding)
-      : { ...chatPayload, previous_ids: [...(basePlan?.ids || [])] };
+    const fallbackConditions = referenceFallback ? accepted : requestConditions;
+    const fallback = referenceFallback
+      ? getConditionsPayload({}, accepted, "reference")
+      : basePlan && target
+        ? buildRuleFallbackPayload(chatPayload, basePlan, target, state.menu, understanding)
+        : { ...chatPayload, previous_ids: [...(basePlan?.ids || [])] };
+    const fallbackBasis = referenceFallback ? "reference" : requestPreferenceBasis;
+    if (fallbackBasis === "reference") {
+      fallback.preference_basis = "reference";
+    }
+    requestSignature = state.recommendationSignature;
     const response = await api.plan(fallback);
     if (requestId !== state.requestSequence || requestSignature !== state.recommendationSignature) {
       removeLoadingMessage(loading);
@@ -1980,30 +2075,36 @@ async function previewSwap(rawText) {
           target,
           understanding,
           confirmedConditions: confirmedConditionsFromResult(planResult, fallback),
-          requestConditions,
-          preferenceBasis: requestPreferenceBasis
+          requestConditions: fallbackConditions,
+          preferenceBasis: fallbackBasis
         });
         showSwapPreview(preview);
-        appendAssistantMessage(`对话服务未启用，已明确降级为“${target.dish.name}”的规则换菜预览。事件来自本次 /api/plan 响应。`);
+        appendAssistantMessage(referenceFallback
+          ? "已按你选择的配料参考模式找到换菜方案。预算、忌口和锁定仍生效，确认后才应用。"
+          : `对话服务未启用，已明确降级为“${target.dish.name}”的规则换菜预览。事件来自本次 /api/plan 响应。`);
       } else {
         applyGeneratedResultDirectly(
           planResult,
           response.meta,
           "POST /api/plan",
           fallback,
-          "对话服务未启用，已按上方条件摘要生成规则餐盘；这不是模型生成内容。",
-          requestConditions
+          referenceFallback
+            ? "已按你选择的配料参考模式找到餐盘。预算、忌口和锁定仍生效，实际配料以食堂为准。"
+            : "对话服务未启用，已按上方条件摘要生成规则餐盘；这不是模型生成内容。",
+          fallbackConditions
         );
       }
       renderSourceSummary();
     } else {
       rememberRequest(response.meta, "POST /api/plan", fallback, planResult);
       renderEvents(planResult.events || [], state.lastRequest);
-      state.result = planResult;
-      state.selectedPlanIndex = 0;
-      state.currentPlan = null;
-      renderResults();
-      renderOverview();
+      if (!referenceFallback) {
+        state.result = planResult;
+        state.selectedPlanIndex = 0;
+        state.currentPlan = null;
+        renderResults();
+        renderOverview();
+      }
       appendAssistantMessage(`当前规则下仍没有可行方案。${(planResult.warnings || []).join("；") || "请尝试调整预算、食堂或排除条件。"}`);
     }
   } catch (error) {
