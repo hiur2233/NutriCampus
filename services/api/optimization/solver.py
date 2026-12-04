@@ -1,4 +1,4 @@
-"""Bounded exact enumeration and Boolean CP-SAT with the same lexicographic goal."""
+"""Shared CP-SAT constraints, frozen research ranking and budget-first product entry."""
 from collections import Counter, defaultdict
 from copy import deepcopy
 import itertools
@@ -75,13 +75,16 @@ def _ordered(items):
     return sorted(items, key=lambda d: (order[d["category"]], d["id"]))
 
 
-def _prepare(dishes, c, prune):
+def _prepare(dishes, c, prune, *, required=(), history_count=0):
     """Hard bounds followed by three interchangeable records per signature.
 
     Exact price is retained; representatives favor distinct semantic names.
     Cheaper records cannot dominate budget-band alternatives, nor can same-name
     IDs imply diversity. Only two prior plates exist at the third selection,
-    so three round-robin representatives preserve conditional optimum values. No global top-K or price-bin approximation is used.
+    so three round-robin representatives preserve conditional optimum values.
+    The product policy keeps history_count+3 representatives and isolates
+    explicit required IDs; each earlier semantic plate occupies at most one
+    name per category/signature. Exact price levels are never truncated.
     """
     if type(prune) is not bool:
         raise ValueError("prune 应为布尔值")
@@ -110,7 +113,7 @@ def _prepare(dishes, c, prune):
         for d in feasible:
             key = (d["canteen"], d["category"], d["spicy"] is True,
                    _preference([d], c["goal"]), d["id"] in c["previous"],
-                   d["price_fen"])
+                   d["price_fen"], d["id"] in required)
             groups[key].append(d)
         reduced = []
         for group in groups.values():
@@ -122,9 +125,9 @@ def _prepare(dishes, c, prune):
             # unused name always exists; with fewer names the spare IDs preserve
             # no-good alternatives when their overlap counts tie.
             leaders = [sorted(identities[key], key=lambda d: d["id"])
-                       for key in sorted(identities)[:3]]
-            representatives = [group[level] for level in range(3)
-                               for group in leaders if len(group) > level][:3]
+                       for key in sorted(identities)[:history_count+3]]
+            representatives = [group[level] for level in range(history_count+3)
+                               for group in leaders if len(group) > level][:history_count+3]
             reduced.extend(representatives)
     else:
         reduced = feasible
@@ -254,25 +257,8 @@ def solve_enumeration(payload, dishes, *, time_limit_s=2.0, prune=True):
                    time_limit_s=time_limit_s, **facts)
 
 
-def solve_cp_sat(payload, dishes, *, time_limit_s=2.0, seed=0, threads=1, prune=True):
-    """Select one combo OR one of each slot, from one canteen, without enumerating triples."""
-    _options(time_limit_s, seed, threads)
-    started = time.perf_counter()
-    start = time.monotonic()
-    c, dishes = conditions(payload), validate_dishes(dishes)
-    timers = dict.fromkeys(("import", "validation", "filter", "build", "search", "verification", "total"), 0.0)
-    timers["validation"] = (time.perf_counter()-started)*1000
-    mark = time.perf_counter()
-    import_was_cached = "ortools.sat.python.cp_model" in sys.modules
-    cp = _cp_module()
-    timers["import"] = (time.perf_counter()-mark)*1000
-    # Dependency initialization is visible in total latency, not charged as a
-    # failed search. Validation/filter/model/search still share one active budget.
-    deadline = start + time_limit_s + timers["import"]/1000
-    mark = time.perf_counter()
-    eligible, facts = _prepare(dishes, c, prune)
-    timers["filter"] = (time.perf_counter()-mark)*1000
-    mark = time.perf_counter()
+def _build_model(cp, eligible, c):
+    """Shared hard-constraint model for frozen research and product policies."""
     model = cp.CpModel()
     x = [model.new_bool_var(f"dish_{i}") for i in range(len(eligible))]
     triple = model.new_bool_var("three_slot_plate")
@@ -298,6 +284,29 @@ def solve_cp_sat(payload, dishes, *, time_limit_s=2.0, seed=0, threads=1, prune=
         grain = sum(v for v, d in zip(x, eligible)
                     if d["category"] == "主食" and _preference([d], "balanced"))
         preference = protein if c["goal"] == "strength" else protein + grain
+    return model, x, price, keep, preference
+
+
+def solve_cp_sat(payload, dishes, *, time_limit_s=2.0, seed=0, threads=1, prune=True):
+    """Select one combo OR one of each slot, from one canteen, without enumerating triples."""
+    _options(time_limit_s, seed, threads)
+    started = time.perf_counter()
+    start = time.monotonic()
+    c, dishes = conditions(payload), validate_dishes(dishes)
+    timers = dict.fromkeys(("import", "validation", "filter", "build", "search", "verification", "total"), 0.0)
+    timers["validation"] = (time.perf_counter()-started)*1000
+    mark = time.perf_counter()
+    import_was_cached = "ortools.sat.python.cp_model" in sys.modules
+    cp = _cp_module()
+    timers["import"] = (time.perf_counter()-mark)*1000
+    # Dependency initialization is visible in total latency, not charged as a
+    # failed search. Validation/filter/model/search still share one active budget.
+    deadline = start + time_limit_s + timers["import"]/1000
+    mark = time.perf_counter()
+    eligible, facts = _prepare(dishes, c, prune)
+    timers["filter"] = (time.perf_counter()-mark)*1000
+    mark = time.perf_counter()
+    model, x, price, keep, preference = _build_model(cp, eligible, c)
     # keep 0..3; preference 0..2. One higher-priority unit dominates every lower unit.
     primary = ((3-keep)*3 + (2-preference))*(c["budget"]+1) + price
     timers["build"] = (time.perf_counter()-mark)*1000
@@ -392,15 +401,20 @@ def solve_cp_sat(payload, dishes, *, time_limit_s=2.0, seed=0, threads=1, prune=
                    proven=proven, timers=timers, started=started,
                    solver_statuses=statuses, seed=seed, threads=threads,
                    time_limit_s=time_limit_s, import_was_cached=import_was_cached,
-                   model_boolean_variables=len(x)+len(y)+1, **facts)
+                   model_boolean_variables=len(x)+len({d["canteen"] for d in eligible})+1, **facts)
 
 
-def solve(payload, dishes):
-    """A's v1 integration entry: CP-SAT preferred; bounded fallback if unavailable."""
+def solve(payload, dishes, *, recommendation_context=None):
+    """Budget-first product entry, with optional caller-owned session context.
+
+    Legacy solve_cp_sat/solve_enumeration remain frozen research entry points.
+    A/D must explicitly forward the keyword to enable session rotation/locks.
+    """
+    from .budget_policy import solve_budget
     try:
-        return solve_cp_sat(payload, dishes)
+        return solve_budget(payload, dishes, backend="cp_sat", recommendation_context=recommendation_context)
     except ImportError:
-        result = solve_enumeration(payload, dishes)
+        result = solve_budget(payload, dishes, backend="enumeration", recommendation_context=recommendation_context)
         result["warnings"].append("OR-Tools 不可用，本次使用有时限的精确枚举备用方案。")
         result["events"].insert(0, {"node": "cp_sat", "status": "skipped", "detail": "可选 OR-Tools 依赖不可用"})
         return result

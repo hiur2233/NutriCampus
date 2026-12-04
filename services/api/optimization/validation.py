@@ -125,7 +125,7 @@ def validate_dishes(dishes, *, copy=True):
     return deepcopy(dishes) if copy else dishes
 
 
-def validate_plan(ids, payload, dishes):
+def validate_plan(ids, payload, dishes, *, required_ids=()):
     """Recheck all hard constraints independently using authoritative prices.
 
     Invalid conditions or menu facts raise ValueError. Malformed/unknown plan
@@ -140,6 +140,8 @@ def validate_plan(ids, payload, dishes):
 
     items = [inventory[identifier] for identifier in ids]
     violations = []
+    if not set(required_ids).issubset(ids):
+        violations.append("缺少用户明确保留的菜品")
     if len(set(ids)) != len(ids):
         violations.append("重复菜品")
     categories = sorted(dish["category"] for dish in items)

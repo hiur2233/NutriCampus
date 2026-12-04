@@ -1,0 +1,62 @@
+{
+  "run_id": "TASK-010-budget-20261204T063038Z-c4bad63f",
+  "observations": 74,
+  "timeouts": 0,
+  "returned_plans": 222,
+  "violating_plans": 0,
+  "variants": {
+    "budget_cp_sat": {
+      "observations": 18,
+      "timeouts": 0,
+      "mean_ms": 52.76293055555925,
+      "p50_ms": 51.92600750001475,
+      "p95_ms": 78.8300540000364
+    },
+    "budget_enumeration": {
+      "observations": 18,
+      "timeouts": 0,
+      "mean_ms": 287.01350694444096,
+      "p50_ms": 227.714949000017,
+      "p95_ms": 679.7060709999414
+    },
+    "cp_sat": {
+      "observations": 5,
+      "timeouts": 0,
+      "mean_ms": 60.81060540002454,
+      "p50_ms": 59.58003299997472,
+      "p95_ms": 79.79812600001424,
+      "unique_first_plates_in_five": 5
+    },
+    "current_http": {
+      "observations": 5,
+      "timeouts": 0,
+      "mean_ms": 114.1407289999961,
+      "p50_ms": 98.6177620000035,
+      "p95_ms": 165.28343599998152,
+      "unique_first_plates_in_five": 1
+    },
+    "enumeration": {
+      "observations": 5,
+      "timeouts": 0,
+      "mean_ms": 298.5457181999891,
+      "p50_ms": 332.2644920000357,
+      "p95_ms": 383.97393399998236,
+      "unique_first_plates_in_five": 5
+    },
+    "pr24": {
+      "observations": 18,
+      "timeouts": 0,
+      "mean_ms": 63.391059555543606,
+      "p50_ms": 44.66886599999498,
+      "p95_ms": 373.2944130000533
+    },
+    "proposed_context_forwarder": {
+      "observations": 5,
+      "timeouts": 0,
+      "mean_ms": 257.23150920000535,
+      "p50_ms": 246.64874800009784,
+      "p95_ms": 294.9692489999052,
+      "unique_first_plates_in_five": 5
+    }
+  }
+}

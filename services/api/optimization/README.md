@@ -1,5 +1,8 @@
 # TASK-010 · C 组优化模块
 
+> **2026-12-04 · PR24 后续更新：产品 `solve` 已改为预算优先。** 前两盘接近可行价格上限，省钱盘最后；会话历史与明确保留使用内部 `recommendation_context` 关键词。A/D 尚需批准公共传递方式，当前网页不带历史仍会重复。完整验收与提案见 [BUDGET-FIRST-HANDOFF.md](BUDGET-FIRST-HANDOFF.md)。直接 `solve_cp_sat` / `solve_enumeration` 保持 TASK-006 冻结研究排序；不要把其旧目标成绩当成产品新策略成绩。
+
+
 第二阶段首次基线：main `6eda46d25267841e44fc7bb903e9fe45b42e2917`；后续已同步 PR #13 的 main `fd397717ad1c0826edb65e5eafa8ab7d03ff5092`。第一阶段历史基线为 `7e684c9`。
 复用 A 的 `core._preference`、`core._nutrition` 和 V3 演示菜单，不改动 A 的服务、公共合同、共享依赖或 B/D/E 功能。
 
@@ -42,7 +45,7 @@ check = validate_plan(result['plans'][0]['ids'], payload, dishes)
 
 每条记录最多一次；`sum(y_c)=1`、`x_i <= y_canteen(i)` 保证同一食堂。过滤并在独立校验器重新检查预算、允许食堂、供应 `is True`、排除 ID、明确不含配料标签 `is False`；未知标签不得满足明确排除。不辣要求每道菜明确非辣，想吃辣要求餐盘至少一道明确辣菜。未知 ID 不可成为结果。价格由权威菜单重新求和，不采用生成结果中的自报价。
 
-首选方案最小化目标元组 `(-K, -G, P)`：K 为保留 `previous_ids` 的菜数（0..3），G 直接继承 A 的运动目标类别偏好（0..2），P 为整数分。strength 优先可辨识蛋白质来源配菜；activity 优先三类结构；balanced 加上谷薯类别线索。该分值是菜名/标签的教育性代理，不是实测营养量，也不构成个人营养达标目标。
+**下述仅适用于冻结研究入口，不是当前产品 `solve` 的展示顺序。** 首选方案最小化目标元组 `(-K, -G, P)`：K 为保留 `previous_ids` 的菜数（0..3），G 直接继承 A 的运动目标类别偏好（0..2），P 为整数分。strength 优先可辨识蛋白质来源配菜；activity 优先三类结构；balanced 加上谷薯类别线索。该分值是菜名/标签的教育性代理，不是实测营养量，也不构成个人营养达标目标。
 
 首选 CP-SAT 使用等价标量 `((3-K)*3+(2-G))*(budget_fen+1)+P`，保留 TASK-006 首选目标协议。最多返回三个方案，每次完整 no-good 排除已选 ID 集合。2026-12-04 按 B 反馈调整备选：先保留原菜与类别偏好，再最小化与已选餐盘的同名菜重叠，随后接近不同预算档位，最终同分选低价。菜品身份为 `(食堂, 类别, 去空白且忽略大小写的菜名)`，同名菜换档口/ID不计作新搭配；不推断同名菜配方完全一致。
 
@@ -126,3 +129,9 @@ TASK-006 CLI 保留 A 内置枚举，使用 `scale_experiments:cp_sat_evaluate` 
 ## B 反馈修复与跨组联调（2026-12-04）
 
 见 [DIVERSITY-HANDOFF.md](DIVERSITY-HANDOFF.md)。无解时新增预算无关的配料候选计数；在食堂/供应/排除/口味范围内，若不考虑价格仍没有明确满足食材排除的菜，警告提高预算不能补足未知配料。已确认安全但超预算的菜存在时，不给出这种绝对结论。A 会提前过滤部分参考菜单，C 接到空列表时不能恢复被剔除原因；需 A/D 根据完整菜单或过滤统计向用户说明。未修改其他组文件。
+
+## 预算优先产品验收
+
+`python -m services.api.optimization.budget_experiments --out test-results/budget-new --baseline services/api/optimization/results/budget-first-20261204/pr24-solver.py --repeat 3`
+
+保存独立可行总价审计、15/20/30 元对照、两后端五轮记录、原样 HTTP 与受控转发 HTTP 的差异。输出目录不得已存在。严格未知配料不放宽，称重价格不转换；只认显式 required_ids 为硬保留，previous_ids 是价格等优时的提示。A/D 批准并接入会话字段之前，不能声称网页轮换完成。

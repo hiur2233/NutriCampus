@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from services.api import campus_menu
+from services.api import campus_menu, campus_nutrition, core
 from services.api.optimization import solve, solve_cp_sat, validate_plan
 from services.api.integrations import Integrations
 from services.api.server import APIHandler
@@ -80,8 +80,9 @@ class AuthorizedCampusSnapshotTests(unittest.TestCase):
             thread.start()
             try:
                 results = []
-                for budget in (500, 3000):
-                    payload = {"canteen": "家和堂", "budget_fen": budget}
+                previous = []
+                for budget in (1500, 2000, 3000):
+                    payload = {"canteen": "家和堂", "budget_fen": budget, "prefs": [], "taste": "all", "previous_ids": previous}
                     conn = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
                     try:
                         with patch("services.api.integrations.core.plan", side_effect=AssertionError("must call C")):
@@ -95,16 +96,40 @@ class AuthorizedCampusSnapshotTests(unittest.TestCase):
                         for plan in result["plans"]:
                             self.assertTrue(validate_plan(plan["ids"], payload, self.rows)["pass"])
                             self.assertTrue(all(d["available"] is None for d in plan["items"]))
-                            self.assertEqual(plan["nutrition"]["method"], "unknown")
+                            expected_nutrition = campus_nutrition.for_plan(plan["items"]) or core._nutrition(plan["items"])
+                            self.assertEqual(plan["nutrition"], expected_nutrition)
+                            if plan["nutrition"]["method"] == campus_nutrition.METHOD:
+                                self.assertIn("参考份量", "".join(result["warnings"]))
+                        previous = result["plans"][0]["ids"]
                         results.append(result)
                     finally:
                         conn.close()
-                self.assertEqual([p["price_fen"] for p in results[0]["plans"]], [500]*3)
-                self.assertEqual([p["price_fen"] for p in results[1]["plans"]], [500, 1700, 2200])
+                self.assertEqual([[p["price_fen"] for p in r["plans"]] for r in results],
+                                 [[1500,1500,400],[2000,2000,400],[3000,3000,400]])
             finally:
                 server.shutdown()
                 thread.join()
                 server.server_close()
+
+    @unittest.skipUnless(importlib.util.find_spec("ortools"), "optional OR-Tools unavailable")
+    def test_five_real_reference_regenerations_with_explicit_rice_lock(self):
+        rice = next(d["id"] for d in self.rows if d["canteen"] == "家和堂"
+                    and d["category"] == "主食" and d["price_fen"] <= 300)
+        payload = {"canteen": "家和堂", "budget_fen": 3000, "prefs": [], "taste": "all"}
+        history, tops = [], []
+        for _ in range(5):
+            result = solve(payload, self.rows, recommendation_context={
+                "recent_plan_ids": history[-20:], "required_ids": [rice]})
+            self.assertEqual(result["status"], "ok")
+            prices = [p["price_fen"] for p in result["plans"]]
+            self.assertEqual(prices, sorted(prices, reverse=True))
+            self.assertEqual(len(prices), 3)
+            for plan in result["plans"]:
+                self.assertTrue(validate_plan(plan["ids"], payload, self.rows, required_ids=[rice])["pass"])
+            tops.append(tuple(sorted((d["category"], "".join(d["name"].split()))
+                                     for d in result["plans"][0]["items"])))
+            history.extend(p["ids"] for p in result["plans"])
+        self.assertEqual(len(set(tops)), 5)
 
 
 if __name__ == "__main__":

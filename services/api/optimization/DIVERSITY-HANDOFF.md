@@ -1,5 +1,7 @@
 # TASK-010 · B 反馈修复（2026-12-04）
 
+> 本文保留 PR24 当时的交付事实。当前产品排序和会话接入状态以 [BUDGET-FIRST-HANDOFF.md](BUDGET-FIRST-HANDOFF.md) 为准。
+
 基线 main `0e2bf9e3d36c1ce1783da5e7e14d2412d9ed6d6a`，本地独立分支 `task/TASK-010-diverse-plans`。继承已合并实现，仅改 C 所有文件；未推送或创建远程 PR。
 
 ## 修复内容

@@ -1,0 +1,8 @@
+{
+  "source_hashes_match": true,
+  "observations": 74,
+  "violating_plans": 0,
+  "new_budget_bounds_match_independent_oracle": true,
+  "display_prices_descending": true,
+  "context_forwarding_in_production": false
+}
