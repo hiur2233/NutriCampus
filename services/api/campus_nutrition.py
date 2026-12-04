@@ -2,6 +2,7 @@
 from copy import deepcopy
 import csv
 from functools import lru_cache
+import re
 import unicodedata
 
 from .core import NUTRIENTS, ROOT
@@ -10,6 +11,7 @@ from .core import NUTRIENTS, ROOT
 DATA = ROOT / "datasets/menus"
 METHOD = "reference_template_estimate"
 REFERENCE_WARNING = "营养区间按参考份量估算，资料不足项显示未知。"
+UNSPECIFIED_RECIPE = re.compile(r"自选|任选|双拼|三拼|拼盘|套餐|组合|汤|羹|馅")
 
 
 def _name(value):
@@ -40,7 +42,13 @@ def _catalog():
                 details["nutrition"] = {**ranges, "unit": "g", "method": METHOD,
                                         "reference_serving_g": serving, "quality": quality}
             if dish_id in ingredients:
-                details["ingredient_reference"] = ingredients[dish_id]
+                mushroom = "unknown"
+                if row["contains_mushroom"] == "true":
+                    mushroom = "likely_present"
+                elif (row["nutrition_estimate_quality"] == "reference_template"
+                      and not UNSPECIFIED_RECIPE.search(row["name_normalized"])):
+                    mushroom = "likely_absent"
+                details["ingredient_reference"] = {**ingredients[dish_id], "mushroom": mushroom}
             records[key] = details
     return records
 

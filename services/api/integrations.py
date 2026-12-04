@@ -156,6 +156,22 @@ class Integrations:
         result.update(normalized)
         return result
 
+    def plan_with_ingredient_reference(self, payload, dishes):
+        """Filter an explicitly requested everyday-preference view of the menu."""
+        prefs = payload.get("prefs", [])
+        tags = {core.PREF_TAGS[pref] for pref in prefs}
+        eligible = [dish for dish in dishes if all(
+            dish[tag] is False or (dish[tag] is None
+                                   and dish.get("ingredient_reference", {}).get(tag) == "likely_absent")
+            for tag in tags
+        )]
+        # The original menu records are passed through without rewriting confirmed tags.
+        result = self.plan({**payload, "prefs": []}, eligible)
+        if tags:
+            result["preference_basis"] = "reference"
+            result["warnings"].append("饮食偏好使用配料参考，不能确认实际不含所选食材。严格忌口请使用已确认配料。")
+        return result
+
     def chat(self, payload, dishes, configured):
         if not (self.live and configured and self.agent):
             return {"status": "needs_clarification", "mode": "rule",

@@ -196,7 +196,8 @@ class CampusReferenceTest(unittest.TestCase):
         self.assertEqual(tofu["name"], "青菜豆腐")
         self.assertIn("养贤自选菜", tofu["window"])
         self.assertEqual(tofu["nutrition"]["reference_serving_g"], 150)
-        self.assertEqual(tofu["ingredient_reference"], {"meat": "likely_absent", "egg": "likely_absent"})
+        self.assertEqual(tofu["ingredient_reference"]["meat"], "likely_absent")
+        self.assertEqual(tofu["ingredient_reference"]["egg"], "likely_absent")
         self.assertIsNone(tofu["meat"])
         self.assertIsNone(tofu["egg"])
 
@@ -212,6 +213,18 @@ class CampusReferenceTest(unittest.TestCase):
         self.assertNotIn("无经核验的每份配方营养数据，营养保持未知。", response["warnings"])
         _, excluded = call("/api/plan", dict(request, prefs=["noEgg"]))
         self.assertEqual(excluded["status"], "infeasible")
+        self.assertEqual(excluded["no_solution_reason"], "ingredient_information")
+        for pref, tag in (("noMeat", "meat"), ("noEgg", "egg"), ("noMushroom", "mushroom")):
+            with self.subTest(pref=pref):
+                status, based_on_names = call("/api/plan", dict(
+                    budget_fen=3000, canteen="家和堂", prefs=[pref], preference_basis="reference"))
+                self.assertEqual((status, based_on_names["status"]), (200, "ok"))
+                self.assertEqual(based_on_names["preference_basis"], "reference")
+                for option in based_on_names["plans"]:
+                    self.assertLessEqual(option["price_fen"], 3000)
+                    self.assertTrue(all(item[tag] is None and item["ingredient_reference"][tag] == "likely_absent"
+                                        for item in option["items"]))
+        self.assertEqual(call("/api/chat", {**request, "text": "不吃蛋", "preference_basis": "reference"})[0], 400)
 
         altered = campus_nutrition.attach(dict(tofu, price_fen=985, nutrition=None))
         self.assertIsNone(altered["nutrition"])

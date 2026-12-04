@@ -224,14 +224,14 @@ function dishNutritionRanges(nutrition) {
 function dishIngredientReference(reference) {
   if (!reference) return "";
   const labels = { likely_present: "可能含有", likely_absent: "可能不含", unknown: "未知" };
-  return `配料参考 · 肉：${labels[reference.meat] || "未知"} · 蛋：${labels[reference.egg] || "未知"}`;
+  return `配料参考 · 肉：${labels[reference.meat] || "未知"} · 蛋：${labels[reference.egg] || "未知"} · 菌菇：${labels[reference.mushroom] || "未知"}`;
 }
 
 function cacheDom() {
   const ids = [
     "today-date", "service-dot", "service-mini-title", "service-mini-copy", "service-pill",
     "offline-banner", "offline-retry", "retry-connection", "conditions-form", "custom-budget",
-    "canteen-select", "goal-grid", "pref-chips", "condition-summary", "generate-button",
+    "canteen-select", "goal-grid", "pref-chips", "ingredient-mode", "confirmed-ingredients-only", "condition-summary", "generate-button",
     "condition-hint", "results-content", "candidate-tabs", "menu-count", "menu-search",
     "menu-canteen", "menu-floor", "menu-category", "menu-list", "menu-available-count",
     "menu-result-summary", "menu-clear-filters", "assistant-mode",
@@ -642,6 +642,7 @@ async function initializeApp() {
       school: menuPayload.school || "浙江工业大学",
       notice: menuPayload.notice || "菜单价格和供应情况以食堂实际为准。"
     };
+    dom["ingredient-mode"].hidden = state.adapterMode !== "http" || state.menuMeta.menu_mode !== "campus";
     dom["site-disclaimer-text"].textContent = state.menuMeta.notice;
     dom["menu-intro"].textContent = `${state.menuMeta.school}校园菜单：浏览食堂、楼层、档口、价格与供应；超过千条菜单时分批展示。`;
     state.menuVisibleLimit = MENU_PAGE_SIZE;
@@ -688,6 +689,9 @@ async function generatePlan({ auto = false } = {}) {
   const requestId = ++state.requestSequence;
   try {
     const payload = getConditionsPayload();
+    if (payload.prefs.length && !dom["ingredient-mode"].hidden && !dom["confirmed-ingredients-only"].checked) {
+      payload.preference_basis = "reference";
+    }
     const { payload: result, meta } = await api.plan(payload);
     if (!["ok", "infeasible", "needs_clarification", "degraded"].includes(result?.status)) {
       throw Object.assign(new Error("配餐响应状态无法识别"), { kind: "protocol" });
@@ -774,7 +778,7 @@ function renderPlanCard(plan, result) {
     <article class="plan-card" aria-label="${escapeHTML(candidateLabel)}">
       <div class="plan-top">
         <div>
-          <div class="plan-label">${escapeHTML(candidateLabel)} · ${escapeHTML(state.adapterMode === "mock" ? "Mock 合同夹具" : result.mode === "live_model" ? "模型参与" : "规则核验")}</div>
+          <div class="plan-label">${escapeHTML(candidateLabel)} · ${escapeHTML(state.adapterMode === "mock" ? "Mock 合同夹具" : result.mode === "live_model" ? "模型参与" : result.preference_basis === "reference" ? "配料参考" : "规则核验")}</div>
           <h3 class="plan-title">${escapeHTML(plan.title || plan.items.map((item) => item.name).join(" · "))}</h3>
           <p class="plan-reason">${escapeHTML(plan.reason || "依据当前预算、食堂与供应条件生成。")}</p>
         </div>
@@ -905,13 +909,14 @@ function nutritionMethodLabel(method, quality) {
 function renderPlanState(result) {
   const warnings = (result.warnings || []).join("；");
   if (result.status === "infeasible") {
+    const missingIngredients = result.no_solution_reason === "ingredient_information";
     dom["results-content"].innerHTML = `
       <div class="infeasible-state">
         <span class="state-icon">${icon("alert")}</span>
-        <h3>当前条件下没有可行餐盘</h3>
+        <h3>${missingIngredients ? "已确认的配料资料不足" : "当前条件下没有可行餐盘"}</h3>
         <p>${escapeHTML(warnings || "预算、食堂、供应和偏好可能共同限制了候选范围。")}</p>
         <div class="state-actions">
-          <button class="button button-primary" type="button" data-action="loosen-budget">${icon("arrow-right")} 提高预算 ¥5</button>
+          ${missingIngredients ? "" : `<button class="button button-primary" type="button" data-action="loosen-budget">${icon("arrow-right")} 提高预算 ¥5</button>`}
           <button class="button button-secondary" type="button" data-action="clear-prefs">清除饮食偏好</button>
         </div>
       </div>
