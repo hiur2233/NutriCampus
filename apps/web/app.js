@@ -208,7 +208,23 @@ function dishNutritionLabel(dish) {
   if (!nutrition || !["protein", "carbs", "fiber", "fat"].some((key) => Array.isArray(nutrition[key]))) {
     return "营养未知";
   }
+  if (nutrition.method === "reference_template_estimate") {
+    return `${nutritionMethodLabel(nutrition.method, nutrition.quality)} · ${nutrition.reference_serving_g} g`;
+  }
   return nutrition.method === "recipe_estimate" ? "配方估算营养" : "营养区间有来源";
+}
+
+function dishNutritionRanges(nutrition) {
+  if (nutrition?.method !== "reference_template_estimate") return "";
+  const ranges = ["protein", "carbs", "fiber", "fat"].map((key) =>
+    `${NUTRIENT_LABELS[key]} ${nutrition[key][0]}–${nutrition[key][1]} g`);
+  return ranges.join(" · ");
+}
+
+function dishIngredientReference(reference) {
+  if (!reference) return "";
+  const labels = { likely_present: "可能含有", likely_absent: "可能不含", unknown: "未知" };
+  return `配料参考 · 肉：${labels[reference.meat] || "未知"} · 蛋：${labels[reference.egg] || "未知"}`;
 }
 
 function cacheDom() {
@@ -748,7 +764,7 @@ function renderPlanCard(plan, result) {
   const budgetLeft = Math.max(0, mealBudget - Number(plan.price_fen || 0));
   const warnings = [...(result.warnings || [])];
   const isSaved = isCurrentPlanSaved(plan);
-  const nutritionMethod = nutritionMethodLabel(plan.nutrition?.method);
+  const nutritionMethod = nutritionMethodLabel(plan.nutrition?.method, plan.nutrition?.quality);
   const dishes = plan.items.map(renderDishRow).join("");
   const candidateLabel = result.plans?.length > 1
     ? `候选 ${state.selectedPlanIndex + 1} / ${result.plans.length}`
@@ -877,9 +893,12 @@ function renderNutrition(nutrition) {
   }).join("");
 }
 
-function nutritionMethodLabel(method) {
+function nutritionMethodLabel(method, quality) {
   if (method === "template_demo") return "演示模板估算";
   if (method === "recipe_estimate") return "配方估算";
+  if (method === "reference_template_estimate") {
+    return quality === "broad_category_fallback" ? "按参考份量粗略估算" : "按参考份量估算";
+  }
   return "来源未知";
 }
 
@@ -1058,7 +1077,7 @@ function renderOverview() {
   dom["overview-quality"].innerHTML = `
     <div class="quality-list">
       <div class="quality-item"><span class="quality-icon">${icon(needsReview ? "alert" : "check")}</span><div><strong>${needsReview ? `${needsReview} 道待人工核验` : "菜单核验状态已整理"}</strong><p>${needsReview ? "OCR 整理项仅作校园参考，不冒充已核验事实。" : "已验证与未知字段分别保留。"}</p></div></div>
-      <div class="quality-item"><span class="quality-icon">${icon(planNutritionUnknown ? "info" : "database")}</span><div><strong>${planNutritionUnknown ? "营养来源为未知或未生成" : nutritionMethodLabel(state.currentPlan.nutrition.method)}</strong><p>不把模板估算写成实测值。</p></div></div>
+      <div class="quality-item"><span class="quality-icon">${icon(planNutritionUnknown ? "info" : "database")}</span><div><strong>${planNutritionUnknown ? "营养来源为未知或未生成" : nutritionMethodLabel(state.currentPlan.nutrition.method, state.currentPlan.nutrition.quality)}</strong><p>不把模板估算写成实测值。</p></div></div>
       <div class="quality-item"><span class="quality-icon">${icon(state.status?.model_configured ? "check-circle" : "info")}</span><div><strong>${state.adapterMode === "mock" ? "Mock 模式未调用产品接口" : state.status?.model_configured ? "文本模型配置完整" : "文本模型未配置"}</strong><p>${state.adapterMode === "mock" ? "页面顶部会持续提示 Mock 状态。" : "状态接口只表示配置字段齐全。"}</p></div></div>
     </div>
   `;
@@ -1816,8 +1835,12 @@ function renderMenu() {
             <span>${escapeHTML(dishNutritionLabel(dish))}</span>
           </div>
           <details class="source-disclosure">
-            <summary>来源</summary>
-            <div>${escapeHTML(dish.source || "来源未提供")} · ${escapeHTML(dishVerificationLabel(dish))} · ${escapeHTML(dishNutritionLabel(dish))}</div>
+            <summary>${dish.nutrition || dish.ingredient_reference ? "营养、配料与来源" : "来源"}</summary>
+            <div>
+              ${escapeHTML(dish.source || "来源未提供")} · ${escapeHTML(dishVerificationLabel(dish))} · ${escapeHTML(dishNutritionLabel(dish))}
+              ${dish.nutrition?.method === "reference_template_estimate" ? `<p>${escapeHTML(dishNutritionRanges(dish.nutrition))}</p>` : ""}
+              ${dish.ingredient_reference ? `<p>${escapeHTML(dishIngredientReference(dish.ingredient_reference))}</p>` : ""}
+            </div>
           </details>
         </div>
         <span class="dish-price">${escapeHTML(dishPriceLabel(dish))}</span>

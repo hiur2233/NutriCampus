@@ -13,7 +13,7 @@ import re
 import sqlite3
 import unicodedata
 
-from . import config, core
+from . import campus_nutrition, config, core
 from .optimization.validation import MAX_DISHES as C_OPTIMIZER_MAX_DISHES
 
 
@@ -211,7 +211,7 @@ def menu():
         raise CatalogUnavailable("校园参考库不可用，请先导入参考菜单") from error
     if not rows:
         raise CatalogUnavailable("校园参考库没有有效菜单")
-    return [dict(item, available=True) for item in rows]
+    return [campus_nutrition.attach(dict(item, available=True)) for item in rows]
 
 
 def solver_candidates(payload, dishes):

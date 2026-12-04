@@ -5,7 +5,7 @@ from importlib import import_module
 import logging
 import os
 
-from . import campus_menu, core
+from . import campus_menu, campus_nutrition, core
 
 
 LOG = logging.getLogger(__name__)
@@ -69,11 +69,13 @@ def checked_result(result, payload, dishes, *, agent=False, validator=None):
             if independent.get("price_fen") != check["price_fen"]:
                 raise InvalidResult("optimization validator returned inconsistent price")
         items = [inventory[i].copy() for i in ids]
-        # The local menu controls dish facts and price. Current verified menu CSVs
-        # have no recipe quantities, so nutrition remains unknown for collected rows.
         checked.append({"ids": list(ids), "title": plan["title"], "reason": plan["reason"],
                         "price_fen": check["price_fen"], "items": items,
-                        "nutrition": core._nutrition(items)})
+                        "nutrition": campus_nutrition.for_plan(items) or core._nutrition(items)})
+    if any(plan["nutrition"]["method"] == campus_nutrition.METHOD for plan in checked):
+        warnings = [warning for warning in warnings if warning != "无经核验的每份配方营养数据，营养保持未知。"]
+        if campus_nutrition.REFERENCE_WARNING not in warnings:
+            warnings.append(campus_nutrition.REFERENCE_WARNING)
     return {"status": result["status"], "mode": result["mode"], "plans": checked,
             "warnings": warnings, "events": [*events, event(
                 "validate", "completed" if checked else "skipped",

@@ -27,3 +27,5 @@ CP-SAT 的容量由优化模块导出。目前上限为 10000 条候选。返回
 校园模式下，状态和菜单含 `menu_mode:"campus"`，菜单还含 `school` 和 `notice`。配餐及对话返回同一模式标识和价格、供应提示。
 校园菜品 `origin:"collected"`，`review_state` 为 `needs_review`（OCR 整理）或 `verified`（已有人工核验记录），`source_ids` 关联采集来源。价格为整数分，`price_unit` 保存标注计价单位，如“份”“套”或“个”。`meal_slots` 仅表示原记录标注，空数组表示未知。
 校园菜品在 HTTP 输出的 `available:null` 和 `supply_status:"unknown"` 表示当前供应未知。推荐资格用 `reference_eligible:true` 表示。后端在 C 的布尔字段接口内映射该资格，返回前按公开字段还原。明确排除条件仍要求配料已知且为 false。
+
+当前校园参考菜匹配营养表时，菜单和餐盘菜品可附加 `nutrition`，包含四项克数区间、参考份量 `reference_serving_g`、`method:"reference_template_estimate"` 及质量标记 `quality`（明确模板 `reference_template` 或粗略模板 `broad_category_fallback`）。餐盘含完整数据时，同一营养项上下限分别相加；餐盘中存在遗漏时保持未知。餐盘质量标记按其中最粗略的参考项确定。配料参考 `ingredient_reference` 的 `meat`、`egg` 只用于展示，值为 `likely_present`、`likely_absent` 或 `unknown`。硬约束继续使用菜品原有配料字段。

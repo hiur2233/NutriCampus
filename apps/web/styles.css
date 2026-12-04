@@ -1601,6 +1601,13 @@ legend,
   font-size: 9px;
 }
 
+.menu-list-item .source-disclosure div {
+  position: static;
+  width: auto;
+  box-shadow: none;
+  font-size: 11px;
+}
+
 .empty-state,
 .error-state,
 .infeasible-state {
