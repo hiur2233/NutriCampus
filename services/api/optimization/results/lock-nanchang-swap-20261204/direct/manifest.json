@@ -1,0 +1,63 @@
+{
+  "timestamp": "2026-12-04T17:12:25.942877+08:00",
+  "base_commit": "17b361abad173d06befbdc4bb755762f3c4bf622",
+  "source_sha256": {
+    "services/api/optimization/solver.py": "3d41ffe50a8405c18b5ce51d856725bbeb9dbf17e06df6f6e4a9e5c3e9b90356",
+    "services/api/optimization/budget_policy.py": "785cb2fac66515400b57422c9d29618dde83337dc9966c13e8487beb8cd3b430",
+    "services/api/optimization/validation.py": "7aab1a8b9c85882174dc0a04db4cb39ada7c2f07344d3bc90c569d10d231b4d1"
+  },
+  "snapshot_sha256": "ba1d7fb99deb1f294eae4d24ed3777210f61d623be1ff3d5a3488e08a2eed480",
+  "import": {
+    "raw": 1479,
+    "imported": 1197,
+    "retained_candidates": 282,
+    "candidate_reasons": {
+      "分类待确认": 160,
+      "缺少有效固定金额": 5,
+      "缺少明确的份价或整套价格": 116,
+      "加量项，独立供应未确认": 1
+    },
+    "by_canteen": {
+      "养贤府": {
+        "主食": 136,
+        "蔬菜": 23,
+        "套餐": 220,
+        "配菜": 388
+      },
+      "家和堂": {
+        "配菜": 67,
+        "套餐": 307,
+        "主食": 44,
+        "蔬菜": 12
+      }
+    },
+    "by_review_state": {
+      "needs_review": 1197
+    }
+  },
+  "dataset_kind": "campus_reference",
+  "supply": "unknown",
+  "human_verified": false,
+  "python": "3.12.16",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "kept_offerings": [
+    {
+      "id": "FOOD-20261202-0012",
+      "name": "南昌拌粉",
+      "price_fen": 700
+    },
+    {
+      "id": "FOOD-20261202-0367",
+      "name": "南昌拌粉",
+      "price_fen": 1000
+    }
+  ],
+  "excluded_offerings": [
+    {
+      "id": "FOOD-20261202-0001",
+      "name": "煎蛋",
+      "price_fen": 200
+    }
+  ],
+  "scope": "direct algorithm; explicit required_ids keyword and excluded_ids; no A/B AI parameter transport tested"
+}

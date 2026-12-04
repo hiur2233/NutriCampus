@@ -1,0 +1,11 @@
+test_actual_campus_http_budget_change_keeps_economy_and_new_choices (test_authorized_campus_snapshot.AuthorizedCampusSnapshotTests.test_actual_campus_http_budget_change_keeps_economy_and_new_choices) ... ok
+test_all_public_fixed_order_units_pass_without_price_or_category_changes (test_authorized_campus_snapshot.AuthorizedCampusSnapshotTests.test_all_public_fixed_order_units_pass_without_price_or_category_changes) ... ok
+test_five_real_reference_regenerations_with_explicit_rice_lock (test_authorized_campus_snapshot.AuthorizedCampusSnapshotTests.test_five_real_reference_regenerations_with_explicit_rice_lock) ... ok
+test_keep_exact_nanchang_noodle_id_exclude_fried_egg_under_30 (test_authorized_campus_snapshot.AuthorizedCampusSnapshotTests.test_keep_exact_nanchang_noodle_id_exclude_fried_egg_under_30) ... ok
+test_real_reference_canteens_use_cp_sat_and_unknown_exclusion_is_infeasible (test_authorized_campus_snapshot.AuthorizedCampusSnapshotTests.test_real_reference_canteens_use_cp_sat_and_unknown_exclusion_is_infeasible) ... ok
+test_snapshot_matches_published_import_and_keeps_unknown_facts (test_authorized_campus_snapshot.AuthorizedCampusSnapshotTests.test_snapshot_matches_published_import_and_keeps_unknown_facts) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.818s
+
+OK

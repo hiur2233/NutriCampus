@@ -179,3 +179,10 @@ ChatGPT Work/Codex，具体开发模型版本不可核验，model=null。本轮�
 - 当前真实A HTTP没有转发历史，5次首推只有1种；受控测试forwarder转发后5次为5种。该forwarder仅是C测试组合，不是A/D已改代码或浏览器已闭环的证据。A/D需批准可选字段、显式转发关键词、复核required_ids、分别维护用户保留与自动previous_ids，并按会话/条件隔离历史；B对话工具回调同样需对齐明确保留。已提供具体提案，未声称得到其它组确认。
 - TASK-006直接研究入口保留旧目标，冻结优化两变体各24/24、15/15可行首选目标一致；HTTP15通过，其余63blocked。该成绩不是新产品策略评分，产品诊断使用budget_first_v2及legacy_objectives区分。
 - 详细提案/边界/复现见 `services/api/optimization/BUDGET-FIRST-HANDOFF.md`；最终证据 `services/api/optimization/results/budget-first-20261204/acceptance-reviewed/`，独立审计、两后端与HTTP五轮、源码哈希和报告曲线完整保留。未调用付费产品模型，Windows和实际网页连点待A/D正式接入后验收。
+
+## 2026-12-04 · 定向换菜门禁：无需等待D
+
+- 按最新指令，基于已交付17b361a直接测试C，不等待A全部工作或D历史功能。读取菜单确认家和堂南昌拌粉有0012（7元）与0367（10元）两条，煎蛋0001（2元，配菜）；逐条按准确ID锁定。
+- 原盘包含指定拌粉、煎蛋及一份同食堂蔬菜，经A校验后，向C传required_ids=[指定拌粉]、excluded_ids=[0001]，预算3000分，食堂家和堂、prefs空、taste all。生产CP-SAT与枚举共4次12套全部保留正确ID、排除煎蛋、存在替换配菜、权威价格相符且不超预算；C含required的独立复核与A校验全通过。两条拌粉各三盘总价30/30/10与30/30/13元。按菜品ID排除，卤蛋未被擅自归为禁忌；肉蛋原标签保持未知。
+- 增加一项双ID/双后端定向回归，真实参考专项6项通过。未修改solver.py、budget_policy.py、validation.py；Git差异与SHA256均确认算法保持原样，不额外跑无关大实验。不加载额外Skill，不调用子Agent、付费产品模型或浏览器。
+- 已保存原始餐盘/参数/状态/两套校验、来源及代码哈希：services/api/optimization/results/lock-nanchang-swap-20261204/。AI传递未测。后续A接通后用网页原话联调，未把准确ID传到C由A/B查链路，正确入参却未保留由C查算法。D会话历史独立并行，不再作为此轮换菜门禁。

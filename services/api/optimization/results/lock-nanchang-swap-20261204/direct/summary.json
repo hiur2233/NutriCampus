@@ -1,0 +1,9 @@
+{
+  "observations": 4,
+  "returned_plans": 12,
+  "all_checks_pass": true,
+  "violating_plans": 0,
+  "ai_transport_tested": false,
+  "history_or_D_required_for_this_check": false,
+  "algorithm_source_unchanged": true
+}

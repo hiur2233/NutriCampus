@@ -17,6 +17,7 @@ from services.api.optimization import solve, solve_cp_sat, validate_plan
 from services.api.integrations import Integrations
 from services.api.server import APIHandler
 from services.api.optimization.validation import validate_dishes
+from services.api.optimization.budget_policy import solve_budget
 
 
 class AuthorizedCampusSnapshotTests(unittest.TestCase):
@@ -130,6 +131,37 @@ class AuthorizedCampusSnapshotTests(unittest.TestCase):
                                      for d in result["plans"][0]["items"])))
             history.extend(p["ids"] for p in result["plans"])
         self.assertEqual(len(set(tops)), 5)
+
+    def test_keep_exact_nanchang_noodle_id_exclude_fried_egg_under_30(self):
+        noodles = [d for d in self.rows if d["canteen"] == "家和堂" and d["name"] == "南昌拌粉"]
+        eggs = [d for d in self.rows if d["canteen"] == "家和堂" and d["name"] == "煎蛋"]
+        self.assertEqual({d["id"] for d in noodles}, {"FOOD-20261202-0012", "FOOD-20261202-0367"})
+        self.assertEqual([d["id"] for d in eggs], ["FOOD-20261202-0001"])
+        veg = min((d for d in self.rows if d["canteen"] == "家和堂" and d["category"] == "蔬菜"),
+                  key=lambda d: (d["price_fen"], d["id"]))
+        engines = [("enumeration", lambda p, ds, **kw: solve_budget(p, ds, backend="enumeration", **kw))]
+        if importlib.util.find_spec("ortools"):
+            engines.append(("production_cp_sat", solve))
+        for noodle in noodles:
+            previous = [noodle["id"], eggs[0]["id"], veg["id"]]
+            base = {"canteen": "家和堂", "budget_fen": 3000, "prefs": [], "taste": "all"}
+            self.assertTrue(core.validate_plan(previous, base, self.rows)["pass"])
+            payload = dict(base, previous_ids=previous, excluded_ids=[d["id"] for d in eggs])
+            for name, engine in engines:
+                with self.subTest(noodle_id=noodle["id"], engine=name):
+                    result = engine(payload, self.rows, recommendation_context={"required_ids": [noodle["id"]]})
+                    self.assertEqual(result["status"], "ok")
+                    self.assertEqual(len(result["plans"]), 3)
+                    for plan in result["plans"]:
+                        self.assertIn(noodle["id"], plan["ids"])
+                        self.assertFalse(set(payload["excluded_ids"]) & set(plan["ids"]))
+                        self.assertTrue(any(d["category"] == "配菜" and d["id"] not in payload["excluded_ids"]
+                                            for d in plan["items"]))
+                        self.assertTrue(validate_plan(plan["ids"], payload, self.rows,
+                                                      required_ids=[noodle["id"]])["pass"])
+                        self.assertTrue(core.validate_plan(plan["ids"], payload, self.rows)["pass"])
+                        self.assertEqual(plan["price_fen"], sum(d["price_fen"] for d in plan["items"]))
+                        self.assertLessEqual(plan["price_fen"], 3000)
 
 
 if __name__ == "__main__":
