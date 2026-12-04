@@ -138,7 +138,7 @@ python -c "import json,jsonschema,pathlib; ..."
 - 当前本机没有 OR-Tools，C 组模块通过 HTTP 接入后真实事件按实际响应显示 `optimizer/cp_sat` 跳过或 `solve`、`validate` 完成，没有把枚举回退标成 CP-SAT 成功。GitHub CI 的 CP-SAT 作业已通过。
 - B 组 DeepSeek 尚未配置，真实模型调用保持未测；成功返回分支继续使用显式 `test_double_agent` 测试替身验证，不计作真实模型调用。
 - 已启动 `--menu-mode campus` 联调 A 组正式校园参考库：1197 条采集菜，养贤府 767 条、家和堂 430 条；全部为 OCR 整理 `needs_review`，实际供应和营养保持未知。前端没有写入虚构校园菜品。
-- 第二阶段截图使用 `phase2-` 前缀，第一阶段截图保留为优化前证据，共新增 21 张。
+- 第二阶段截图使用 `phase2-` 前缀，第一阶段截图保留为优化前证据，共新增 22 张。
 
 第二阶段验证：
 
@@ -173,7 +173,16 @@ python tests/frontend/e2e_cdp.py
 python scripts/validate_evidence.py
 ```
 
-- 第二阶段最终校验通过：全局 149 条事件，其中 D 组 TASK-011 为 31 条。
+- 第二阶段最终校验通过：全局 150 条事件，其中 D 组 TASK-011 为 32 条。
+
+### 2026-12-03 用户复测修正
+
+- 候选餐盘标签现在直接展示参考总价；当三个候选价格完全相同时，页面提示“预算内不同价位组合的排序仍由求解器决定”，不修改 C 组排序实现。
+- 无解状态增加前端原因诊断。按当前真实校园菜单、食堂、预算和排除条件分别统计参考菜、预算内菜品、明确符合与标签未知数量。
+- 选择“不吃肉”或“不吃蛋”时，页面明确显示配料标签不足、0 道明确符合、未知数量，并隐藏“提高预算”按钮，改为“清除饮食限制并重试”和“查看菜单来源”。
+- 低预算、未知辣度、食堂无适用菜和缺少餐盘类别分别给出对应原因与可执行操作，原始服务端警告折叠保留。
+- 真实校园联调已验证：家和堂 ¥30 选择“不吃肉”时 425 道参考菜全部肉标签未知；选择“不吃蛋”同样不能形成安全餐盘。截图：`tests/frontend/evidence/phase2-desktop-16-ingredient-no-solution.png`。
+- 本次不修改 C 组候选排序，也不给 E 组 1197 条菜补写肉蛋标签；两项仍分别由 C/E 完成。
 
 后续联调需求：
 
@@ -187,7 +196,7 @@ python scripts/validate_evidence.py
 - PR [#14](https://github.com/hiur2233/NutriCampus/pull/14)，分支 `task/TASK-011-phase2-experience`，目标 `main`。
 - Head 提交 `947d2c2`。
 - GitHub Actions 的 Windows、Ubuntu、CP-SAT、campus-reference 和 demo-screenshot 五项检查全部通过。
-- 当前 D 组正式证据共 31 条，全局校验 149 条。
+- 当前 D 组正式证据共 32 条，全局校验 150 条。
 
 未测项：
 

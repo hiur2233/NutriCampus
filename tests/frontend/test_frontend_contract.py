@@ -168,6 +168,8 @@ class FrontendHTTPTest(unittest.TestCase):
         self.assertIn("const MENU_PAGE_SIZE = 40", javascript)
         self.assertIn("function interpretRequest", javascript)
         self.assertIn("function renderDecisionLab", javascript)
+        self.assertIn("function diagnoseNoSolution", javascript)
+        self.assertIn("ingredient_unknown", javascript)
         self.assertIn("pipeline-stage", javascript)
         self.assertIn("function dishFloor", javascript)
         self.assertIn("price_unit", javascript)
