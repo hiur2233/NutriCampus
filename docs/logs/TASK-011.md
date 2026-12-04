@@ -249,3 +249,48 @@ python tests/frontend/e2e_cdp.py
 
 - 前端已兼容可选 `result.confirmed_conditions`。若后续需要让用户区分“前端请求条件”“模型已确认条件”和“模型澄清后的条件”，建议 A 组在 `/api/chat` 成功响应中增加该字段；当前不凭前端猜测补造。
 - `previous_ids` 和 `excluded_ids` 已通过两轮浏览器替身和真实后端请求体检查；B 组真实模型仍需在启用 DeepSeek 后复测实际语义。
+
+## 2026-12-04 推荐历史与最终前端冻结
+
+- 基线：同步 PR #26 合并后的 `origin/main@27189ed`；PR #21、#22、#24、#26 均已合并。新分支为 `task/TASK-011-recommendation-context`。
+- `/api/plan` 与 `/api/chat` 现在统一携带 `recommendation_context.recent_plan_ids` 与 `required_ids`。历史只记录当前有效请求成功展示的完整餐盘，最多 20 盘；以菜单内容指纹、预算、食堂、口味、目标、忌口、排除、锁定和配料参考模式隔离。
+- 自然语言明确“保留”与餐盘行“锁定”进入 `required_ids`；`previous_ids` 保持为当前或上一轮餐盘软提示，不会自动变成硬保留。再次点击可取消锁定。
+- 成功结果优先使用 A 组 `confirmed_conditions`；该字段显式为 `null` 时只更新实际展示产生的前轮餐盘，不修改已确认条件。服务端需要澄清时保留原状态。
+- 候选顺序完全采用 C 组返回顺序，并在页面标明“近预算搭配 / 省钱搭配”。实际总价、营养估算、配料参考/严格忌口、无解、degraded 可行盘和菜单来源继续按真实响应展示。
+- 会话重置清空推荐历史、`previous_ids`、`excluded_ids`、`required_ids`、当前盘和预览，同时保留表单中的预算、食堂、口味、目标和忌口。条件变化和迟到响应均有独立失效机制。
+
+真实浏览器五轮结果（家和堂、30 元、无忌口、口味不限，`backend=cp_sat`）：
+
+| 轮次 | 首推菜名组合 |
+|---|---|
+| 1 | 小馆招牌炸酱面 · 香干瘦肉 · 回锅土豆 |
+| 2 | 南昌拌粉 · 笋干肉丝 · 海带丝 |
+| 3 | 小馆麻辣拌面 · 黄豆鸡脚 · 有机花菜 |
+| 4 | 鸡蛋炒饭 · 鱼香肉丝 · 油焖茭白 |
+| 5 | 手工杂酱豌豆尖西红柿米线 · 萝卜羊肉 · 蒸南瓜 |
+
+- 上述顺序按页面返回菜名排列；5 次首推菜名组合均不同，且每轮候选均保留服务端顺序。
+- 锁定 `FOOD-20261202-0513` 后连续生成，所有返回方案均包含该 ID；取消锁定后 `required_ids` 为空，再锁定后恢复。
+- AI 换菜测试使用显式模型替身：请求继承 30 元、家和堂和锁定 ID；应用后下一真实 `/api/plan` 请求继续携带已确认预算、食堂、排除项、`previous_ids` 和锁定 ID。
+- 8 次每轮 3 盘的边界测试中，随后请求历史最终固定为 20 盘；预算变化立即清空历史；迟到的旧响应对新会话无写回。
+
+最终验证：
+
+```powershell
+$env:PYTHONPATH='C:\Users\C1970\Documents\Codex\.deps\ortools-only'
+python -m unittest tests.frontend.test_frontend_contract -v
+python -m unittest discover -s tests/agents -v
+python -m unittest discover -s tests/backend -v
+python -m unittest tests.optimization.test_http_recommendation_context -v
+python tests/frontend/e2e_cdp.py
+```
+
+- 前端合同 7/7、Agent 40/40、后端 35/35、推荐上下文 HTTP 5/5。
+- 浏览器：`TASK-011 CDP browser smoke passed`；29 张 `recommendation-final-*` 截图与 `recommendation-context-results.json`。
+- 本地完整 C 优化回归 115 项：113 通过、1 跳过、1 项 Windows 工作树 CRLF 导致的固定 CSV 哈希不匹配；真实 CP-SAT 浏览器五轮及推荐专项全部通过。
+- 本轮实际使用 OR-Tools 9.15.6755；未调用 DeepSeek 或其他付费模型。
+
+剩余联调：
+
+- B 组真实 DeepSeek 成功语义仍需在授权额度下复测；本轮模型成功分支使用明确标记的替身。
+- 真实食堂供应、OCR 分类和营养仍为参考数据状态，不因推荐轮换而升级为人工核验事实。

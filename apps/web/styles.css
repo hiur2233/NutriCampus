@@ -1029,6 +1029,12 @@ legend,
   font-size: 10px;
 }
 
+.summary-chip.summary-lock {
+  background: #e8f1e8;
+  color: var(--green-800);
+  font-weight: 700;
+}
+
 .form-actions {
   display: flex;
   align-items: center;
@@ -1422,6 +1428,31 @@ legend,
 .category-tag {
   background: #f0f4f0;
   color: var(--ink-soft);
+}
+
+.lock-dish-button {
+  display: inline-flex;
+  min-height: 21px;
+  align-items: center;
+  gap: 3px;
+  padding: 0 5px;
+  border: 1px solid #dbe4dc;
+  border-radius: 5px;
+  background: white;
+  color: var(--ink-faint);
+  font-size: 8px;
+  line-height: 1;
+}
+
+.lock-dish-button:hover,
+.lock-dish-button.is-locked {
+  border-color: #a8c1b1;
+  background: var(--green-50);
+  color: var(--green-800);
+}
+
+.lock-dish-button [data-icon] {
+  font-size: 9px;
 }
 
 .evidence-tag.demo {
