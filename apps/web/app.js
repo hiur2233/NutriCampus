@@ -234,7 +234,7 @@ function cacheDom() {
     "canteen-select", "goal-grid", "pref-chips", "ingredient-mode", "confirmed-ingredients-only", "condition-summary", "generate-button",
     "condition-hint", "results-content", "candidate-tabs", "candidate-note", "menu-count", "menu-search",
     "menu-canteen", "menu-floor", "menu-category", "menu-list", "menu-available-count",
-    "menu-result-summary", "menu-clear-filters", "assistant-mode",
+    "menu-result-summary", "menu-clear-filters", "assistant-mode", "reset-conversation",
     "assistant-thread", "quick-prompts", "swap-preview", "chat-form", "chat-input",
     "chat-submit", "assistant-footnote", "events-toggle", "events-content", "event-count",
     "events-empty", "events-list", "event-request-meta", "source-summary", "records-list",
@@ -323,7 +323,7 @@ function bindEvents() {
 
   dom["conditions-form"].addEventListener("submit", (event) => {
     event.preventDefault();
-    generatePlan();
+    generatePlan({ resetHistory: true });
   });
 
   [dom["offline-retry"], dom["retry-connection"], dom["service-pill"]].forEach((button) => {
@@ -415,6 +415,7 @@ function bindEvents() {
     dom["chat-input"].value = retry.dataset.chatRetry;
     dom["chat-form"].requestSubmit();
   });
+  dom["reset-conversation"].addEventListener("click", resetConversation);
 
   dom["swap-preview"].addEventListener("click", (event) => {
     const action = event.target.closest("[data-swap-action]")?.dataset.swapAction;
@@ -507,17 +508,70 @@ function renderConditionSummary() {
     : "将选择同一食堂、未售罄且不超预算的组合。";
 }
 
-function getConditionsPayload(extra = {}) {
+function getConditionsPayload(extra = {}, base = state.conditions) {
   return {
-    budget_fen: state.conditions.budget_fen,
-    canteen: state.conditions.canteen,
-    taste: state.conditions.taste,
-    goal: state.conditions.goal,
-    prefs: [...state.conditions.prefs],
-    excluded_ids: [...state.conditions.excluded_ids],
-    previous_ids: [...state.conditions.previous_ids],
+    budget_fen: base.budget_fen,
+    canteen: base.canteen,
+    taste: base.taste,
+    goal: base.goal,
+    prefs: [...base.prefs],
+    excluded_ids: [...base.excluded_ids],
+    previous_ids: [...base.previous_ids],
     ...extra
   };
+}
+
+function conditionsForRequest(understanding) {
+  return {
+    ...state.conditions,
+    ...understanding.updates,
+    prefs: [...(understanding.updates.prefs || state.conditions.prefs)],
+    excluded_ids: [...state.conditions.excluded_ids],
+    previous_ids: [...state.conditions.previous_ids]
+  };
+}
+
+function confirmedConditionsFromResult(result, submitted) {
+  const suggested = result?.confirmed_conditions;
+  const source = suggested && typeof suggested === "object" ? suggested : {};
+  const pick = (key) => Object.hasOwn(source, key) ? source[key] : submitted[key];
+  const budget = pick("budget_fen");
+  const canteen = pick("canteen");
+  const taste = pick("taste");
+  const goal = pick("goal");
+  const prefs = pick("prefs");
+  const excluded = pick("excluded_ids");
+  const previous = pick("previous_ids");
+  return {
+    budget_fen: Number.isInteger(budget) && budget >= 1 && budget <= 100000
+      ? budget : submitted.budget_fen,
+    canteen: typeof canteen === "string" ? canteen : submitted.canteen,
+    taste: ["all", "mild", "spicy"].includes(taste) ? taste : submitted.taste,
+    goal: ["balanced", "strength", "activity"].includes(goal) ? goal : submitted.goal,
+    prefs: Array.isArray(prefs)
+      ? [...new Set(prefs.filter((pref) => ["noEgg", "noMeat", "noMushroom"].includes(pref)))]
+      : [...submitted.prefs],
+    excluded_ids: Array.isArray(excluded)
+      ? [...new Set(excluded.filter((id) => typeof id === "string"))]
+      : [...submitted.excluded_ids],
+    previous_ids: Array.isArray(previous)
+      ? [...new Set(previous.filter((id) => typeof id === "string"))]
+      : [...submitted.previous_ids]
+  };
+}
+
+function commitConfirmedConditions(conditions) {
+  state.conditions = {
+    ...state.conditions,
+    budget_fen: conditions.budget_fen,
+    canteen: conditions.canteen,
+    taste: conditions.taste,
+    goal: conditions.goal,
+    prefs: [...conditions.prefs],
+    excluded_ids: [...conditions.excluded_ids],
+    previous_ids: [...conditions.previous_ids]
+  };
+  syncConditionControls();
 }
 
 function rememberRequest(meta, endpoint, payload = null, result = null) {
@@ -681,7 +735,7 @@ async function initializeApp() {
   }
 }
 
-async function generatePlan({ auto = false } = {}) {
+async function generatePlan({ auto = false, resetHistory = false } = {}) {
   if (state.busy && !auto) return;
   if (state.connection === "offline") {
     showToast("配餐服务未连接，请先启动并检查本地 API。", "error");
@@ -694,8 +748,10 @@ async function generatePlan({ auto = false } = {}) {
     return;
   }
   state.conditions.budget_fen = Math.round(yuan * 100);
-  state.conditions.previous_ids = [];
-  state.conditions.excluded_ids = [];
+  if (resetHistory) {
+    state.conditions.previous_ids = [];
+    state.conditions.excluded_ids = [];
+  }
   state.manualSwapTargetId = null;
   state.preview = null;
   dom["swap-preview"].innerHTML = "";
@@ -714,6 +770,9 @@ async function generatePlan({ auto = false } = {}) {
     state.result = result;
     state.selectedPlanIndex = 0;
     state.currentPlan = result.plans?.[0] || null;
+    const confirmed = confirmedConditionsFromResult(result, payload);
+    confirmed.previous_ids = state.currentPlan?.ids || [];
+    commitConfirmedConditions(confirmed);
     state.lastRequest = {
       ...meta,
       endpoint: state.adapterMode === "mock" ? "Mock · plan.response" : "POST /api/plan",
@@ -733,11 +792,13 @@ async function generatePlan({ auto = false } = {}) {
       showToast("餐盘已根据当前条件重新生成。");
     }
   } catch (error) {
-    state.currentPlan = null;
-    state.result = null;
-    renderError(error);
-    if (error.kind === "network") setConnection("offline");
-    showToast(error.message, "error");
+    if (requestId === state.requestSequence) {
+      state.currentPlan = null;
+      state.result = null;
+      renderError(error);
+      if (error.kind === "network") setConnection("offline");
+      showToast(error.message, "error");
+    }
   } finally {
     if (requestId === state.requestSequence) setBusy(false);
   }
@@ -747,6 +808,7 @@ function selectPlan(index) {
   if (!state.result?.plans?.[index]) return;
   state.selectedPlanIndex = index;
   state.currentPlan = state.result.plans[index];
+  state.conditions.previous_ids = [...state.currentPlan.ids];
   state.preview = null;
   dom["swap-preview"].innerHTML = "";
   renderResults();
@@ -804,6 +866,12 @@ function renderPlanCard(plan, result) {
 
   return `
     <article class="plan-card" aria-label="${escapeHTML(candidateLabel)}">
+      ${result.status === "degraded" ? `
+        <div class="plan-degraded" role="status">
+          ${icon("clock")}
+          <span><strong>时限内可行方案</strong> 已返回并完成独立校验，但未完成全部最优性证明。</span>
+        </div>
+      ` : ""}
       <div class="plan-top">
         <div>
           <div class="plan-label">${escapeHTML(candidateLabel)} · ${escapeHTML(state.adapterMode === "mock" ? "Mock 合同夹具" : result.mode === "live_model" ? "模型参与" : result.preference_basis === "reference" ? "配料参考" : "规则核验")}</div>
@@ -1534,11 +1602,6 @@ function interpretRequest(text, plan = state.currentPlan, menu = state.menu) {
   };
 }
 
-function applyRequestUnderstanding(understanding) {
-  Object.assign(state.conditions, understanding.updates);
-  syncConditionControls();
-}
-
 function appendUnderstanding(understanding) {
   const labels = understanding.labels.length
     ? understanding.labels
@@ -1566,10 +1629,13 @@ function appendChatError(message, retryText) {
   `);
 }
 
-function applyGeneratedResultDirectly(result, meta, endpoint, payload, message) {
+function applyGeneratedResultDirectly(result, meta, endpoint, payload, message, requestConditions = payload) {
   state.result = result;
   state.selectedPlanIndex = 0;
   state.currentPlan = result.plans?.[0] || null;
+  const confirmed = confirmedConditionsFromResult(result, requestConditions);
+  confirmed.previous_ids = state.currentPlan?.ids || [];
+  commitConfirmedConditions(confirmed);
   rememberRequest(meta, endpoint, payload, result);
   renderResults();
   renderEvents(result.events || [], state.lastRequest);
@@ -1593,7 +1659,10 @@ async function previewSwap(rawText) {
 
   const basePlan = state.currentPlan;
   const understanding = interpretRequest(text, basePlan, state.menu);
-  applyRequestUnderstanding(understanding);
+  const requestConditions = conditionsForRequest(understanding);
+  const requestTarget = basePlan
+    ? inferSwapTarget(text, basePlan, state.menu, state.manualSwapTargetId, understanding.preserveIds)
+    : null;
   state.preview = null;
   dom["swap-preview"].innerHTML = "";
   appendMessage("user", text);
@@ -1610,7 +1679,15 @@ async function previewSwap(rawText) {
   const previousIds = understanding.preserveIds.length
     ? understanding.preserveIds
     : [...(basePlan?.ids || [])];
-  const chatPayload = getConditionsPayload({ previous_ids: previousIds, text });
+  const excludedIds = [...new Set([
+    ...requestConditions.excluded_ids,
+    ...(requestTarget ? [requestTarget.dish.id] : [])
+  ])];
+  const chatPayload = getConditionsPayload({
+    previous_ids: previousIds,
+    excluded_ids: excludedIds,
+    text
+  }, requestConditions);
 
   try {
     let chatResult;
@@ -1620,12 +1697,14 @@ async function previewSwap(rawText) {
       chatResult = response.payload;
       chatMeta = response.meta;
     } catch (error) {
+      if (requestId !== state.requestSequence) return;
       if (error.kind === "network") setConnection("offline");
       removeLoadingMessage(loading);
       appendChatError(`对话请求失败：${error.message}`, text);
       showToast(error.message, "error");
       return;
     }
+    if (requestId !== state.requestSequence) return;
 
     if (chatResult.status === "ok" && chatResult.plans?.length) {
       rememberRequest(chatMeta, "POST /api/chat", chatPayload, chatResult);
@@ -1635,7 +1714,8 @@ async function previewSwap(rawText) {
           origin: "live_model",
           endpoint: "POST /api/chat",
           meta: chatMeta,
-          understanding
+          understanding,
+          confirmedConditions: confirmedConditionsFromResult(chatResult, chatPayload)
         });
         showSwapPreview(preview);
         removeLoadingMessage(loading);
@@ -1647,7 +1727,8 @@ async function previewSwap(rawText) {
           chatMeta,
           "POST /api/chat",
           chatPayload,
-          "已根据本轮条件生成配餐方案。推荐理由与实际事件可在下方查看。"
+          "已根据本轮条件生成配餐方案。推荐理由与实际事件可在下方查看。",
+          requestConditions
         );
       }
       renderSourceSummary();
@@ -1672,9 +1753,7 @@ async function previewSwap(rawText) {
       return;
     }
 
-    const target = basePlan
-      ? inferSwapTarget(text, basePlan, state.menu, state.manualSwapTargetId, understanding.preserveIds)
-      : null;
+    const target = requestTarget;
     const fallback = basePlan && target
       ? buildRuleFallbackPayload(chatPayload, basePlan, target, state.menu, understanding)
       : { ...chatPayload, previous_ids: understanding.preserveIds };
@@ -1692,7 +1771,8 @@ async function previewSwap(rawText) {
           endpoint: "POST /api/plan",
           meta: response.meta,
           target,
-          understanding
+          understanding,
+          confirmedConditions: confirmedConditionsFromResult(planResult, fallback)
         });
         showSwapPreview(preview);
         appendAssistantMessage(`对话服务未启用，已明确降级为“${target.dish.name}”的规则换菜预览。事件来自本次 /api/plan 响应。`);
@@ -1702,7 +1782,8 @@ async function previewSwap(rawText) {
           response.meta,
           "POST /api/plan",
           fallback,
-          "对话服务未启用，已按上方条件摘要生成规则餐盘；这不是模型生成内容。"
+          "对话服务未启用，已按上方条件摘要生成规则餐盘；这不是模型生成内容。",
+          requestConditions
         );
       }
       renderSourceSummary();
@@ -1717,13 +1798,14 @@ async function previewSwap(rawText) {
       appendAssistantMessage(`当前规则下仍没有可行方案。${(planResult.warnings || []).join("；") || "请尝试调整预算、食堂或排除条件。"}`);
     }
   } catch (error) {
+    if (requestId !== state.requestSequence) return;
     removeLoadingMessage(loading);
     appendChatError(`请求未完成：${error.message}`, text);
     if (error.kind === "network") setConnection("offline");
     showToast(error.message, "error");
   } finally {
     if (requestId === state.requestSequence) setBusy(false);
-    state.manualSwapTargetId = null;
+    if (requestId === state.requestSequence) state.manualSwapTargetId = null;
   }
 }
 
@@ -1892,6 +1974,17 @@ function formatSigned(value) {
 
 function applySwap() {
   if (!state.preview) return;
+  const removedIds = state.preview.removed.map((dish) => dish.id);
+  const confirmed = state.preview.context.confirmedConditions || {
+    ...state.conditions,
+    previous_ids: [...(state.preview.afterPlan.ids || [])],
+    excluded_ids: [...state.conditions.excluded_ids]
+  };
+  commitConfirmedConditions({
+    ...confirmed,
+    previous_ids: [...(state.preview.afterPlan.ids || [])],
+    excluded_ids: [...new Set([...confirmed.excluded_ids, ...removedIds])]
+  });
   state.currentPlan = state.preview.afterPlan;
   state.result = state.preview.result;
   state.selectedPlanIndex = 0;
@@ -1901,6 +1994,45 @@ function applySwap() {
   renderSourceSummary();
   appendAssistantMessage("新餐盘已应用。你可以继续调整条件或记入今天。");
   showToast("换菜已应用，餐盘与差值已更新。");
+}
+
+function resetConversation() {
+  state.requestSequence += 1;
+  state.busy = false;
+  state.conditions.previous_ids = [];
+  state.conditions.excluded_ids = [];
+  state.currentPlan = null;
+  state.result = null;
+  state.selectedPlanIndex = 0;
+  state.preview = null;
+  state.manualSwapTargetId = null;
+  state.lastRequest = null;
+  state.decisionResult = null;
+  state.lastEvents = [];
+  dom["swap-preview"].innerHTML = "";
+  dom["chat-input"].value = "";
+  dom["assistant-thread"].innerHTML = `
+    <div class="message message-assistant">
+      <span class="message-avatar" aria-hidden="true"><span data-icon="sparkles"></span></span>
+      <div><p>新会话已开始。预算、食堂、口味和饮食限制仍保留在表单中，餐盘与排除历史已清空。</p></div>
+    </div>
+  `;
+  hydrateIcons(dom["assistant-thread"]);
+  dom["candidate-tabs"].innerHTML = "";
+  dom["results-content"].innerHTML = `
+    <div class="empty-state">
+      <span class="state-icon">${icon("sparkles")}</span>
+      <h3>准备生成新餐盘</h3>
+      <p>上一会话的保留菜和排除菜已清除，当前表单条件保持不变。</p>
+      <div class="state-actions"><button class="button button-primary" type="button" data-action="retry-plan">${icon("arrow-right")} 生成餐盘</button></div>
+    </div>
+  `;
+  hydrateIcons(dom["results-content"]);
+  syncConditionControls();
+  renderEvents([], null);
+  renderOverview();
+  setBusy(false);
+  showToast("新会话已开始，历史排除与保留状态已清除。");
 }
 
 function cancelSwap() {
