@@ -110,7 +110,7 @@ def _conditions(payload):
                 excluded=_ids(payload, "excluded_ids"), previous=_ids(payload, "previous_ids"))
 
 
-def validate_plan(ids, payload, dishes=None):
+def validate_plan(ids, payload, dishes=None, *, required_ids=()):
     """Recalculate price, composition, availability and restrictions from menu facts."""
     c = _conditions(payload)
     inventory = {d["id"]: d for d in (menu() if dishes is None else dishes)}
@@ -120,6 +120,8 @@ def validate_plan(ids, payload, dishes=None):
         return {"pass": False, "violations": ["未知菜品或空餐盘"], "price_fen": 0}
     items = [inventory[i] for i in ids]
     errors = []
+    if not set(required_ids).issubset(ids):
+        errors.append("缺少用户明确保留的菜品")
     if len(set(ids)) != len(ids):
         errors.append("重复菜品")
     cats = sorted(d["category"] for d in items)
@@ -190,9 +192,10 @@ def _preference(items, goal):
     return int(protein) + int(grain)
 
 
-def plan(payload, dishes=None):
+def plan(payload, dishes=None, *, required_ids=()):
     """Exact feasible-set enumeration for the one-combo or three-slot MVP model."""
     c = _conditions(payload)
+    required = set(required_ids)
     dishes = menu() if dishes is None else dishes
     pools = defaultdict(lambda: defaultdict(list))
     for d in dishes:
@@ -216,6 +219,8 @@ def plan(payload, dishes=None):
                 if price > c["budget"] or c["taste"] == "spicy" and not any(d["spicy"] for d in items):
                     continue
                 ids = tuple(d["id"] for d in items)
+                if not required.issubset(ids):
+                    continue
                 count += 1
                 # Stable, ordered objectives: preserve prior dishes, goal preference, price, IDs.
                 rank = (-len(c["previous"].intersection(ids)), -_preference(items,c["goal"]), price, ids)
@@ -224,7 +229,7 @@ def plan(payload, dishes=None):
     plans, checks = [], []
     for rank, items in heapq.nsmallest(3, feasible(), key=lambda x: x[0]):
         ids = list(rank[-1])
-        check = validate_plan(ids, payload, dishes)
+        check = validate_plan(ids, payload, dishes, required_ids=required)
         if not check["pass"]:
             raise RuntimeError("生成结果与独立校验不一致")
         checks.append(check)

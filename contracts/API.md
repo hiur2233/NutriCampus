@@ -19,7 +19,21 @@ BM25 使用 E 组批准的 9 条教育用片段。`sources` 保留片段 ID、�
 图片使用既有草稿接口。
 CP-SAT 的容量由优化模块导出。目前上限为 10000 条候选。返回可附实际 `backend`、`termination` 和候选诊断。Supervisor 只接收明确相关的最小菜单字段（最多 24 道），求解与复核全量在本地执行。
 所有失败统一 {error:{code,message}}，错参400、过大413、格式415、依赖不可用503。服务端独立复核可售、同食堂、排除及预算。模型输出不得覆盖权威金额。
-模块合同：A 调 B.run(payload,solve,menu)，menu()返回 Dish[]，solve(payload,dishes) 返回 Result。A 调 C.solve(payload,dishes) 及 C.validate_plan(ids,payload,dishes) → {pass,violations,price_fen}。事件由执行节点产生。v1 变更在 A 的 PR 同步本文件、Mock 与消费者。
+模块合同：A 调 B.run(payload, solve, menu)，menu() 返回 Dish[]。A 的 Planning 工具接受 solve(conditions, dishes, *, required_ids=None)，使用 A 保存的菜单。A 显式调用 C.solve(conditions, dishes, recommendation_context=context)，并用 C.validate_plan(ids, conditions, dishes, required_ids=...) 和 A 独立复核。事件由执行节点产生。
+
+### 多轮配餐条件
+
+`POST /api/plan` 和 `POST /api/chat` 都接受以下可选字段。省略对象或子字段时，对应列表为空。
+
+```json
+{"recommendation_context":{"recent_plan_ids":[],"required_ids":[]}}
+```
+
+- `recent_plan_ids` 最多 20 盘。每盘为一个套餐 ID 或同食堂主食、配菜、蔬菜共 3 个 ID。盘内 ID 不重复，包含旧菜单失效 ID 时跳过整盘。服务器按请求处理这段历史，会话由客户端管理。
+- `required_ids` 最多 3 个不重复的当前菜单供餐 ID。每盘必须包含所有明确保留的菜品。`previous_ids` 仍为软偏好，`excluded_ids` 仍为硬排除。
+- 字段类型、长度、锁定 ID 或已知历史的餐盘结构无效时返回 HTTP 400 `INVALID_INPUT`。保留与排除、食堂或餐盘槽位冲突时返回 HTTP 200 `needs_clarification`。预算不足、严格配料筛选或组合无解由求解器证明后返回 `infeasible`。超时返回 `degraded`，`termination` 为 `timeout` 或 `feasible_timeout`，后者只保留通过硬约束复核的餐盘。
+- 成功解析的 Result 包含 `confirmed_conditions`，字段为 `budget_fen`、`canteen`、`taste`、`goal`、`prefs`、`excluded_ids` 和 `required_ids`。对话工具已接受的新增条件也写入此对象。整组请求条件冲突时为 `null`。自由文本待澄清时保留已确认请求条件。配料参考模式仍以响应顶层 `preference_basis` 标明。
+- C 产品策略可回传 `policy:"budget_first_v2"`、`recent_plate_count` 以及已证明的 `max_feasible_price_fen`。保留服务端顺序。旧 TASK-006 直接求解器入口与冻结结果仍用于原实验目标。
 
 ## 校园参考模式
 

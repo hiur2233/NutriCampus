@@ -212,7 +212,7 @@ class APIHandler(BaseHTTPRequestHandler):
                 text = payload.get("text")
                 if not isinstance(text, str) or not text.strip() or len(text) > 500:
                     raise ValueError("text 应为 1 至 500 字")
-            conditions = core._conditions(payload)
+            core._conditions(payload)
             reference_prefs = payload.get("preference_basis")
             if reference_prefs is not None and (
                 reference_prefs != "reference" or path != "/api/plan" or self.menu_mode != "campus"
@@ -228,8 +228,10 @@ class APIHandler(BaseHTTPRequestHandler):
             if self.menu_mode == "campus":
                 result["menu_mode"] = "campus"
                 result["warnings"].insert(0, campus_menu.NOTICE)
+                actual = result["confirmed_conditions"] or payload
+                conditions = core._conditions(actual)
                 if result["status"] == "infeasible" and conditions["tags"] and reference_prefs is None:
-                    no_cap = {**payload, "budget_fen": 100000}
+                    no_cap = {**actual, "budget_fen": 100000}
                     if (not campus_menu.solver_candidates(no_cap, dishes)
                             and campus_menu.solver_candidates({**no_cap, "prefs": []}, dishes)):
                         result["no_solution_reason"] = "ingredient_information"

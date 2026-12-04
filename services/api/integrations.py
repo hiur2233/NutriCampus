@@ -5,12 +5,14 @@ from importlib import import_module
 import logging
 import os
 
-from . import campus_menu, campus_nutrition, core
+from . import campus_menu, campus_nutrition, core, recommendations
 
 
 LOG = logging.getLogger(__name__)
 STATUSES = {"ok", "infeasible", "needs_clarification", "degraded"}
 EVENT_STATUSES = {"started", "completed", "failed", "skipped"}
+SOLVER_FIELDS = ("backend", "termination", "candidate_count", "eligible_count", "policy",
+                 "max_feasible_price_fen", "near_floor_fen", "recent_plate_count")
 
 
 class InvalidResult(RuntimeError):
@@ -33,7 +35,12 @@ def _copy_dishes(dishes):
     return deepcopy(dishes)
 
 
-def checked_result(result, payload, dishes, *, agent=False, validator=None):
+def _clarification(message):
+    return {"status": "needs_clarification", "mode": "rule", "plans": [],
+            "events": [], "warnings": [message], "confirmed_conditions": None}
+
+
+def checked_result(result, payload, dishes, *, agent=False, validator=None, required_ids=()):
     if not isinstance(result, dict) or result.get("status") not in tuple(STATUSES):
         raise InvalidResult("invalid result status")
     if result.get("mode") not in (("rule", "live_model") if agent else ("rule",)):
@@ -59,11 +66,12 @@ def checked_result(result, payload, dishes, *, agent=False, validator=None):
         if not isinstance(plan, dict) or not all(isinstance(plan.get(k), str) for k in ("title", "reason")):
             raise InvalidResult("invalid plan")
         ids = plan.get("ids")
-        check = core.validate_plan(ids, payload, dishes)
+        check = core.validate_plan(ids, payload, dishes, required_ids=required_ids)
         if not check["pass"]:
             raise InvalidResult("plan violates confirmed constraints")
         if validator is not None:
-            independent = validator(list(ids), deepcopy(payload), _copy_dishes(dishes))
+            lock_check = {"required_ids": list(required_ids)} if required_ids else {}
+            independent = validator(list(ids), deepcopy(payload), _copy_dishes(dishes), **lock_check)
             if not isinstance(independent, dict) or independent.get("pass") is not True:
                 raise InvalidResult("optimization validator rejected plan")
             if independent.get("price_fen") != check["price_fen"]:
@@ -123,6 +131,36 @@ class Integrations:
                    live=os.environ.get("NUTRICAMPUS_ENABLE_LIVE") == "1", knowledge=knowledge)
 
     def plan(self, payload, dishes):
+        return self._plan_request(payload, dishes)
+
+    def _plan_request(self, payload, dishes, *, reference=False):
+        core._conditions(payload)
+        context = recommendations.read(payload, dishes)
+        try:
+            recommendations.check_conflict(payload, context, dishes)
+        except recommendations.ConditionConflict as exc:
+            return _clarification(str(exc))
+        confirmed = recommendations.confirmed(payload, context)
+        prefs = payload.get("prefs", []) if reference else []
+        if prefs:
+            tags = {core.PREF_TAGS[pref] for pref in prefs}
+            dishes = [dish for dish in dishes if all(
+                dish[tag] is False or (dish[tag] is None
+                                       and dish.get("ingredient_reference", {}).get(tag) == "likely_absent")
+                for tag in tags
+            )]
+            # Leave original tags intact. The narrower menu enforces reference prefs.
+            payload = {**payload, "prefs": []}
+        result = self._solve(payload, dishes, context)
+        result["confirmed_conditions"] = confirmed
+        if prefs:
+            result["preference_basis"] = "reference"
+            result["warnings"].append("饮食偏好使用配料参考，不能确认实际不含所选食材。严格忌口请使用已确认配料。")
+        return result
+
+    def _solve(self, payload, dishes, context):
+        payload = {key: value for key, value in payload.items() if key != "recommendation_context"}
+        required = context["required_ids"]
         failure = []
         if self.solver is not None and self.validator is not None:
             optimization_dishes = dishes
@@ -136,72 +174,94 @@ class Integrations:
                         "warnings": [warning], "events": [event("optimizer", "skipped", warning)]}
             else:
                 try:
-                    raw = self.solver(deepcopy(payload), _copy_dishes(optimization_dishes))
-                    checked = checked_result(raw, payload, optimization_dishes, validator=self.validator)
+                    kwargs = {"recommendation_context": deepcopy(context)} if c_solver or any(context.values()) else {}
+                    raw = self.solver(deepcopy(payload), _copy_dishes(optimization_dishes), **kwargs)
+                    checked = checked_result(raw, payload, optimization_dishes, validator=self.validator,
+                                             required_ids=required)
                     diagnostics = raw.get("diagnostics")
                     if isinstance(diagnostics, dict):
-                        for field in ("backend", "termination", "candidate_count", "eligible_count"):
+                        for field in SOLVER_FIELDS:
                             if type(diagnostics.get(field)) in (str, int):
                                 checked[field] = diagnostics[field]
                     return checked
                 except Exception as exc:
                     LOG.warning("Optimizer fell back to baseline (%s)", type(exc).__name__)
                     failure = [event("optimizer", "failed", "优化模块暂不可用，已改用本地枚举")]
-        result = core.plan(payload, dishes)
+        result = core.plan(payload, dishes, required_ids=required)
         if failure:
             result["warnings"].append(failure[0]["detail"])
         result["events"] = failure + [event("solve", "completed", f"已枚举 {result['candidate_count']} 个可行餐盘")]
-        normalized = checked_result(result, payload, dishes)
+        normalized = checked_result(result, payload, dishes, required_ids=required)
         # Preserve v1-compatible diagnostics already returned by local enumeration.
         result.update(normalized)
         return result
 
     def plan_with_ingredient_reference(self, payload, dishes):
-        """Filter an explicitly requested everyday-preference view of the menu."""
-        prefs = payload.get("prefs", [])
-        tags = {core.PREF_TAGS[pref] for pref in prefs}
-        eligible = [dish for dish in dishes if all(
-            dish[tag] is False or (dish[tag] is None
-                                   and dish.get("ingredient_reference", {}).get(tag) == "likely_absent")
-            for tag in tags
-        )]
-        # The original menu records are passed through without rewriting confirmed tags.
-        result = self.plan({**payload, "prefs": []}, eligible)
-        if tags:
-            result["preference_basis"] = "reference"
-            result["warnings"].append("饮食偏好使用配料参考，不能确认实际不含所选食材。严格忌口请使用已确认配料。")
-        return result
+        return self._plan_request(payload, dishes, reference=True)
 
     def chat(self, payload, dishes, configured):
+        core._conditions(payload)
+        context = recommendations.read(payload, dishes)
+        try:
+            recommendations.check_conflict(payload, context, dishes)
+        except recommendations.ConditionConflict as exc:
+            return _clarification(str(exc))
+        confirmed = recommendations.confirmed(payload, context)
         if not (self.live and configured and self.agent):
             return {"status": "needs_clarification", "mode": "rule",
                     "plans": [], "events": [],
-                    "warnings": ["对话服务未启用。请将要求确认到条件表单后生成餐盘。"]}
+                    "warnings": ["对话服务未启用。请将要求确认到条件表单后生成餐盘。"],
+                    "confirmed_conditions": confirmed}
         planned = None
+        accepted = payload
+        required = context["required_ids"]
 
-        def solve(conditions, _dishes):
-            nonlocal planned
-            planned = self.plan(conditions, dishes)
+        def solve(conditions, _dishes, *, required_ids=None):
+            nonlocal planned, accepted, required
+            core._conditions(conditions)
+            candidate = {**payload, **conditions}
+            candidate["previous_ids"] = payload.get("previous_ids", [])
+            for field in ("prefs", "excluded_ids"):
+                if not set(payload.get(field, [])).issubset(candidate.get(field, [])):
+                    raise InvalidResult("agent attempted to remove a confirmed restriction")
+            proposed = recommendations.confirmed(candidate, context)
+            if (proposed["budget_fen"] > confirmed["budget_fen"]
+                    or confirmed["canteen"] and proposed["canteen"] != confirmed["canteen"]
+                    or confirmed["taste"] != "all" and proposed["taste"] != confirmed["taste"]):
+                planned = _clarification("改变已确认的预算、食堂或口味前，请先在表单确认。")
+                return deepcopy(planned)
+            extra = [] if required_ids is None else recommendations._ids(required_ids, range(4))
+            locks = list(dict.fromkeys([*context["required_ids"], *extra]))
+            candidate["recommendation_context"] = {**context, "required_ids": locks}
+            planned = self.plan(candidate, dishes)
+            if planned["confirmed_conditions"] is not None:
+                accepted, required = candidate, locks
             return deepcopy(planned)
 
         try:
             result = self.agent(deepcopy(payload), solve, lambda: _copy_dishes(dishes))
-            checked = checked_result(result, payload, dishes, agent=True)
+            if isinstance(result, dict):
+                status = result.get("status")
+                if ((status == "ok" and planned is None)
+                        or (status == "infeasible" and (planned is None or planned["status"] != "infeasible"))):
+                    raise InvalidResult("agent result lacks matching solver evidence")
+            if planned is not None and planned["status"] in ("degraded", "needs_clarification"):
+                # Keep the actual tool outcome and any checked timeout incumbent.
+                result = {**result, "status": planned["status"], "mode": "rule",
+                          "plans": planned["plans"],
+                          "warnings": list(dict.fromkeys([*planned["warnings"], *result["warnings"]]))}
+            checked = checked_result(result, accepted, dishes, agent=True, required_ids=required)
+            checked["confirmed_conditions"] = recommendations.confirmed(accepted, {"required_ids": required})
             if planned is not None:
                 events = checked["events"]
                 position = next((index + 1 for index, item in enumerate(events)
                                  if item["node"] == "Planning" and item["status"] == "started"),
                                 len(events) - 1)
                 events[position:position] = planned["events"]
-                for field in ("backend", "termination", "candidate_count", "eligible_count"):
+                for field in SOLVER_FIELDS:
                     if field in planned:
                         checked[field] = planned[field]
-                if planned["status"] == "degraded" and checked["status"] == "degraded":
-                    # B can decline a timed-out plan. Preserve the solver's checked
-                    # incumbent and timeout explanation with the rule-mode label.
-                    checked["plans"] = checked_result(planned, payload, dishes)["plans"]
-                    checked["warnings"].extend(planned["warnings"])
             return checked
         except Exception as exc:
             LOG.warning("Chat integration degraded (%s)", type(exc).__name__)
-            return degraded_chat()
+            return {**degraded_chat(), "confirmed_conditions": confirmed}

@@ -31,11 +31,24 @@
       "prefs": [],
       "excluded_ids": [],
       "previous_ids": [],
+      "recommendation_context": {
+        "recent_plan_ids": [],
+        "required_ids": ["demo-combo"]
+      },
       "goal": "balanced"
     },
     "response": {
       "status": "ok",
       "mode": "rule",
+      "confirmed_conditions": {
+        "budget_fen": 1500,
+        "canteen": "示例食堂",
+        "taste": "mild",
+        "goal": "balanced",
+        "prefs": [],
+        "excluded_ids": [],
+        "required_ids": ["demo-combo"]
+      },
       "warnings": [],
       "events": [
         {
@@ -92,11 +105,24 @@
         "demo-combo"
       ],
       "goal": "balanced",
+      "recommendation_context": {
+        "recent_plan_ids": [["demo-combo"]],
+        "required_ids": []
+      },
       "text": "换掉示例套餐"
     },
     "response": {
       "status": "infeasible",
       "mode": "rule",
+      "confirmed_conditions": {
+        "budget_fen": 1500,
+        "canteen": "示例食堂",
+        "taste": "mild",
+        "goal": "balanced",
+        "prefs": [],
+        "excluded_ids": ["demo-combo"],
+        "required_ids": []
+      },
       "warnings": [],
       "events": [],
       "plans": []
