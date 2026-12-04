@@ -1,0 +1,211 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-12-03T14:45:00+08:00",
+  "status": "draft_for_project_review",
+  "source_type": "internal_reference_ranges",
+  "source_note": "复用V3项目已有的低精度演示区间，仅用于按参考份量展示大致范围；不是称量、实测、菜品成分配方或权威营养审批结果。",
+  "display_label": "按参考份量估算",
+  "nutrient_unit": "g",
+  "templates": [
+    {
+      "id": "NB-RICE-200",
+      "name": "米饭参考份",
+      "reference_serving_g": 200,
+      "protein_g": [3, 6],
+      "carbs_g": [40, 65],
+      "fiber_g": [0, 2],
+      "fat_g": [0, 2],
+      "confidence": "low_to_medium"
+    },
+    {
+      "id": "NB-GRAIN-200",
+      "name": "谷薯参考份",
+      "reference_serving_g": 200,
+      "protein_g": [4, 7],
+      "carbs_g": [35, 60],
+      "fiber_g": [2, 5],
+      "fat_g": [1, 4],
+      "confidence": "low_to_medium"
+    },
+    {
+      "id": "NB-NOODLE-400",
+      "name": "汤面或拌面参考份",
+      "reference_serving_g": 400,
+      "protein_g": [8, 14],
+      "carbs_g": [70, 120],
+      "fiber_g": [4, 10],
+      "fat_g": [2, 12],
+      "confidence": "low"
+    },
+    {
+      "id": "NB-CONGEE-300",
+      "name": "粥类参考份",
+      "reference_serving_g": 300,
+      "protein_g": [3, 7],
+      "carbs_g": [25, 45],
+      "fiber_g": [1, 3],
+      "fat_g": [0, 3],
+      "confidence": "low"
+    },
+    {
+      "id": "NB-STEAMED-BUN-100",
+      "name": "单个馒头或花卷参考份",
+      "reference_serving_g": 100,
+      "protein_g": [5, 10],
+      "carbs_g": [40, 60],
+      "fiber_g": [1, 3],
+      "fat_g": [2, 10],
+      "confidence": "low"
+    },
+    {
+      "id": "NB-DUMPLING-200",
+      "name": "包子饺子馄饨参考份",
+      "reference_serving_g": 200,
+      "protein_g": [10, 20],
+      "carbs_g": [40, 70],
+      "fiber_g": [2, 6],
+      "fat_g": [8, 22],
+      "confidence": "low"
+    },
+    {
+      "id": "NB-MIXED-SIDE-200",
+      "name": "混合配菜兜底参考份",
+      "reference_serving_g": 200,
+      "protein_g": [8, 25],
+      "carbs_g": [8, 30],
+      "fiber_g": [1, 6],
+      "fat_g": [8, 25],
+      "confidence": "low"
+    },
+    {
+      "id": "NB-MIXED-PLATE-600",
+      "name": "混合餐盘兜底参考份",
+      "reference_serving_g": 600,
+      "protein_g": [15, 35],
+      "carbs_g": [40, 90],
+      "fiber_g": [3, 10],
+      "fat_g": [15, 40],
+      "confidence": "low"
+    },
+    {
+      "id": "NB-SOUP-300",
+      "name": "汤羹参考份",
+      "reference_serving_g": 300,
+      "protein_g": [1, 8],
+      "carbs_g": [3, 20],
+      "fiber_g": [0, 4],
+      "fat_g": [1, 10],
+      "confidence": "low"
+    },
+    {
+      "id": "NB-PASTRY-150",
+      "name": "饼类面点参考份",
+      "reference_serving_g": 150,
+      "protein_g": [6, 12],
+      "carbs_g": [40, 70],
+      "fiber_g": [1, 4],
+      "fat_g": [10, 25],
+      "confidence": "low"
+    },
+    {
+      "id": "NB-STICKY-DOUGH-200",
+      "name": "粽子汤圆等糯米制品参考份",
+      "reference_serving_g": 200,
+      "protein_g": [4, 12],
+      "carbs_g": [45, 80],
+      "fiber_g": [1, 5],
+      "fat_g": [4, 16],
+      "confidence": "low"
+    },
+    {
+      "id": "NB-RICE-CAKE-250",
+      "name": "年糕或炒年糕参考份",
+      "reference_serving_g": 250,
+      "protein_g": [6, 15],
+      "carbs_g": [50, 90],
+      "fiber_g": [2, 6],
+      "fat_g": [8, 20],
+      "confidence": "low"
+    },
+    {
+      "id": "NB-BEVERAGE-300",
+      "name": "豆浆或甜饮品参考份",
+      "reference_serving_g": 300,
+      "protein_g": [2, 8],
+      "carbs_g": [10, 40],
+      "fiber_g": [0, 3],
+      "fat_g": [1, 8],
+      "confidence": "low"
+    },
+    {
+      "id": "NB-VEGETABLE-150",
+      "name": "蔬菜参考份",
+      "reference_serving_g": 150,
+      "protein_g": [2, 5],
+      "carbs_g": [4, 14],
+      "fiber_g": [2, 6],
+      "fat_g": [3, 12],
+      "confidence": "low"
+    },
+    {
+      "id": "NB-EGG-150",
+      "name": "蛋类菜参考份",
+      "reference_serving_g": 150,
+      "protein_g": [8, 16],
+      "carbs_g": [4, 15],
+      "fiber_g": [1, 4],
+      "fat_g": [7, 18],
+      "confidence": "low"
+    },
+    {
+      "id": "NB-CHICKEN-200",
+      "name": "鸡肉或鸭肉菜参考份",
+      "reference_serving_g": 200,
+      "protein_g": [14, 28],
+      "carbs_g": [6, 20],
+      "fiber_g": [1, 4],
+      "fat_g": [7, 20],
+      "confidence": "low"
+    },
+    {
+      "id": "NB-FISH-200",
+      "name": "鱼类菜参考份",
+      "reference_serving_g": 200,
+      "protein_g": [14, 28],
+      "carbs_g": [0, 10],
+      "fiber_g": [0, 2],
+      "fat_g": [4, 15],
+      "confidence": "low"
+    },
+    {
+      "id": "NB-MEAT-200",
+      "name": "猪牛羊等肉类菜参考份",
+      "reference_serving_g": 200,
+      "protein_g": [12, 25],
+      "carbs_g": [8, 25],
+      "fiber_g": [1, 4],
+      "fat_g": [8, 22],
+      "confidence": "low"
+    },
+    {
+      "id": "NB-TOFU-150",
+      "name": "豆制品菜参考份",
+      "reference_serving_g": 150,
+      "protein_g": [8, 18],
+      "carbs_g": [4, 16],
+      "fiber_g": [1, 5],
+      "fat_g": [6, 18],
+      "confidence": "low"
+    },
+    {
+      "id": "NB-MIXED-MEAL-500",
+      "name": "混合餐参考份",
+      "reference_serving_g": 500,
+      "protein_g": [15, 30],
+      "carbs_g": [40, 80],
+      "fiber_g": [3, 8],
+      "fat_g": [10, 28],
+      "confidence": "low"
+    }
+  ]
+}
