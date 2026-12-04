@@ -1,6 +1,7 @@
 """Run the authorized first TASK-006 paired benchmark using DeepSeek Flash."""
 import argparse
 from collections import Counter
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from io import BytesIO
@@ -8,6 +9,7 @@ import json
 import os
 import sys
 from pathlib import Path
+import subprocess
 from time import perf_counter_ns
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -265,7 +267,122 @@ class Ledger:
                     row["execution"] = "real_provider_guarded_abstention"
 
 
-def execute(cases, params, out, env, before, resume=False):
+FROZEN_PATHS = (
+    "agents", "experiments/cases", "knowledge", "services/api",
+    "reports/experiments/run.py", "reports/experiments/scoring.py",
+)
+
+
+def resume_state(cases, params, out, expected_pending):
+    original = read_json(out / "manifest.json")
+    prior_resume = read_json(out / "resume.json")
+    fixed = {"mode": "live", "model": MODEL, "thinking": "disabled", "repeat": 1, "retries": 0,
+             "temperature": "provider default", "timeout_s": DEADLINE,
+             "max_input_tokens": MAX_INPUT, "max_output_tokens": MAX_OUTPUT,
+             "request_limit": MODEL_LIMIT, "authorized_cny": str(BUDGET),
+             "reserve_per_request_cny": str(RESERVE), "input_sha256": params["input_sha256"],
+             "corpus_sha256": params["corpus_sha256"], "rag_schedule": params["rag_schedule"],
+             "scorer_sha256": sha(Path(__file__).with_name("scoring.py").read_bytes())}
+    base = original.get("git_base")
+    if ((out / "summary.json").exists() or not isinstance(base, str) or len(base) != 40
+            or any(c not in "0123456789abcdef" for c in base)
+            or prior_resume.get("git_base") != base
+            or any(record.get(key) != value for record in (original, prior_resume)
+                   for key, value in fixed.items())):
+        raise ValueError("Resume requires the original incomplete run and unchanged frozen settings")
+    for command in (["git", "merge-base", "--is-ancestor", base, "HEAD"],
+                    ["git", "diff", "--quiet", base, "--", *FROZEN_PATHS]):
+        if subprocess.run(command, cwd=ROOT, stderr=subprocess.DEVNULL, timeout=8).returncode:
+            raise ValueError("The checkout differs from the frozen experiment code or data")
+
+    reservations = read_jsonl(out / "reservations.jsonl")
+    calls = read_jsonl(out / "calls.jsonl")
+    rows = read_jsonl(out / "observations.jsonl")
+    attempted = {(r["case_id"], r["variant"]) for r in reservations}
+    intent = {c["id"] for c in cases if c["experiment"] == "intent"}
+    observed = {(r["case_id"], r["variant"]) for r in rows}
+    rag_variants = [(s["case_id"], "rag:" + v) for s in params["rag_schedule"]
+                    for v in VARIANTS["rag"] if s[v]]
+    scheduled = {(case_id, "intent:llm") for case_id in intent} | set(rag_variants)
+    pending = [key for key in rag_variants if key not in attempted]
+    reserved = sum((Decimal(r["reserved_cny"]) for r in reservations), Decimal(0))
+    if (len(observed) != len(rows) or len(attempted) != len(reservations)
+            or attempted - scheduled
+            or any((cid, v) not in observed for cid in intent for v in VARIANTS["intent"])
+            or any((cid, "intent:llm") not in attempted for cid in intent)
+            or any((cid, v.split(":", 1)[1]) in observed and (cid, v) not in attempted
+                   for cid, v in scheduled)
+            or [r["attempt"] for r in reservations] != list(range(1, len(reservations) + 1))
+            or any(r["model"] != MODEL or Decimal(r["reserved_cny"]) != RESERVE for r in reservations)):
+        raise ValueError("Reservation and observation ledgers do not match the completed intent and RAG plan")
+    attempts = {entry["attempt"]: entry for entry in reservations}
+    if (len({call["attempt"] for call in calls}) != len(calls)
+            or any(call["attempt"] not in attempts or any(
+                call[key] != attempts[call["attempt"]][key] for key in ("case_id", "variant", "model", "reserved_cny")
+            ) for call in calls)
+            or any(c.get("http_status") in (401, 402, 403) for c in calls)):
+        raise ValueError("Call receipts do not match the ledger or show an account failure")
+    planned_reserve = reserved + RESERVE * len(pending)
+    if len(reservations) + len(pending) > MODEL_LIMIT or planned_reserve > BUDGET:
+        raise ValueError("Continuation would exceed a batch limit")
+    if expected_pending is not None and len(pending) != expected_pending:
+        raise ValueError(f"Expected {expected_pending} pending requests, found {len(pending)}")
+    return {"original": original, "reservations": reservations, "calls": calls, "rows": rows,
+            "pending": pending, "reserved_cny": str(reserved), "planned_reserve_cny": str(planned_reserve)}
+
+
+@contextmanager
+def resume_lock(out):
+    # Hold the operating-system lock for the life of the run, including balance
+    # checks. Closing the handle releases it after an interruption.
+    with (out / ".resume.lock").open("a+b") as file:
+        file.seek(0)
+        if os.name == "nt":
+            import msvcrt
+            msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+
+
+def rag_metrics(rows):
+    treatments = {(row["case_id"], row["variant"]): row for row in rows if row["experiment"] == "rag"}
+    variants = VARIANTS["rag"]
+    question_ids = sorted({case_id for case_id, _ in treatments})
+    matched = [case_id for case_id in question_ids if all(
+        (row := treatments.get((case_id, variant), {})).get("status") == "measured"
+        and row.get("provider_attempts") for variant in variants
+    )]
+
+    def counts(entries):
+        measured = [row for row in entries if row["status"] == "measured"]
+        attempted = [row for row in entries if row["status"] != "blocked"]
+        refusal_cases = [row for row in attempted if row["expected"]["abstained"]]
+        return {
+            "scheduled": len(entries),
+            "blocked": len(entries) - len(attempted),
+            "errors": len(attempted) - len(measured),
+            "whole": [sum(row["scores"]["passed"] for row in measured), len(attempted)],
+            "facts": [sum(row["scores"]["fact_hits"] for row in measured),
+                      sum(len(row["expected"]["facts"]) for row in attempted)],
+            "citation_precision": [sum(row["scores"]["citation_hits"] for row in measured),
+                                   sum(row["scores"]["citation_total"] for row in measured)],
+            "citation_recall": [sum(row["scores"]["citation_hits"] for row in measured),
+                                sum(len(row["expected"]["sources"]) for row in attempted)],
+            "refusal": [sum(row["status"] == "measured" and row["result"]["abstained"] for row in refusal_cases),
+                        len(refusal_cases)],
+            "local_retrieval_gates": sum(row.get("execution") == "local_retrieval_gate" for row in measured),
+        }
+
+    return {"valid_model_pairs": len(matched), "valid_model_pair_ids": matched,
+            "all_treatments": {variant: counts([row for (_, v), row in treatments.items() if v == variant])
+                               for variant in variants},
+            "paired_model_only": {variant: counts([treatments[case_id, variant] for case_id in matched])
+                                  for variant in variants}}
+
+
+def execute(cases, params, out, env, before, continuation=None):
     initial = {"git_base": revision(), "timestamp_bjt": datetime.now(CHINA).isoformat(), "mode": "live",
                "model": MODEL, "thinking": "disabled", "repeat": 1, "retries": 0,
                "temperature": "provider default", "timeout_s": DEADLINE, "max_input_tokens": MAX_INPUT,
@@ -275,25 +392,19 @@ def execute(cases, params, out, env, before, resume=False):
                "runner_sha256": sha(Path(__file__).read_bytes()),
                "scorer_sha256": sha(Path(__file__).with_name("scoring.py").read_bytes()), **params}
     ledger = Ledger(out)
-    if resume:
-        original = read_json(out / "manifest.json")
-        fixed = ("git_base", "model", "repeat", "retries", "timeout_s", "max_input_tokens", "max_output_tokens",
-                 "request_limit", "authorized_cny", "scorer_sha256", "input_sha256", "corpus_sha256")
-        if any(original.get(key) != initial[key] for key in fixed) or (out / "summary.json").exists():
-            raise ValueError("Resume does not match an incomplete run with the same frozen settings")
-        reservations = read_jsonl(out / "reservations.jsonl")
-        ledger.calls = read_jsonl(out / "calls.jsonl")
-        rows = read_jsonl(out / "observations.jsonl")
+    if continuation is not None:
+        initial["checkout_sha"] = initial["git_base"]
+        initial["git_base"] = continuation["original"]["git_base"]
+        reservations = continuation["reservations"]
+        ledger.calls = continuation["calls"]
+        rows = continuation["rows"]
         ledger.reservations = len(reservations)
-        if [row["attempt"] for row in reservations] != list(range(1, ledger.reservations + 1)):
-            raise ValueError("Reservation ledger is not contiguous")
-        if any(c.get("http_status") in (401, 402, 403) for c in ledger.calls):
-            raise ValueError("Previous credentials or account failure prevents continuation")
-        if len({(r["case_id"], r["variant"]) for r in reservations}) != len(reservations):
-            raise ValueError("Duplicate prior model reservation")
         initial["already_reserved"] = ledger.reservations
+        initial["pending_requests"] = continuation["pending"]
         initial["network_allowlist"] = ["GET DeepSeek /user/balance", "POST DeepSeek /chat/completions"]
-        with (out / "resume.json").open("x", encoding="utf-8", newline="\n") as file:
+        stamp = datetime.now(CHINA).strftime("%Y%m%dT%H%M%S%f")
+        journal = out / f"resume-{stamp}-after-{ledger.reservations:02d}.json"
+        with journal.open("x", encoding="utf-8", newline="\n") as file:
             file.write(encode(initial) + "\n")
     else:
         reservations, rows = [], []
@@ -325,6 +436,8 @@ def execute(cases, params, out, env, before, resume=False):
                 if (case["id"], variant) in observed:
                     continue
                 already = prior.get((case["id"], key))
+                if continuation is not None and experiment != "rag":
+                    raise ValueError("Intent rows must not be rerun during a RAG continuation")
                 if already:
                     receipt = by_attempt.get(already["attempt"])
                     row = {"case_id": case["id"], "experiment": experiment, "variant": variant,
@@ -333,6 +446,8 @@ def execute(cases, params, out, env, before, resume=False):
                     if receipt is not None:
                         row.update(elapsed_ms=receipt["duration_ms"],
                                    error_type=receipt.get("failure") or "InterruptedBeforeScoring")
+                    else:
+                        row.update(elapsed_ms=0, latency_measured=False)
                     ledger.annotate(row, case, [receipt or already])
                     write_observation(row)
                     continue
@@ -353,6 +468,11 @@ def execute(cases, params, out, env, before, resume=False):
     except (error.URLError, TimeoutError, OSError, ValueError, KeyError, StopIteration) as exc:
         after = {"error_type": type(exc).__name__}
     result = summarize(rows)
+    for row in rows:
+        if row.get("latency_measured") is False:
+            arm = result["variants"][f"{row['experiment']}:{row['variant']}"]
+            arm.update(p50_ms=None, p95_ms=None)
+    result["rag_metrics"] = rag_metrics(rows)
     result["run"] = {"requests": ledger.reservations, "http_200": sum(c["http_status"] == 200 for c in ledger.calls),
                      "decoded_objects": sum(c["json_object"] for c in ledger.calls), "halt": ledger.halt,
                      "statuses": dict(Counter(r["status"] for r in rows)), "balance_after": after,
@@ -371,23 +491,38 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--execute", action="store_true", help="Send the authorized, metered real requests")
     parser.add_argument("--resume", action="store_true", help="Continue only previously unattempted treatments")
+    parser.add_argument("--expected-pending", type=int, help="Expected unsent model requests in the current batch")
     parser.add_argument("--env-file", type=Path)
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     cases, params = load_selected()
+    if args.resume and (not args.out or not args.out.is_dir()):
+        parser.error("--resume requires the existing experiment directory")
+    if args.expected_pending is not None and not args.resume:
+        parser.error("--expected-pending requires --resume")
     if not args.execute:
-        print(encode(params))
+        if args.resume:
+            state = resume_state(cases, params, args.out, args.expected_pending)
+            print(encode({"preserved_attempts": len(state["reservations"]), "new_requests": len(state["pending"]),
+                          "pending": state["pending"], "already_reserved_cny": state["reserved_cny"],
+                          "planned_reserve_cny": state["planned_reserve_cny"], "new_intent_requests": 0}))
+        else:
+            print(encode(params))
         return 0
     if not args.env_file or not args.out or args.out.exists() != args.resume:
         parser.error("--execute requires --env-file and a new --out, or an existing --out with --resume")
-    env = local_configuration(args.env_file)
-    sys.addaudithook(allow_official_requests)
-    before = balance(env["MODEL_API_KEY"])
-    if not before["available"] or Decimal(before["cny"]) - BUDGET < BALANCE_FLOOR:
-        raise RuntimeError("Insufficient balance for the authorized batch and retained reserve")
-    print("BATCH_START", encode({"preflight": params, "balance_before": before,
-                                "reservation_cny": str(RESERVE * MODEL_LIMIT)}), flush=True)
-    return execute(cases, params, args.out, env, before, args.resume)
+    with resume_lock(args.out) if args.resume else nullcontext():
+        state = resume_state(cases, params, args.out, args.expected_pending) if args.resume else None
+        env = local_configuration(args.env_file)
+        sys.addaudithook(allow_official_requests)
+        before = balance(env["MODEL_API_KEY"])
+        if not before["available"] or Decimal(before["cny"]) - BUDGET < BALANCE_FLOOR:
+            raise RuntimeError("Insufficient balance for the authorized batch and retained reserve")
+        print("BATCH_START", encode({"balance_before": before,
+              "already_reserved": len(state["reservations"]) if state else 0,
+              "max_new_requests": len(state["pending"]) if state else MODEL_LIMIT,
+              "reservation_cny": state["planned_reserve_cny"] if state else str(RESERVE * MODEL_LIMIT)}), flush=True)
+        return execute(cases, params, args.out, env, before, state)
 
 
 if __name__ == "__main__":
