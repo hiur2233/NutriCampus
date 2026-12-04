@@ -1851,7 +1851,8 @@ async function previewSwap(rawText) {
   const basePlan = state.currentPlan;
   const understanding = interpretRequest(text, basePlan, state.menu);
   const requestConditions = conditionsForRequest(understanding);
-  const requestPreferenceBasis = currentPreferenceBasis(requestConditions);
+  // Chat and its rule fallback use confirmed ingredient information.
+  const requestPreferenceBasis = "strict";
   const protectedIds = [...new Set([
     ...understanding.preserveIds,
     ...requestConditions.required_ids
@@ -1882,9 +1883,6 @@ async function previewSwap(rawText) {
     excluded_ids: excludedIds,
     text
   }, requestConditions, requestPreferenceBasis);
-  if (requestPreferenceBasis === "reference") {
-    chatPayload.preference_basis = "reference";
-  }
   const requestSignature = state.recommendationSignature;
 
   try {
