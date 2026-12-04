@@ -5,7 +5,7 @@ from importlib import import_module
 import logging
 import os
 
-from . import campus_menu, core
+from . import campus_menu, campus_nutrition, core
 
 
 LOG = logging.getLogger(__name__)
@@ -69,11 +69,13 @@ def checked_result(result, payload, dishes, *, agent=False, validator=None):
             if independent.get("price_fen") != check["price_fen"]:
                 raise InvalidResult("optimization validator returned inconsistent price")
         items = [inventory[i].copy() for i in ids]
-        # The local menu controls dish facts and price. Current verified menu CSVs
-        # have no recipe quantities, so nutrition remains unknown for collected rows.
         checked.append({"ids": list(ids), "title": plan["title"], "reason": plan["reason"],
                         "price_fen": check["price_fen"], "items": items,
-                        "nutrition": core._nutrition(items)})
+                        "nutrition": campus_nutrition.for_plan(items) or core._nutrition(items)})
+    if any(plan["nutrition"]["method"] == campus_nutrition.METHOD for plan in checked):
+        warnings = [warning for warning in warnings if warning != "无经核验的每份配方营养数据，营养保持未知。"]
+        if campus_nutrition.REFERENCE_WARNING not in warnings:
+            warnings.append(campus_nutrition.REFERENCE_WARNING)
     return {"status": result["status"], "mode": result["mode"], "plans": checked,
             "warnings": warnings, "events": [*events, event(
                 "validate", "completed" if checked else "skipped",
@@ -152,6 +154,22 @@ class Integrations:
         normalized = checked_result(result, payload, dishes)
         # Preserve v1-compatible diagnostics already returned by local enumeration.
         result.update(normalized)
+        return result
+
+    def plan_with_ingredient_reference(self, payload, dishes):
+        """Filter an explicitly requested everyday-preference view of the menu."""
+        prefs = payload.get("prefs", [])
+        tags = {core.PREF_TAGS[pref] for pref in prefs}
+        eligible = [dish for dish in dishes if all(
+            dish[tag] is False or (dish[tag] is None
+                                   and dish.get("ingredient_reference", {}).get(tag) == "likely_absent")
+            for tag in tags
+        )]
+        # The original menu records are passed through without rewriting confirmed tags.
+        result = self.plan({**payload, "prefs": []}, eligible)
+        if tags:
+            result["preference_basis"] = "reference"
+            result["warnings"].append("饮食偏好使用配料参考，不能确认实际不含所选食材。严格忌口请使用已确认配料。")
         return result
 
     def chat(self, payload, dishes, configured):

@@ -1601,6 +1601,33 @@ legend,
   font-size: 9px;
 }
 
+.menu-list-item .source-disclosure div {
+  position: static;
+  width: auto;
+  box-shadow: none;
+  font-size: 11px;
+}
+
+.plan-actions .source-disclosure div {
+  white-space: pre-line;
+}
+
+.ingredient-mode {
+  margin-top: 12px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.ingredient-mode label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ingredient-mode p {
+  margin: 5px 0 0;
+}
+
 .empty-state,
 .error-state,
 .infeasible-state {

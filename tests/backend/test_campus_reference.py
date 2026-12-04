@@ -13,7 +13,7 @@ from threading import Thread
 import unittest
 from unittest.mock import patch
 
-from services.api import campus_menu, core
+from services.api import campus_menu, campus_nutrition, core
 from services.api.integrations import Integrations
 from services.api.optimization import solve, validate_plan
 from services.api.server import APIHandler
@@ -183,3 +183,49 @@ class CampusReferenceTest(unittest.TestCase):
             self.assertFalse(any(event["node"] == "optimizer" for event in large["events"]))
             self.assertIn("extra-500", large["plans"][0]["ids"])
             self.assertTrue(all(plan["price_fen"] <= 2000 for plan in large["plans"]))
+
+    def test_bundled_estimates_reach_campus_api_without_changing_food_tags(self):
+        source = core.ROOT / "services/api/campus_data"
+        campus_menu.import_catalog(source / "zjut-20261202.csv", source / "zjut-20261202-sources.csv")
+        call = self.http("campus")
+        status, menu = call("/api/menu")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(menu["dishes"]), 1197)
+        self.assertEqual(sum("nutrition" in item for item in menu["dishes"]), 1196)
+        tofu = next(item for item in menu["dishes"] if item["id"] == "FOOD-20261202-1246")
+        self.assertEqual(tofu["name"], "青菜豆腐")
+        self.assertIn("养贤自选菜", tofu["window"])
+        self.assertEqual(tofu["nutrition"]["reference_serving_g"], 150)
+        self.assertEqual(tofu["ingredient_reference"]["meat"], "likely_absent")
+        self.assertEqual(tofu["ingredient_reference"]["egg"], "likely_absent")
+        self.assertIsNone(tofu["meat"])
+        self.assertIsNone(tofu["egg"])
+
+        request = {"budget_fen": 1500, "canteen": "养贤府"}
+        status, response = call("/api/plan", request)
+        self.assertEqual((status, response["status"]), (200, "ok"))
+        plan = response["plans"][0]
+        self.assertEqual(plan["nutrition"]["method"], "reference_template_estimate")
+        for key in core.NUTRIENTS:
+            totals = [sum(item["nutrition"][key][bound] for item in plan["items"]) for bound in (0, 1)]
+            self.assertEqual(plan["nutrition"][key], totals)
+        self.assertIn("营养区间按参考份量估算，资料不足项显示未知。", response["warnings"])
+        self.assertNotIn("无经核验的每份配方营养数据，营养保持未知。", response["warnings"])
+        _, excluded = call("/api/plan", dict(request, prefs=["noEgg"]))
+        self.assertEqual(excluded["status"], "infeasible")
+        self.assertEqual(excluded["no_solution_reason"], "ingredient_information")
+        for pref, tag in (("noMeat", "meat"), ("noEgg", "egg"), ("noMushroom", "mushroom")):
+            with self.subTest(pref=pref):
+                status, based_on_names = call("/api/plan", dict(
+                    budget_fen=3000, canteen="家和堂", prefs=[pref], preference_basis="reference"))
+                self.assertEqual((status, based_on_names["status"]), (200, "ok"))
+                self.assertEqual(based_on_names["preference_basis"], "reference")
+                for option in based_on_names["plans"]:
+                    self.assertLessEqual(option["price_fen"], 3000)
+                    self.assertTrue(all(item[tag] is None and item["ingredient_reference"][tag] == "likely_absent"
+                                        for item in option["items"]))
+        self.assertEqual(call("/api/chat", {**request, "text": "不吃蛋", "preference_basis": "reference"})[0], 400)
+
+        altered = campus_nutrition.attach(dict(tofu, price_fen=985, nutrition=None))
+        self.assertIsNone(altered["nutrition"])
+        self.assertIsNone(campus_nutrition.for_plan([tofu, altered]))

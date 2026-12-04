@@ -18,6 +18,7 @@ def capture(page, base, output):
     assert menu["menu_mode"] == "campus" and menu["school"] == "浙江工业大学"
     dishes = menu["dishes"]
     assert len(dishes) == 1197
+    assert sum("nutrition" in item for item in dishes) == 1196
     assert all(item.get("price_unit") and item.get("source_ids") for item in dishes)
     assert all(item["name"] != "加面" for item in dishes)
     assert all(item["origin"] == "collected" and item["review_state"] == "needs_review"
@@ -70,10 +71,13 @@ def capture(page, base, output):
     for plan in result["plans"]:
         assert plan["price_fen"] <= 1500
         assert {item["canteen"] for item in plan["items"]} == {"养贤府"}
-        assert plan["nutrition"]["method"] == "unknown"
+        assert plan["nutrition"]["method"] == "reference_template_estimate"
+        assert all(len(plan["nutrition"][key]) == 2 for key in ("protein", "carbs", "fiber", "fat"))
     assert any("cp_sat" in event["detail"] for event in result["events"]), result["events"]
     expect(page.locator("#generate-button")).to_be_enabled(timeout=15000)
     expect(page.locator(".plan-card").first).to_be_visible()
+    expect(page.locator("#nutrition-heading").locator("..")).to_contain_text("按参考份量")
+    expect(page.locator(".nutrition-value").first).to_contain_text(" g")
     expect(page.locator(".plan-warnings")).to_contain_text("价格和供应情况以食堂实际为准")
     page.locator(".plan-warnings").scroll_into_view_if_needed()
     screenshot("04-budget-15-yangxianfu.png")

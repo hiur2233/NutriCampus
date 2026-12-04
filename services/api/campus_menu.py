@@ -13,7 +13,7 @@ import re
 import sqlite3
 import unicodedata
 
-from . import config, core
+from . import campus_nutrition, config, core
 from .optimization.validation import MAX_DISHES as C_OPTIMIZER_MAX_DISHES
 
 
@@ -212,6 +212,11 @@ def menu():
     if not rows:
         raise CatalogUnavailable("校园参考库没有有效菜单")
     return [dict(item, available=True) for item in rows]
+
+
+def enriched_menu():
+    """Build the API menu with reference data alongside the unchanged catalog."""
+    return [campus_nutrition.attach(item) for item in menu()]
 
 
 def solver_candidates(payload, dishes):

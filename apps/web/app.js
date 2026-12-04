@@ -208,14 +208,30 @@ function dishNutritionLabel(dish) {
   if (!nutrition || !["protein", "carbs", "fiber", "fat"].some((key) => Array.isArray(nutrition[key]))) {
     return "营养未知";
   }
+  if (nutrition.method === "reference_template_estimate") {
+    return `${nutritionMethodLabel(nutrition.method, nutrition.quality)} · ${nutrition.reference_serving_g} g`;
+  }
   return nutrition.method === "recipe_estimate" ? "配方估算营养" : "营养区间有来源";
+}
+
+function dishNutritionRanges(nutrition) {
+  if (nutrition?.method !== "reference_template_estimate") return "";
+  const ranges = ["protein", "carbs", "fiber", "fat"].map((key) =>
+    `${NUTRIENT_LABELS[key]} ${nutrition[key][0]}–${nutrition[key][1]} g`);
+  return ranges.join(" · ");
+}
+
+function dishIngredientReference(reference) {
+  if (!reference) return "";
+  const labels = { likely_present: "可能含有", likely_absent: "可能不含", unknown: "未知" };
+  return `配料参考 · 肉：${labels[reference.meat] || "未知"} · 蛋：${labels[reference.egg] || "未知"} · 菌菇：${labels[reference.mushroom] || "未知"}`;
 }
 
 function cacheDom() {
   const ids = [
     "today-date", "service-dot", "service-mini-title", "service-mini-copy", "service-pill",
     "offline-banner", "offline-retry", "retry-connection", "conditions-form", "custom-budget",
-    "canteen-select", "goal-grid", "pref-chips", "condition-summary", "generate-button",
+    "canteen-select", "goal-grid", "pref-chips", "ingredient-mode", "confirmed-ingredients-only", "condition-summary", "generate-button",
     "condition-hint", "results-content", "candidate-tabs", "menu-count", "menu-search",
     "menu-canteen", "menu-floor", "menu-category", "menu-list", "menu-available-count",
     "menu-result-summary", "menu-clear-filters", "assistant-mode",
@@ -626,6 +642,7 @@ async function initializeApp() {
       school: menuPayload.school || "浙江工业大学",
       notice: menuPayload.notice || "菜单价格和供应情况以食堂实际为准。"
     };
+    dom["ingredient-mode"].hidden = state.adapterMode !== "http" || state.menuMeta.menu_mode !== "campus";
     dom["site-disclaimer-text"].textContent = state.menuMeta.notice;
     dom["menu-intro"].textContent = `${state.menuMeta.school}校园菜单：浏览食堂、楼层、档口、价格与供应；超过千条菜单时分批展示。`;
     state.menuVisibleLimit = MENU_PAGE_SIZE;
@@ -672,6 +689,9 @@ async function generatePlan({ auto = false } = {}) {
   const requestId = ++state.requestSequence;
   try {
     const payload = getConditionsPayload();
+    if (payload.prefs.length && !dom["ingredient-mode"].hidden && !dom["confirmed-ingredients-only"].checked) {
+      payload.preference_basis = "reference";
+    }
     const { payload: result, meta } = await api.plan(payload);
     if (!["ok", "infeasible", "needs_clarification", "degraded"].includes(result?.status)) {
       throw Object.assign(new Error("配餐响应状态无法识别"), { kind: "protocol" });
@@ -748,7 +768,7 @@ function renderPlanCard(plan, result) {
   const budgetLeft = Math.max(0, mealBudget - Number(plan.price_fen || 0));
   const warnings = [...(result.warnings || [])];
   const isSaved = isCurrentPlanSaved(plan);
-  const nutritionMethod = nutritionMethodLabel(plan.nutrition?.method);
+  const nutritionMethod = nutritionMethodLabel(plan.nutrition?.method, plan.nutrition?.quality);
   const dishes = plan.items.map(renderDishRow).join("");
   const candidateLabel = result.plans?.length > 1
     ? `候选 ${state.selectedPlanIndex + 1} / ${result.plans.length}`
@@ -758,7 +778,7 @@ function renderPlanCard(plan, result) {
     <article class="plan-card" aria-label="${escapeHTML(candidateLabel)}">
       <div class="plan-top">
         <div>
-          <div class="plan-label">${escapeHTML(candidateLabel)} · ${escapeHTML(state.adapterMode === "mock" ? "Mock 合同夹具" : result.mode === "live_model" ? "模型参与" : "规则核验")}</div>
+          <div class="plan-label">${escapeHTML(candidateLabel)} · ${escapeHTML(state.adapterMode === "mock" ? "Mock 合同夹具" : result.mode === "live_model" ? "模型参与" : result.preference_basis === "reference" ? "配料参考" : "规则核验")}</div>
           <h3 class="plan-title">${escapeHTML(plan.title || plan.items.map((item) => item.name).join(" · "))}</h3>
           <p class="plan-reason">${escapeHTML(plan.reason || "依据当前预算、食堂与供应条件生成。")}</p>
         </div>
@@ -815,14 +835,8 @@ function renderPlanCard(plan, result) {
 
 function renderDishRow(dish) {
   const style = CATEGORY_STYLE[dish.category] || CATEGORY_STYLE["配菜"];
-  const origin = dishVerificationLabel(dish);
-  const originClass = dish.review_state === "verified"
-    ? "collected"
-    : dish.origin === "demo" ? "demo" : dish.origin === "collected" ? "demo" : "unknown";
-  const spicy = dish.spicy === true ? "辣" : dish.spicy === false ? "不辣" : "辣度未知";
-  const meat = dish.meat === true ? "含肉" : dish.meat === false ? "不含肉" : "肉料未知";
-  const spicyClass = dish.spicy === null || dish.spicy === undefined ? "unknown-mark" : "";
-  const meatClass = dish.meat === null || dish.meat === undefined ? "unknown-mark" : "";
+  const spicy = dish.spicy === true ? "辣" : dish.spicy === false ? "不辣" : "";
+  const meat = dish.meat === true ? "含肉" : dish.meat === false ? "不含肉" : "";
   return `
     <div class="dish-row" data-dish-id="${escapeHTML(dish.id)}">
       <span class="dish-visual" style="--dish-bg:${style.bg};--dish-color:${style.color};--dish-accent:${style.accent}" aria-hidden="true">
@@ -832,12 +846,11 @@ function renderDishRow(dish) {
         <div class="dish-name-line">
           <strong class="dish-name">${escapeHTML(dish.name)}</strong>
           <span class="category-tag">${escapeHTML(dish.category)}</span>
-          <span class="evidence-tag ${originClass}">${escapeHTML(origin)}</span>
         </div>
         <div class="dish-meta">
           <span>${icon("bowl")} ${escapeHTML(dishLocation(dish) || "位置未知")}</span>
-          <span class="${spicyClass}">${escapeHTML(spicy)}</span>
-          <span class="${meatClass}">${escapeHTML(meat)}</span>
+          ${spicy ? `<span>${escapeHTML(spicy)}</span>` : ""}
+          ${meat ? `<span>${escapeHTML(meat)}</span>` : ""}
         </div>
       </div>
       <span class="dish-price">${escapeHTML(dishPriceLabel(dish))}</span>
@@ -877,22 +890,26 @@ function renderNutrition(nutrition) {
   }).join("");
 }
 
-function nutritionMethodLabel(method) {
+function nutritionMethodLabel(method, quality) {
   if (method === "template_demo") return "演示模板估算";
   if (method === "recipe_estimate") return "配方估算";
+  if (method === "reference_template_estimate") {
+    return quality === "broad_category_fallback" ? "按参考份量粗略估算" : "按参考份量估算";
+  }
   return "来源未知";
 }
 
 function renderPlanState(result) {
   const warnings = (result.warnings || []).join("；");
   if (result.status === "infeasible") {
+    const missingIngredients = result.no_solution_reason === "ingredient_information";
     dom["results-content"].innerHTML = `
       <div class="infeasible-state">
         <span class="state-icon">${icon("alert")}</span>
-        <h3>当前条件下没有可行餐盘</h3>
+        <h3>${missingIngredients ? "已确认的配料资料不足" : "当前条件下没有可行餐盘"}</h3>
         <p>${escapeHTML(warnings || "预算、食堂、供应和偏好可能共同限制了候选范围。")}</p>
         <div class="state-actions">
-          <button class="button button-primary" type="button" data-action="loosen-budget">${icon("arrow-right")} 提高预算 ¥5</button>
+          ${missingIngredients ? "" : `<button class="button button-primary" type="button" data-action="loosen-budget">${icon("arrow-right")} 提高预算 ¥5</button>`}
           <button class="button button-secondary" type="button" data-action="clear-prefs">清除饮食偏好</button>
         </div>
       </div>
@@ -1058,7 +1075,7 @@ function renderOverview() {
   dom["overview-quality"].innerHTML = `
     <div class="quality-list">
       <div class="quality-item"><span class="quality-icon">${icon(needsReview ? "alert" : "check")}</span><div><strong>${needsReview ? `${needsReview} 道待人工核验` : "菜单核验状态已整理"}</strong><p>${needsReview ? "OCR 整理项仅作校园参考，不冒充已核验事实。" : "已验证与未知字段分别保留。"}</p></div></div>
-      <div class="quality-item"><span class="quality-icon">${icon(planNutritionUnknown ? "info" : "database")}</span><div><strong>${planNutritionUnknown ? "营养来源为未知或未生成" : nutritionMethodLabel(state.currentPlan.nutrition.method)}</strong><p>不把模板估算写成实测值。</p></div></div>
+      <div class="quality-item"><span class="quality-icon">${icon(planNutritionUnknown ? "info" : "database")}</span><div><strong>${planNutritionUnknown ? "营养来源为未知或未生成" : nutritionMethodLabel(state.currentPlan.nutrition.method, state.currentPlan.nutrition.quality)}</strong><p>不把模板估算写成实测值。</p></div></div>
       <div class="quality-item"><span class="quality-icon">${icon(state.status?.model_configured ? "check-circle" : "info")}</span><div><strong>${state.adapterMode === "mock" ? "Mock 模式未调用产品接口" : state.status?.model_configured ? "文本模型配置完整" : "文本模型未配置"}</strong><p>${state.adapterMode === "mock" ? "页面顶部会持续提示 Mock 状态。" : "状态接口只表示配置字段齐全。"}</p></div></div>
     </div>
   `;
@@ -1230,8 +1247,10 @@ function renderSourceSummary() {
 
 function buildSourceDisclosure(plan) {
   const sources = plan.items.map((dish) => {
-    const origin = dish.origin === "demo" ? "演示" : dish.origin === "collected" ? "采集" : "未知";
-    return `${dish.name}：${origin} / ${dish.source || "来源未提供"}`;
+    const details = [dishVerificationLabel(dish), dish.source || "来源未提供"];
+    if (typeof dish.spicy !== "boolean") details.push("辣度未知");
+    if (typeof dish.meat !== "boolean") details.push("肉料未知");
+    return `${dish.name} · ${details.join(" · ")}`;
   });
   return sources.join("\n");
 }
@@ -1816,8 +1835,12 @@ function renderMenu() {
             <span>${escapeHTML(dishNutritionLabel(dish))}</span>
           </div>
           <details class="source-disclosure">
-            <summary>来源</summary>
-            <div>${escapeHTML(dish.source || "来源未提供")} · ${escapeHTML(dishVerificationLabel(dish))} · ${escapeHTML(dishNutritionLabel(dish))}</div>
+            <summary>${dish.nutrition || dish.ingredient_reference ? "营养、配料与来源" : "来源"}</summary>
+            <div>
+              ${escapeHTML(dish.source || "来源未提供")} · ${escapeHTML(dishVerificationLabel(dish))} · ${escapeHTML(dishNutritionLabel(dish))}
+              ${dish.nutrition?.method === "reference_template_estimate" ? `<p>${escapeHTML(dishNutritionRanges(dish.nutrition))}</p>` : ""}
+              ${dish.ingredient_reference ? `<p>${escapeHTML(dishIngredientReference(dish.ingredient_reference))}</p>` : ""}
+            </div>
           </details>
         </div>
         <span class="dish-price">${escapeHTML(dishPriceLabel(dish))}</span>
