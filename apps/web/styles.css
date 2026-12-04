@@ -1608,6 +1608,10 @@ legend,
   font-size: 11px;
 }
 
+.plan-actions .source-disclosure div {
+  white-space: pre-line;
+}
+
 .ingredient-mode {
   margin-top: 12px;
   color: var(--ink-soft);

@@ -835,14 +835,8 @@ function renderPlanCard(plan, result) {
 
 function renderDishRow(dish) {
   const style = CATEGORY_STYLE[dish.category] || CATEGORY_STYLE["配菜"];
-  const origin = dishVerificationLabel(dish);
-  const originClass = dish.review_state === "verified"
-    ? "collected"
-    : dish.origin === "demo" ? "demo" : dish.origin === "collected" ? "demo" : "unknown";
-  const spicy = dish.spicy === true ? "辣" : dish.spicy === false ? "不辣" : "辣度未知";
-  const meat = dish.meat === true ? "含肉" : dish.meat === false ? "不含肉" : "肉料未知";
-  const spicyClass = dish.spicy === null || dish.spicy === undefined ? "unknown-mark" : "";
-  const meatClass = dish.meat === null || dish.meat === undefined ? "unknown-mark" : "";
+  const spicy = dish.spicy === true ? "辣" : dish.spicy === false ? "不辣" : "";
+  const meat = dish.meat === true ? "含肉" : dish.meat === false ? "不含肉" : "";
   return `
     <div class="dish-row" data-dish-id="${escapeHTML(dish.id)}">
       <span class="dish-visual" style="--dish-bg:${style.bg};--dish-color:${style.color};--dish-accent:${style.accent}" aria-hidden="true">
@@ -852,12 +846,11 @@ function renderDishRow(dish) {
         <div class="dish-name-line">
           <strong class="dish-name">${escapeHTML(dish.name)}</strong>
           <span class="category-tag">${escapeHTML(dish.category)}</span>
-          <span class="evidence-tag ${originClass}">${escapeHTML(origin)}</span>
         </div>
         <div class="dish-meta">
           <span>${icon("bowl")} ${escapeHTML(dishLocation(dish) || "位置未知")}</span>
-          <span class="${spicyClass}">${escapeHTML(spicy)}</span>
-          <span class="${meatClass}">${escapeHTML(meat)}</span>
+          ${spicy ? `<span>${escapeHTML(spicy)}</span>` : ""}
+          ${meat ? `<span>${escapeHTML(meat)}</span>` : ""}
         </div>
       </div>
       <span class="dish-price">${escapeHTML(dishPriceLabel(dish))}</span>
@@ -1254,8 +1247,10 @@ function renderSourceSummary() {
 
 function buildSourceDisclosure(plan) {
   const sources = plan.items.map((dish) => {
-    const origin = dish.origin === "demo" ? "演示" : dish.origin === "collected" ? "采集" : "未知";
-    return `${dish.name}：${origin} / ${dish.source || "来源未提供"}`;
+    const details = [dishVerificationLabel(dish), dish.source || "来源未提供"];
+    if (typeof dish.spicy !== "boolean") details.push("辣度未知");
+    if (typeof dish.meat !== "boolean") details.push("肉料未知");
+    return `${dish.name} · ${details.join(" · ")}`;
   });
   return sources.join("\n");
 }
