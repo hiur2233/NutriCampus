@@ -137,7 +137,7 @@ class SolverAcceptanceTests(unittest.TestCase):
             self.assertEqual(result["plans"][0]["ids"], ["cheap"])
 
     def test_alternatives_are_distinct_with_diversity_when_primary_ties(self):
-        rows = [dish(f"{cat}{i}", cat, price_fen=300) for cat in core.CATEGORIES for i in range(3)]
+        rows = [dish(f"{cat}{i}", cat, name=f"{cat}{i}", price_fen=300) for cat in core.CATEGORIES for i in range(3)]
         for engine in self.engines():
             result = engine({}, rows)
             self.assert_valid_result(result, {}, rows)

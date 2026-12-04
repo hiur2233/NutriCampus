@@ -1,0 +1,55 @@
+test_1479_rows_really_use_cp_sat_and_report_all_stages (test_campus_scale.CampusScaleCPTests.test_1479_rows_really_use_cp_sat_and_report_all_stages) ... FAIL
+test_actual_http_reads_1479_isolated_sqlite_rows_and_calls_c (test_campus_scale.CampusScaleCPTests.test_actual_http_reads_1479_isolated_sqlite_rows_and_calls_c) ... FAIL
+test_existing_a_adapter_runs_1479_without_silent_core_fallback (test_campus_scale.CampusScaleCPTests.test_existing_a_adapter_runs_1479_without_silent_core_fallback) ... FAIL
+test_primary_proof_survives_timeout_before_later_alternatives (test_campus_scale.CampusScaleCPTests.test_primary_proof_survives_timeout_before_later_alternatives) ... ok
+test_simulated_cold_import_is_visible_but_excluded_from_search_budget (test_campus_scale.CampusScaleCPTests.test_simulated_cold_import_is_visible_but_excluded_from_search_budget) ... ok
+test_unproven_later_incumbent_does_not_erase_primary_proof (test_campus_scale.CampusScaleCPTests.test_unproven_later_incumbent_does_not_erase_primary_proof) ... ok
+test_budget_lower_bounds_remove_impossible_slots_but_keep_combo (test_campus_scale.PruningCorrectnessTests.test_budget_lower_bounds_remove_impossible_slots_but_keep_combo) ... ok
+test_duplicate_names_keep_distinct_prices_and_sources_but_duplicate_ids_fail (test_campus_scale.PruningCorrectnessTests.test_duplicate_names_keep_distinct_prices_and_sources_but_duplicate_ids_fail) ... ok
+test_explicit_categories_for_noodles_and_rice_bowls_are_authoritative (test_campus_scale.PruningCorrectnessTests.test_explicit_categories_for_noodles_and_rice_bowls_are_authoritative) ... ok
+test_late_confirmed_spicy_item_cannot_be_lost_by_global_top_k (test_campus_scale.PruningCorrectnessTests.test_late_confirmed_spicy_item_cannot_be_lost_by_global_top_k) ... ok
+test_late_goal_and_previous_items_survive_hundreds_of_cheap_decoys (test_campus_scale.PruningCorrectnessTests.test_late_goal_and_previous_items_survive_hundreds_of_cheap_decoys) ... ok
+test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan (test_campus_scale.PruningCorrectnessTests.test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan) ... ok
+test_repeated_swaps_retain_other_slots_while_exclusions_accumulate (test_campus_scale.PruningCorrectnessTests.test_repeated_swaps_retain_other_slots_while_exclusions_accumulate) ... ok
+test_slot_bound_is_per_canteen_and_never_combines_two_canteens (test_campus_scale.PruningCorrectnessTests.test_slot_bound_is_per_canteen_and_never_combines_two_canteens) ... ok
+test_three_leaders_preserve_all_three_sequential_portfolio_objectives (test_campus_scale.PruningCorrectnessTests.test_three_leaders_preserve_all_three_sequential_portfolio_objectives) ... ok
+test_unknown_ingredients_and_supply_are_not_satisfied_by_reference_metadata (test_campus_scale.PruningCorrectnessTests.test_unknown_ingredients_and_supply_are_not_satisfied_by_reference_metadata) ... ok
+test_weight_prices_are_not_silently_interpreted_as_servings (test_campus_scale.PruningCorrectnessTests.test_weight_prices_are_not_silently_interpreted_as_servings) ... ok
+
+======================================================================
+FAIL: test_1479_rows_really_use_cp_sat_and_report_all_stages (test_campus_scale.CampusScaleCPTests.test_1479_rows_really_use_cp_sat_and_report_all_stages)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 248, in test_1479_rows_really_use_cp_sat_and_report_all_stages
+    self.assertEqual(result["status"], "ok")
+AssertionError: 'degraded' != 'ok'
+- degraded
++ ok
+
+
+======================================================================
+FAIL: test_actual_http_reads_1479_isolated_sqlite_rows_and_calls_c (test_campus_scale.CampusScaleCPTests.test_actual_http_reads_1479_isolated_sqlite_rows_and_calls_c)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 363, in test_actual_http_reads_1479_isolated_sqlite_rows_and_calls_c
+    self.assertEqual(result["status"], "ok")
+AssertionError: 'degraded' != 'ok'
+- degraded
++ ok
+
+
+======================================================================
+FAIL: test_existing_a_adapter_runs_1479_without_silent_core_fallback (test_campus_scale.CampusScaleCPTests.test_existing_a_adapter_runs_1479_without_silent_core_fallback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 323, in test_existing_a_adapter_runs_1479_without_silent_core_fallback
+    self.assertEqual(result["status"], "ok")
+AssertionError: 'degraded' != 'ok'
+- degraded
++ ok
+
+
+----------------------------------------------------------------------
+Ran 17 tests in 7.371s
+
+FAILED (failures=3)

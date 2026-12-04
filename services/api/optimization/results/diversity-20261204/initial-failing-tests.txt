@@ -1,0 +1,605 @@
+s........FF.FE----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 34716)
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/services/api/server.py", line 224, in do_POST
+    self.respond(200, result)
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/services/api/server.py", line 49, in respond
+    self.send_bytes(status, data, "application/json; charset=utf-8")
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/services/api/server.py", line 57, in send_bytes
+    self.wfile.write(data)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py", line 845, in write
+    self._sock.sendall(b)
+BrokenPipeError: [Errno 32] Broken pipe
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py", line 766, in __init__
+    self.handle()
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py", line 440, in handle
+    self.handle_one_request()
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py", line 428, in handle_one_request
+    method()
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/services/api/server.py", line 232, in do_POST
+    self.problem(503, "MENU_UNAVAILABLE", "菜单数据库暂不可用")
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/services/api/server.py", line 60, in problem
+    self.respond(status, {"error": {"code": code, "message": message}})
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/services/api/server.py", line 49, in respond
+    self.send_bytes(status, data, "application/json; charset=utf-8")
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/services/api/server.py", line 56, in send_bytes
+    self.end_headers()
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py", line 542, in end_headers
+    self.flush_headers()
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/server.py", line 546, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socketserver.py", line 845, in write
+    self._sock.sendall(b)
+BrokenPipeError: [Errno 32] Broken pipe
+----------------------------------------
+F....F...FFFFFFFFFFFF..FFFFFFFFFF........................F......................................
+======================================================================
+ERROR: test_actual_http_reads_1479_isolated_sqlite_rows_and_calls_c (test_campus_scale.CampusScaleCPTests.test_actual_http_reads_1479_isolated_sqlite_rows_and_calls_c)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 349, in test_actual_http_reads_1479_isolated_sqlite_rows_and_calls_c
+    thread.start()
+
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/client.py", line 1478, in getresponse
+    response.begin()
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/client.py", line 343, in begin
+    version, status, reason = self._read_status()
+                              ^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/http/client.py", line 304, in _read_status
+    line = str(self.fp.readline(_MAXLINE + 1), "iso-8859-1")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/socket.py", line 720, in readinto
+    return self._sock.recv_into(b)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+TimeoutError: timed out
+
+======================================================================
+FAIL: test_real_reference_canteens_use_cp_sat_and_unknown_exclusion_is_infeasible (test_authorized_campus_snapshot.AuthorizedCampusSnapshotTests.test_real_reference_canteens_use_cp_sat_and_unknown_exclusion_is_infeasible) (payload={})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_authorized_campus_snapshot.py", line 55, in test_real_reference_canteens_use_cp_sat_and_unknown_exclusion_is_infeasible
+    self.assertEqual(result["status"], "infeasible" if payload.get("prefs") else "ok")
+AssertionError: 'degraded' != 'ok'
+- degraded
++ ok
+
+
+======================================================================
+FAIL: test_real_reference_canteens_use_cp_sat_and_unknown_exclusion_is_infeasible (test_authorized_campus_snapshot.AuthorizedCampusSnapshotTests.test_real_reference_canteens_use_cp_sat_and_unknown_exclusion_is_infeasible) (payload={'canteen': '养贤府'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_authorized_campus_snapshot.py", line 55, in test_real_reference_canteens_use_cp_sat_and_unknown_exclusion_is_infeasible
+    self.assertEqual(result["status"], "infeasible" if payload.get("prefs") else "ok")
+AssertionError: 'degraded' != 'ok'
+- degraded
++ ok
+
+
+======================================================================
+FAIL: test_1479_rows_really_use_cp_sat_and_report_all_stages (test_campus_scale.CampusScaleCPTests.test_1479_rows_really_use_cp_sat_and_report_all_stages)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 240, in test_1479_rows_really_use_cp_sat_and_report_all_stages
+AssertionError: 'degraded' != 'ok'
+- degraded
++ ok
+
+
+======================================================================
+FAIL: test_existing_a_adapter_runs_1479_without_silent_core_fallback (test_campus_scale.CampusScaleCPTests.test_existing_a_adapter_runs_1479_without_silent_core_fallback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 315, in test_existing_a_adapter_runs_1479_without_silent_core_fallback
+    self.assertLess(result["diagnostics"]["active_duration_ms"], result["diagnostics"]["duration_ms"])
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'degraded' != 'ok'
+- degraded
++ ok
+
+
+======================================================================
+FAIL: test_duplicate_names_keep_distinct_prices_and_sources_but_duplicate_ids_fail (test_campus_scale.PruningCorrectnessTests.test_duplicate_names_keep_distinct_prices_and_sources_but_duplicate_ids_fail)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 190, in test_duplicate_names_keep_distinct_prices_and_sources_but_duplicate_ids_fail
+AssertionError: Lists differ: [['same-name-1'], ['same-name-3'], ['same-name-2']] != [['same-name-1'], ['same-name-2'], ['same-name-3']]
+
+First differing element 1:
+['same-name-3']
+['same-name-2']
+
+- [['same-name-1'], ['same-name-3'], ['same-name-2']]
++ [['same-name-1'], ['same-name-2'], ['same-name-3']]
+
+======================================================================
+FAIL: test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan (test_campus_scale.PruningCorrectnessTests.test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan) (case=5, engine='solve_enumeration', prune=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 131, in test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan
+    "budget_fen": randomizer.choice([300, 600, 1000]),
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 92, in assert_sequential_oracle
+    if index == 0:
+AssertionError: Tuples differ: (0, -1, 600, 2) != (0, -1, 500, 2)
+
+First differing element 2:
+600
+500
+
+- (0, -1, 600, 2)
+?         ^
+
++ (0, -1, 500, 2)
+?         ^
+ : ({'goal': 'activity', 'budget_fen': 1000, 'taste': 'all', 'prefs': [], 'previous_ids': ['9', '10'], 'excluded_ids': ['2']}, {'ids': ['4', '5', '6'], 'title': '杂粮饭 · 豆腐 · 青菜', 'items': [{'id': '4', 'name': '杂粮饭', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '主食', 'price_fen': 200, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '5', 'name': '豆腐', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '配菜', 'price_fen': 100, 'available': True, 'spicy': None, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '6', 'name': '青菜', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '蔬菜', 'price_fen': 300, 'available': True, 'spicy': None, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}], 'price_fen': 600, 'nutrition': {'protein': [14, 30], 'carbs': [43, 90], 'fiber': [5, 16], 'fat': [10, 34], 'unit': 'g', 'method': 'template_demo'}, 'reason': '活动日优先可单独辨识的主食与蔬菜组合；优先保留原菜及类别偏好，减少同名菜重复并覆盖预算内不同价位；价位不代表营养优劣。'}, (0, -1, 500, 2))
+
+======================================================================
+FAIL: test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan (test_campus_scale.PruningCorrectnessTests.test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan) (case=5, engine='solve_enumeration', prune=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 131, in test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan
+    "budget_fen": randomizer.choice([300, 600, 1000]),
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 92, in assert_sequential_oracle
+    if index == 0:
+AssertionError: Tuples differ: (0, -1, 600, 2) != (0, -1, 500, 2)
+
+First differing element 2:
+600
+500
+
+- (0, -1, 600, 2)
+?         ^
+
++ (0, -1, 500, 2)
+?         ^
+ : ({'goal': 'activity', 'budget_fen': 1000, 'taste': 'all', 'prefs': [], 'previous_ids': ['9', '10'], 'excluded_ids': ['2']}, {'ids': ['4', '5', '6'], 'title': '杂粮饭 · 豆腐 · 青菜', 'items': [{'id': '4', 'name': '杂粮饭', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '主食', 'price_fen': 200, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '5', 'name': '豆腐', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '配菜', 'price_fen': 100, 'available': True, 'spicy': None, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '6', 'name': '青菜', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '蔬菜', 'price_fen': 300, 'available': True, 'spicy': None, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}], 'price_fen': 600, 'nutrition': {'protein': [14, 30], 'carbs': [43, 90], 'fiber': [5, 16], 'fat': [10, 34], 'unit': 'g', 'method': 'template_demo'}, 'reason': '活动日优先可单独辨识的主食与蔬菜组合；优先保留原菜及类别偏好，减少同名菜重复并覆盖预算内不同价位；价位不代表营养优劣。'}, (0, -1, 500, 2))
+
+======================================================================
+FAIL: test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan (test_campus_scale.PruningCorrectnessTests.test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan) (case=5, engine='solve_cp_sat', prune=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 131, in test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan
+    "budget_fen": randomizer.choice([300, 600, 1000]),
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 92, in assert_sequential_oracle
+    if index == 0:
+AssertionError: Tuples differ: (0, -1, 600, 2) != (0, -1, 500, 2)
+
+First differing element 2:
+600
+500
+
+- (0, -1, 600, 2)
+?         ^
+
++ (0, -1, 500, 2)
+?         ^
+ : ({'goal': 'activity', 'budget_fen': 1000, 'taste': 'all', 'prefs': [], 'previous_ids': ['9', '10'], 'excluded_ids': ['2']}, {'ids': ['4', '5', '6'], 'title': '杂粮饭 · 豆腐 · 青菜', 'items': [{'id': '4', 'name': '杂粮饭', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '主食', 'price_fen': 200, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '5', 'name': '豆腐', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '配菜', 'price_fen': 100, 'available': True, 'spicy': None, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '6', 'name': '青菜', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '蔬菜', 'price_fen': 300, 'available': True, 'spicy': None, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}], 'price_fen': 600, 'nutrition': {'protein': [14, 30], 'carbs': [43, 90], 'fiber': [5, 16], 'fat': [10, 34], 'unit': 'g', 'method': 'template_demo'}, 'reason': '活动日优先可单独辨识的主食与蔬菜组合；优先保留原菜及类别偏好，减少同名菜重复并覆盖预算内不同价位；价位不代表营养优劣。'}, (0, -1, 500, 2))
+
+======================================================================
+FAIL: test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan (test_campus_scale.PruningCorrectnessTests.test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan) (case=5, engine='solve_cp_sat', prune=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 131, in test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan
+    "budget_fen": randomizer.choice([300, 600, 1000]),
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 92, in assert_sequential_oracle
+    if index == 0:
+AssertionError: Tuples differ: (0, -1, 600, 2) != (0, -1, 500, 2)
+
+First differing element 2:
+600
+500
+
+- (0, -1, 600, 2)
+?         ^
+
++ (0, -1, 500, 2)
+?         ^
+ : ({'goal': 'activity', 'budget_fen': 1000, 'taste': 'all', 'prefs': [], 'previous_ids': ['9', '10'], 'excluded_ids': ['2']}, {'ids': ['4', '5', '6'], 'title': '杂粮饭 · 豆腐 · 青菜', 'items': [{'id': '4', 'name': '杂粮饭', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '主食', 'price_fen': 200, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '5', 'name': '豆腐', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '配菜', 'price_fen': 100, 'available': True, 'spicy': None, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '6', 'name': '青菜', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '蔬菜', 'price_fen': 300, 'available': True, 'spicy': None, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}], 'price_fen': 600, 'nutrition': {'protein': [14, 30], 'carbs': [43, 90], 'fiber': [5, 16], 'fat': [10, 34], 'unit': 'g', 'method': 'template_demo'}, 'reason': '活动日优先可单独辨识的主食与蔬菜组合；优先保留原菜及类别偏好，减少同名菜重复并覆盖预算内不同价位；价位不代表营养优劣。'}, (0, -1, 500, 2))
+
+======================================================================
+FAIL: test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan (test_campus_scale.PruningCorrectnessTests.test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan) (case=9, engine='solve_enumeration', prune=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 131, in test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan
+    "budget_fen": randomizer.choice([300, 600, 1000]),
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 92, in assert_sequential_oracle
+    if index == 0:
+AssertionError: Tuples differ: (-1, -1, 800, 3) != (-1, -1, 500, 3)
+
+First differing element 2:
+800
+500
+
+- (-1, -1, 800, 3)
+?          ^
+
++ (-1, -1, 500, 3)
+?          ^
+ : ({'goal': 'strength', 'budget_fen': 1000, 'taste': 'all', 'prefs': [], 'previous_ids': ['9', '10'], 'excluded_ids': ['2']}, {'ids': ['4', '5', '10'], 'title': '杂粮饭 · 豆腐 · 青菜', 'items': [{'id': '4', 'name': '杂粮饭', 'canteen': '合成食堂乙', 'window': '合成测试窗口', 'category': '主食', 'price_fen': 500, 'available': True, 'spicy': False, 'meat': False, 'egg': None, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '5', 'name': '豆腐', 'canteen': '合成食堂乙', 'window': '合成测试窗口', 'category': '配菜', 'price_fen': 100, 'available': True, 'spicy': True, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '10', 'name': '青菜', 'canteen': '合成食堂乙', 'window': '合成测试窗口', 'category': '蔬菜', 'price_fen': 200, 'available': True, 'spicy': None, 'meat': False, 'egg': None, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}], 'price_fen': 800, 'nutrition': {'protein': [14, 30], 'carbs': [43, 90], 'fiber': [5, 16], 'fat': [10, 34], 'unit': 'g', 'method': 'template_demo'}, 'reason': '力量训练日优先有已知鱼禽肉、蛋或豆制品线索的配菜；优先保留原菜及类别偏好，减少同名菜重复并覆盖预算内不同价位；价位不代表营养优劣。'}, (-1, -1, 500, 3))
+
+======================================================================
+FAIL: test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan (test_campus_scale.PruningCorrectnessTests.test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan) (case=9, engine='solve_enumeration', prune=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 131, in test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan
+    "budget_fen": randomizer.choice([300, 600, 1000]),
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 92, in assert_sequential_oracle
+    if index == 0:
+AssertionError: Tuples differ: (-1, -1, 800, 3) != (-1, -1, 500, 3)
+
+First differing element 2:
+800
+500
+
+- (-1, -1, 800, 3)
+?          ^
+
++ (-1, -1, 500, 3)
+?          ^
+ : ({'goal': 'strength', 'budget_fen': 1000, 'taste': 'all', 'prefs': [], 'previous_ids': ['9', '10'], 'excluded_ids': ['2']}, {'ids': ['4', '5', '10'], 'title': '杂粮饭 · 豆腐 · 青菜', 'items': [{'id': '4', 'name': '杂粮饭', 'canteen': '合成食堂乙', 'window': '合成测试窗口', 'category': '主食', 'price_fen': 500, 'available': True, 'spicy': False, 'meat': False, 'egg': None, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '5', 'name': '豆腐', 'canteen': '合成食堂乙', 'window': '合成测试窗口', 'category': '配菜', 'price_fen': 100, 'available': True, 'spicy': True, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '10', 'name': '青菜', 'canteen': '合成食堂乙', 'window': '合成测试窗口', 'category': '蔬菜', 'price_fen': 200, 'available': True, 'spicy': None, 'meat': False, 'egg': None, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}], 'price_fen': 800, 'nutrition': {'protein': [14, 30], 'carbs': [43, 90], 'fiber': [5, 16], 'fat': [10, 34], 'unit': 'g', 'method': 'template_demo'}, 'reason': '力量训练日优先有已知鱼禽肉、蛋或豆制品线索的配菜；优先保留原菜及类别偏好，减少同名菜重复并覆盖预算内不同价位；价位不代表营养优劣。'}, (-1, -1, 500, 3))
+
+======================================================================
+FAIL: test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan (test_campus_scale.PruningCorrectnessTests.test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan) (case=9, engine='solve_cp_sat', prune=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 131, in test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan
+    "budget_fen": randomizer.choice([300, 600, 1000]),
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 92, in assert_sequential_oracle
+    if index == 0:
+AssertionError: Tuples differ: (-1, -1, 800, 3) != (-1, -1, 500, 3)
+
+First differing element 2:
+800
+500
+
+- (-1, -1, 800, 3)
+?          ^
+
++ (-1, -1, 500, 3)
+?          ^
+ : ({'goal': 'strength', 'budget_fen': 1000, 'taste': 'all', 'prefs': [], 'previous_ids': ['9', '10'], 'excluded_ids': ['2']}, {'ids': ['4', '5', '10'], 'title': '杂粮饭 · 豆腐 · 青菜', 'items': [{'id': '4', 'name': '杂粮饭', 'canteen': '合成食堂乙', 'window': '合成测试窗口', 'category': '主食', 'price_fen': 500, 'available': True, 'spicy': False, 'meat': False, 'egg': None, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '5', 'name': '豆腐', 'canteen': '合成食堂乙', 'window': '合成测试窗口', 'category': '配菜', 'price_fen': 100, 'available': True, 'spicy': True, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '10', 'name': '青菜', 'canteen': '合成食堂乙', 'window': '合成测试窗口', 'category': '蔬菜', 'price_fen': 200, 'available': True, 'spicy': None, 'meat': False, 'egg': None, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}], 'price_fen': 800, 'nutrition': {'protein': [14, 30], 'carbs': [43, 90], 'fiber': [5, 16], 'fat': [10, 34], 'unit': 'g', 'method': 'template_demo'}, 'reason': '力量训练日优先有已知鱼禽肉、蛋或豆制品线索的配菜；优先保留原菜及类别偏好，减少同名菜重复并覆盖预算内不同价位；价位不代表营养优劣。'}, (-1, -1, 500, 3))
+
+======================================================================
+FAIL: test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan (test_campus_scale.PruningCorrectnessTests.test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan) (case=9, engine='solve_cp_sat', prune=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 131, in test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan
+    "budget_fen": randomizer.choice([300, 600, 1000]),
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 92, in assert_sequential_oracle
+    if index == 0:
+AssertionError: Tuples differ: (-1, -1, 800, 3) != (-1, -1, 500, 3)
+
+First differing element 2:
+800
+500
+
+- (-1, -1, 800, 3)
+?          ^
+
++ (-1, -1, 500, 3)
+?          ^
+ : ({'goal': 'strength', 'budget_fen': 1000, 'taste': 'all', 'prefs': [], 'previous_ids': ['9', '10'], 'excluded_ids': ['2']}, {'ids': ['4', '5', '10'], 'title': '杂粮饭 · 豆腐 · 青菜', 'items': [{'id': '4', 'name': '杂粮饭', 'canteen': '合成食堂乙', 'window': '合成测试窗口', 'category': '主食', 'price_fen': 500, 'available': True, 'spicy': False, 'meat': False, 'egg': None, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '5', 'name': '豆腐', 'canteen': '合成食堂乙', 'window': '合成测试窗口', 'category': '配菜', 'price_fen': 100, 'available': True, 'spicy': True, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '10', 'name': '青菜', 'canteen': '合成食堂乙', 'window': '合成测试窗口', 'category': '蔬菜', 'price_fen': 200, 'available': True, 'spicy': None, 'meat': False, 'egg': None, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}], 'price_fen': 800, 'nutrition': {'protein': [14, 30], 'carbs': [43, 90], 'fiber': [5, 16], 'fat': [10, 34], 'unit': 'g', 'method': 'template_demo'}, 'reason': '力量训练日优先有已知鱼禽肉、蛋或豆制品线索的配菜；优先保留原菜及类别偏好，减少同名菜重复并覆盖预算内不同价位；价位不代表营养优劣。'}, (-1, -1, 500, 3))
+
+======================================================================
+FAIL: test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan (test_campus_scale.PruningCorrectnessTests.test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan) (case=15, engine='solve_enumeration', prune=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 131, in test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan
+    "budget_fen": randomizer.choice([300, 600, 1000]),
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 92, in assert_sequential_oracle
+    if index == 0:
+AssertionError: Tuples differ: (0, 0, 300, 0) != (0, 0, 100, 0)
+
+First differing element 2:
+300
+100
+
+- (0, 0, 300, 0)
+?        ^
+
++ (0, 0, 100, 0)
+?        ^
+ : ({'goal': 'balanced', 'budget_fen': 1000, 'taste': 'all', 'prefs': [], 'previous_ids': ['9', '10'], 'excluded_ids': ['2']}, {'ids': ['11'], 'title': '套餐', 'items': [{'id': '11', 'name': '套餐', 'canteen': '合成食堂乙', 'window': '合成测试窗口', 'category': '套餐', 'price_fen': 300, 'available': True, 'spicy': False, 'meat': False, 'egg': None, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}], 'price_fen': 300, 'nutrition': {'protein': [15, 30], 'carbs': [40, 80], 'fiber': [3, 8], 'fat': [10, 28], 'unit': 'g', 'method': 'template_demo'}, 'reason': '日常餐优先谷薯、蔬菜及可辨识的豆蛋鱼肉搭配；优先保留原菜及类别偏好，减少同名菜重复并覆盖预算内不同价位；价位不代表营养优劣。'}, (0, 0, 100, 0))
+
+======================================================================
+FAIL: test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan (test_campus_scale.PruningCorrectnessTests.test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan) (case=15, engine='solve_enumeration', prune=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 131, in test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan
+    "budget_fen": randomizer.choice([300, 600, 1000]),
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 92, in assert_sequential_oracle
+    if index == 0:
+AssertionError: Tuples differ: (0, 0, 300, 0) != (0, 0, 100, 0)
+
+First differing element 2:
+300
+100
+
+- (0, 0, 300, 0)
+?        ^
+
++ (0, 0, 100, 0)
+?        ^
+ : ({'goal': 'balanced', 'budget_fen': 1000, 'taste': 'all', 'prefs': [], 'previous_ids': ['9', '10'], 'excluded_ids': ['2']}, {'ids': ['11'], 'title': '套餐', 'items': [{'id': '11', 'name': '套餐', 'canteen': '合成食堂乙', 'window': '合成测试窗口', 'category': '套餐', 'price_fen': 300, 'available': True, 'spicy': False, 'meat': False, 'egg': None, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}], 'price_fen': 300, 'nutrition': {'protein': [15, 30], 'carbs': [40, 80], 'fiber': [3, 8], 'fat': [10, 28], 'unit': 'g', 'method': 'template_demo'}, 'reason': '日常餐优先谷薯、蔬菜及可辨识的豆蛋鱼肉搭配；优先保留原菜及类别偏好，减少同名菜重复并覆盖预算内不同价位；价位不代表营养优劣。'}, (0, 0, 100, 0))
+
+======================================================================
+FAIL: test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan (test_campus_scale.PruningCorrectnessTests.test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan) (case=15, engine='solve_cp_sat', prune=False)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 131, in test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan
+    "budget_fen": randomizer.choice([300, 600, 1000]),
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 92, in assert_sequential_oracle
+    if index == 0:
+AssertionError: Tuples differ: (0, 0, 300, 0) != (0, 0, 100, 0)
+
+First differing element 2:
+300
+100
+
+- (0, 0, 300, 0)
+?        ^
+
++ (0, 0, 100, 0)
+?        ^
+ : ({'goal': 'balanced', 'budget_fen': 1000, 'taste': 'all', 'prefs': [], 'previous_ids': ['9', '10'], 'excluded_ids': ['2']}, {'ids': ['7'], 'title': '套餐', 'items': [{'id': '7', 'name': '套餐', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '套餐', 'price_fen': 300, 'available': True, 'spicy': None, 'meat': False, 'egg': None, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}], 'price_fen': 300, 'nutrition': {'protein': [15, 30], 'carbs': [40, 80], 'fiber': [3, 8], 'fat': [10, 28], 'unit': 'g', 'method': 'template_demo'}, 'reason': '日常餐优先谷薯、蔬菜及可辨识的豆蛋鱼肉搭配；优先保留原菜及类别偏好，减少同名菜重复并覆盖预算内不同价位；价位不代表营养优劣。'}, (0, 0, 100, 0))
+
+======================================================================
+FAIL: test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan (test_campus_scale.PruningCorrectnessTests.test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan) (case=15, engine='solve_cp_sat', prune=True)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 131, in test_random_small_full_search_matches_pruned_and_unpruned_for_each_plan
+    "budget_fen": randomizer.choice([300, 600, 1000]),
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 92, in assert_sequential_oracle
+    if index == 0:
+AssertionError: Tuples differ: (0, 0, 300, 0) != (0, 0, 100, 0)
+
+First differing element 2:
+300
+100
+
+- (0, 0, 300, 0)
+?        ^
+
++ (0, 0, 100, 0)
+?        ^
+ : ({'goal': 'balanced', 'budget_fen': 1000, 'taste': 'all', 'prefs': [], 'previous_ids': ['9', '10'], 'excluded_ids': ['2']}, {'ids': ['7'], 'title': '套餐', 'items': [{'id': '7', 'name': '套餐', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '套餐', 'price_fen': 300, 'available': True, 'spicy': None, 'meat': False, 'egg': None, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}], 'price_fen': 300, 'nutrition': {'protein': [15, 30], 'carbs': [40, 80], 'fiber': [3, 8], 'fat': [10, 28], 'unit': 'g', 'method': 'template_demo'}, 'reason': '日常餐优先谷薯、蔬菜及可辨识的豆蛋鱼肉搭配；优先保留原菜及类别偏好，减少同名菜重复并覆盖预算内不同价位；价位不代表营养优劣。'}, (0, 0, 100, 0))
+
+======================================================================
+FAIL: test_three_leaders_preserve_all_three_sequential_portfolio_objectives (test_campus_scale.PruningCorrectnessTests.test_three_leaders_preserve_all_three_sequential_portfolio_objectives) (engine='solve_enumeration', payload={})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 111, in test_three_leaders_preserve_all_three_sequential_portfolio_objectives
+    rows += [offering(f"combo-{i}", price_fen=700+i//2*10) for i in range(6)]
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 92, in assert_sequential_oracle
+    if index == 0:
+AssertionError: Tuples differ: (0, -2, 750, 0) != (0, -2, 600, 0)
+
+First differing element 2:
+750
+600
+
+- (0, -2, 750, 0)
+?         ^^
+
++ (0, -2, 600, 0)
+?         ^^
+ : ({}, {'ids': ['0-3', '1-3', '2-3'], 'title': '杂粮饭 · 豆腐 · 青菜', 'items': [{'id': '0-3', 'name': '杂粮饭', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '主食', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '1-3', 'name': '豆腐', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '配菜', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '2-3', 'name': '青菜', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '蔬菜', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}], 'price_fen': 750, 'nutrition': {'protein': [14, 30], 'carbs': [43, 90], 'fiber': [5, 16], 'fat': [10, 34], 'unit': 'g', 'method': 'template_demo'}, 'reason': '日常餐优先谷薯、蔬菜及可辨识的豆蛋鱼肉搭配；优先保留原菜及类别偏好，减少同名菜重复并覆盖预算内不同价位；价位不代表营养优劣。'}, (0, -2, 600, 0))
+
+======================================================================
+FAIL: test_three_leaders_preserve_all_three_sequential_portfolio_objectives (test_campus_scale.PruningCorrectnessTests.test_three_leaders_preserve_all_three_sequential_portfolio_objectives) (engine='solve_cp_sat', payload={})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 111, in test_three_leaders_preserve_all_three_sequential_portfolio_objectives
+    rows += [offering(f"combo-{i}", price_fen=700+i//2*10) for i in range(6)]
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 92, in assert_sequential_oracle
+    if index == 0:
+AssertionError: Tuples differ: (0, -2, 750, 0) != (0, -2, 600, 0)
+
+First differing element 2:
+750
+600
+
+- (0, -2, 750, 0)
+?         ^^
+
++ (0, -2, 600, 0)
+?         ^^
+ : ({}, {'ids': ['0-3', '1-3', '2-3'], 'title': '杂粮饭 · 豆腐 · 青菜', 'items': [{'id': '0-3', 'name': '杂粮饭', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '主食', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '1-3', 'name': '豆腐', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '配菜', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '2-3', 'name': '青菜', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '蔬菜', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}], 'price_fen': 750, 'nutrition': {'protein': [14, 30], 'carbs': [43, 90], 'fiber': [5, 16], 'fat': [10, 34], 'unit': 'g', 'method': 'template_demo'}, 'reason': '日常餐优先谷薯、蔬菜及可辨识的豆蛋鱼肉搭配；优先保留原菜及类别偏好，减少同名菜重复并覆盖预算内不同价位；价位不代表营养优劣。'}, (0, -2, 600, 0))
+
+======================================================================
+FAIL: test_three_leaders_preserve_all_three_sequential_portfolio_objectives (test_campus_scale.PruningCorrectnessTests.test_three_leaders_preserve_all_three_sequential_portfolio_objectives) (engine='solve_enumeration', payload={'goal': 'activity'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 111, in test_three_leaders_preserve_all_three_sequential_portfolio_objectives
+    rows += [offering(f"combo-{i}", price_fen=700+i//2*10) for i in range(6)]
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 92, in assert_sequential_oracle
+    if index == 0:
+AssertionError: Tuples differ: (0, -1, 750, 0) != (0, -1, 600, 0)
+
+First differing element 2:
+750
+600
+
+- (0, -1, 750, 0)
+?         ^^
+
++ (0, -1, 600, 0)
+?         ^^
+ : ({'goal': 'activity'}, {'ids': ['0-3', '1-3', '2-3'], 'title': '杂粮饭 · 豆腐 · 青菜', 'items': [{'id': '0-3', 'name': '杂粮饭', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '主食', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '1-3', 'name': '豆腐', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '配菜', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '2-3', 'name': '青菜', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '蔬菜', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}], 'price_fen': 750, 'nutrition': {'protein': [14, 30], 'carbs': [43, 90], 'fiber': [5, 16], 'fat': [10, 34], 'unit': 'g', 'method': 'template_demo'}, 'reason': '活动日优先可单独辨识的主食与蔬菜组合；优先保留原菜及类别偏好，减少同名菜重复并覆盖预算内不同价位；价位不代表营养优劣。'}, (0, -1, 600, 0))
+
+======================================================================
+FAIL: test_three_leaders_preserve_all_three_sequential_portfolio_objectives (test_campus_scale.PruningCorrectnessTests.test_three_leaders_preserve_all_three_sequential_portfolio_objectives) (engine='solve_cp_sat', payload={'goal': 'activity'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 111, in test_three_leaders_preserve_all_three_sequential_portfolio_objectives
+    rows += [offering(f"combo-{i}", price_fen=700+i//2*10) for i in range(6)]
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 92, in assert_sequential_oracle
+    if index == 0:
+AssertionError: Tuples differ: (0, -1, 750, 0) != (0, -1, 600, 0)
+
+First differing element 2:
+750
+600
+
+- (0, -1, 750, 0)
+?         ^^
+
++ (0, -1, 600, 0)
+?         ^^
+ : ({'goal': 'activity'}, {'ids': ['0-3', '1-3', '2-3'], 'title': '杂粮饭 · 豆腐 · 青菜', 'items': [{'id': '0-3', 'name': '杂粮饭', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '主食', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '1-3', 'name': '豆腐', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '配菜', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '2-3', 'name': '青菜', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '蔬菜', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}], 'price_fen': 750, 'nutrition': {'protein': [14, 30], 'carbs': [43, 90], 'fiber': [5, 16], 'fat': [10, 34], 'unit': 'g', 'method': 'template_demo'}, 'reason': '活动日优先可单独辨识的主食与蔬菜组合；优先保留原菜及类别偏好，减少同名菜重复并覆盖预算内不同价位；价位不代表营养优劣。'}, (0, -1, 600, 0))
+
+======================================================================
+FAIL: test_three_leaders_preserve_all_three_sequential_portfolio_objectives (test_campus_scale.PruningCorrectnessTests.test_three_leaders_preserve_all_three_sequential_portfolio_objectives) (engine='solve_enumeration', payload={'goal': 'strength', 'taste': 'spicy'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 111, in test_three_leaders_preserve_all_three_sequential_portfolio_objectives
+    rows += [offering(f"combo-{i}", price_fen=700+i//2*10) for i in range(6)]
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 92, in assert_sequential_oracle
+    if index == 0:
+AssertionError: Tuples differ: (0, -1, 750, 0) != (0, -1, 600, 0)
+
+First differing element 2:
+750
+600
+
+- (0, -1, 750, 0)
+?         ^^
+
++ (0, -1, 600, 0)
+?         ^^
+ : ({'goal': 'strength', 'taste': 'spicy'}, {'ids': ['0-3', '1-3', '2-4'], 'title': '杂粮饭 · 豆腐 · 青菜', 'items': [{'id': '0-3', 'name': '杂粮饭', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '主食', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '1-3', 'name': '豆腐', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '配菜', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '2-4', 'name': '青菜', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '蔬菜', 'price_fen': 250, 'available': True, 'spicy': True, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}], 'price_fen': 750, 'nutrition': {'protein': [14, 30], 'carbs': [43, 90], 'fiber': [5, 16], 'fat': [10, 34], 'unit': 'g', 'method': 'template_demo'}, 'reason': '力量训练日优先有已知鱼禽肉、蛋或豆制品线索的配菜；优先保留原菜及类别偏好，减少同名菜重复并覆盖预算内不同价位；价位不代表营养优劣。'}, (0, -1, 600, 0))
+
+======================================================================
+FAIL: test_three_leaders_preserve_all_three_sequential_portfolio_objectives (test_campus_scale.PruningCorrectnessTests.test_three_leaders_preserve_all_three_sequential_portfolio_objectives) (engine='solve_cp_sat', payload={'goal': 'strength', 'taste': 'spicy'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 111, in test_three_leaders_preserve_all_three_sequential_portfolio_objectives
+    rows += [offering(f"combo-{i}", price_fen=700+i//2*10) for i in range(6)]
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 92, in assert_sequential_oracle
+    if index == 0:
+AssertionError: Tuples differ: (0, -1, 750, 0) != (0, -1, 600, 0)
+
+First differing element 2:
+750
+600
+
+- (0, -1, 750, 0)
+?         ^^
+
++ (0, -1, 600, 0)
+?         ^^
+ : ({'goal': 'strength', 'taste': 'spicy'}, {'ids': ['0-5', '1-4', '2-5'], 'title': '杂粮饭 · 豆腐 · 青菜', 'items': [{'id': '0-5', 'name': '杂粮饭', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '主食', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '1-4', 'name': '豆腐', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '配菜', 'price_fen': 250, 'available': True, 'spicy': True, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '2-5', 'name': '青菜', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '蔬菜', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}], 'price_fen': 750, 'nutrition': {'protein': [14, 30], 'carbs': [43, 90], 'fiber': [5, 16], 'fat': [10, 34], 'unit': 'g', 'method': 'template_demo'}, 'reason': '力量训练日优先有已知鱼禽肉、蛋或豆制品线索的配菜；优先保留原菜及类别偏好，减少同名菜重复并覆盖预算内不同价位；价位不代表营养优劣。'}, (0, -1, 600, 0))
+
+======================================================================
+FAIL: test_three_leaders_preserve_all_three_sequential_portfolio_objectives (test_campus_scale.PruningCorrectnessTests.test_three_leaders_preserve_all_three_sequential_portfolio_objectives) (engine='solve_enumeration', payload={'previous_ids': ['0-5', '1-5', '2-5'], 'budget_fen': 1000})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 111, in test_three_leaders_preserve_all_three_sequential_portfolio_objectives
+    rows += [offering(f"combo-{i}", price_fen=700+i//2*10) for i in range(6)]
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 92, in assert_sequential_oracle
+    if index == 0:
+AssertionError: Tuples differ: (-2, -2, 750, 2) != (-2, -2, 700, 2)
+
+First differing element 2:
+750
+700
+
+- (-2, -2, 750, 2)
+?           ^
+
++ (-2, -2, 700, 2)
+?           ^
+ : ({'previous_ids': ['0-5', '1-5', '2-5'], 'budget_fen': 1000}, {'ids': ['0-3', '1-5', '2-5'], 'title': '杂粮饭 · 豆腐 · 青菜', 'items': [{'id': '0-3', 'name': '杂粮饭', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '主食', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '1-5', 'name': '豆腐', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '配菜', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '2-5', 'name': '青菜', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '蔬菜', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}], 'price_fen': 750, 'nutrition': {'protein': [14, 30], 'carbs': [43, 90], 'fiber': [5, 16], 'fat': [10, 34], 'unit': 'g', 'method': 'template_demo'}, 'reason': '日常餐优先谷薯、蔬菜及可辨识的豆蛋鱼肉搭配；优先保留原菜及类别偏好，减少同名菜重复并覆盖预算内不同价位；价位不代表营养优劣。'}, (-2, -2, 700, 2))
+
+======================================================================
+FAIL: test_three_leaders_preserve_all_three_sequential_portfolio_objectives (test_campus_scale.PruningCorrectnessTests.test_three_leaders_preserve_all_three_sequential_portfolio_objectives) (engine='solve_cp_sat', payload={'previous_ids': ['0-5', '1-5', '2-5'], 'budget_fen': 1000})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 111, in test_three_leaders_preserve_all_three_sequential_portfolio_objectives
+    rows += [offering(f"combo-{i}", price_fen=700+i//2*10) for i in range(6)]
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 92, in assert_sequential_oracle
+    if index == 0:
+AssertionError: Tuples differ: (-2, -2, 750, 2) != (-2, -2, 700, 2)
+
+First differing element 2:
+750
+700
+
+- (-2, -2, 750, 2)
+?           ^
+
++ (-2, -2, 700, 2)
+?           ^
+ : ({'previous_ids': ['0-5', '1-5', '2-5'], 'budget_fen': 1000}, {'ids': ['0-3', '1-5', '2-5'], 'title': '杂粮饭 · 豆腐 · 青菜', 'items': [{'id': '0-3', 'name': '杂粮饭', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '主食', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '1-5', 'name': '豆腐', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '配菜', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '2-5', 'name': '青菜', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '蔬菜', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}], 'price_fen': 750, 'nutrition': {'protein': [14, 30], 'carbs': [43, 90], 'fiber': [5, 16], 'fat': [10, 34], 'unit': 'g', 'method': 'template_demo'}, 'reason': '日常餐优先谷薯、蔬菜及可辨识的豆蛋鱼肉搭配；优先保留原菜及类别偏好，减少同名菜重复并覆盖预算内不同价位；价位不代表营养优劣。'}, (-2, -2, 700, 2))
+
+======================================================================
+FAIL: test_three_leaders_preserve_all_three_sequential_portfolio_objectives (test_campus_scale.PruningCorrectnessTests.test_three_leaders_preserve_all_three_sequential_portfolio_objectives) (engine='solve_enumeration', payload={'previous_ids': ['0-0', '0-1', '0-2', '0-3', '0-4', '0-5'], 'excluded_ids': ['1-0']})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 111, in test_three_leaders_preserve_all_three_sequential_portfolio_objectives
+    rows += [offering(f"combo-{i}", price_fen=700+i//2*10) for i in range(6)]
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 92, in assert_sequential_oracle
+    if index == 0:
+AssertionError: Tuples differ: (-1, -2, 750, 0) != (-1, -2, 600, 0)
+
+First differing element 2:
+750
+600
+
+- (-1, -2, 750, 0)
+?          ^^
+
++ (-1, -2, 600, 0)
+?          ^^
+ : ({'previous_ids': ['0-0', '0-1', '0-2', '0-3', '0-4', '0-5'], 'excluded_ids': ['1-0']}, {'ids': ['0-3', '1-3', '2-3'], 'title': '杂粮饭 · 豆腐 · 青菜', 'items': [{'id': '0-3', 'name': '杂粮饭', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '主食', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '1-3', 'name': '豆腐', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '配菜', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '2-3', 'name': '青菜', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '蔬菜', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}], 'price_fen': 750, 'nutrition': {'protein': [14, 30], 'carbs': [43, 90], 'fiber': [5, 16], 'fat': [10, 34], 'unit': 'g', 'method': 'template_demo'}, 'reason': '日常餐优先谷薯、蔬菜及可辨识的豆蛋鱼肉搭配；优先保留原菜及类别偏好，减少同名菜重复并覆盖预算内不同价位；价位不代表营养优劣。'}, (-1, -2, 600, 0))
+
+======================================================================
+FAIL: test_three_leaders_preserve_all_three_sequential_portfolio_objectives (test_campus_scale.PruningCorrectnessTests.test_three_leaders_preserve_all_three_sequential_portfolio_objectives) (engine='solve_cp_sat', payload={'previous_ids': ['0-0', '0-1', '0-2', '0-3', '0-4', '0-5'], 'excluded_ids': ['1-0']})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 111, in test_three_leaders_preserve_all_three_sequential_portfolio_objectives
+    rows += [offering(f"combo-{i}", price_fen=700+i//2*10) for i in range(6)]
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_campus_scale.py", line 92, in assert_sequential_oracle
+    if index == 0:
+AssertionError: Tuples differ: (-1, -2, 750, 0) != (-1, -2, 600, 0)
+
+First differing element 2:
+750
+600
+
+- (-1, -2, 750, 0)
+?          ^^
+
++ (-1, -2, 600, 0)
+?          ^^
+ : ({'previous_ids': ['0-0', '0-1', '0-2', '0-3', '0-4', '0-5'], 'excluded_ids': ['1-0']}, {'ids': ['0-3', '1-5', '2-3'], 'title': '杂粮饭 · 豆腐 · 青菜', 'items': [{'id': '0-3', 'name': '杂粮饭', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '主食', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '1-5', 'name': '豆腐', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '配菜', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}, {'id': '2-3', 'name': '青菜', 'canteen': '合成食堂甲', 'window': '合成测试窗口', 'category': '蔬菜', 'price_fen': 250, 'available': True, 'spicy': False, 'meat': False, 'egg': False, 'mushroom': False, 'origin': 'demo', 'source': 'synthetic-campus-scale-test-only'}], 'price_fen': 750, 'nutrition': {'protein': [14, 30], 'carbs': [43, 90], 'fiber': [5, 16], 'fat': [10, 34], 'unit': 'g', 'method': 'template_demo'}, 'reason': '日常餐优先谷薯、蔬菜及可辨识的豆蛋鱼肉搭配；优先保留原菜及类别偏好，减少同名菜重复并覆盖预算内不同价位；价位不代表营养优劣。'}, (-1, -2, 600, 0))
+
+======================================================================
+FAIL: test_alternatives_are_distinct_with_diversity_when_primary_ties (test_solver.SolverAcceptanceTests.test_alternatives_are_distinct_with_diversity_when_primary_ties)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a8dd741bea1e/NutriCampus/tests/optimization/test_solver.py", line 147, in test_alternatives_are_distinct_with_diversity_when_primary_ties
+    self.assertFalse(seen.intersection(plan["ids"]))
+AssertionError: {'配菜0', '主食0'} is not false
+
+----------------------------------------------------------------------
+Ran 89 tests in 126.019s
+
+FAILED (failures=28, errors=1, skipped=1)

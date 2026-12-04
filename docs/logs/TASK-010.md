@@ -158,3 +158,13 @@ ChatGPT Work/Codex，具体开发模型版本不可核验，model=null。本轮�
 原48条观测、manifest、summary、runner-source及新导出复现程序/输入审查/测试输出在services/api/optimization/results/real-reference-1197-20261202。原四轮合成数据的源码SHA对应ff0c472，不改写历史manifest；本轮因单位校验修复，validation.py SHA与旧版不同，新manifest记录实际a9e858d源码。既有real-menu-status.json的blocked为早期基线状态，最新数据事件沿用原event_id更新为收到参考快照，保留历史说明。
 
 本轮没有调用付费模型、没有新增开发子Agent或Skill；继续遵循用户不连接GitHub的选择，准备更新的网页上传包，不声称已创建PR。
+
+## 2026-12-04 · B 反馈：预算变化与重复餐盘
+
+- 基线 main `0e2bf9e3d36c1ce1783da5e7e14d2412d9ed6d6a`，新本地分支 `task/TASK-010-diverse-plans`。继承 TASK-010；不写其他组代码，不调用付费模型，不额外加载 Skill/开发子 Agent。按用户现有手动上传方式提供更新包，未推送远程 PR。
+- 三盘都按最低价及旧便宜代表缩减是根因。保留首选原目标，备选按同名重叠与预算余量软档位；精确价格分组的三代表轮换保留不同名字/备用ID。未知配料不变，不改成false；无解时仅在不计预算仍无忌口安全菜的情况下说明提高预算无效。
+- A 真实校园HTTP：家和堂5元候选38，三盘5/5/5；30元候选425，现为5/17/22。1197行仍全部needs_review/供应未知/营养未知，不能解释为已核验单餐。
+- C96项95通过1跳过，后端34通过。正式参考before/after120次全部完成216盘零违规；新版本两后端18/18可行首选目标一致。TASK-006优化各24通过，15/15首选目标一致；15HTTP通过（含替身），其他63blocked。
+- 新目标六规模一次冒烟96次71完成25超时（枚举21/CP4），216盘零违规。严格差异/价位目标耗时更高，保留degraded和未证最优，不套用旧目标曲线。大规模测试改为验证时限内安全可行解及准确降级，小样仍逐盘完整子集oracle核对。初稿失败及120次初稿观测完整保留，关闭测得扩张的CP presolve后参考正式运行无超时。初稿没有单独源码快照，只保存当时哈希，不能声称逐字复现中间版本。
+- 待A/D处理预过滤空候选的原因传播及前端无条件“提高预算¥5”；D已有相关远程任务分支，未在此main。E需人工核验能拼完整餐盘的肉蛋标签；B仍需转发degraded安全可行解；Windows未测。C无法从A传入的空数组恢复被过滤的配料信息，不宣称产品全部闭环。
+- 详细复现/性能局限/各组交接：`services/api/optimization/DIVERSITY-HANDOFF.md`；原始结果 `services/api/optimization/results/diversity-20261204/`；事件 `TASK-010-C-diversity-20261204-001` 至 `007`。
