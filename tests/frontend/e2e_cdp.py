@@ -244,8 +244,8 @@ def check_joint_campus(client: CDP, campus_db: Path) -> None:
                 client.evaluate(f"window.NutriCampus.state.conditions.required_ids = {json.dumps(initial)}")
                 _, seeded = generate()
                 assert set(seeded["plans"][0]["ids"]) == set(initial), seeded
-                client.evaluate("""document.querySelectorAll('.lock-dish-button[aria-pressed="true"]')
-                                   .forEach(button => button.click())""")
+                for _ in initial:
+                    client.evaluate("""document.querySelector('.lock-dish-button[aria-pressed="true"]').click()""")
                 assert client.evaluate("window.NutriCampus.state.conditions.required_ids") == []
                 first_request, first = submit("保留南昌拌粉，把煎蛋换成另一道配菜。")
                 assert egg in first_request["excluded_ids"], first_request
