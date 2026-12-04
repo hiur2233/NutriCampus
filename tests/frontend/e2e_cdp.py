@@ -287,6 +287,7 @@ def run() -> None:
         time.sleep(0.25)
         client.screenshot(EVIDENCE / "desktop-03-ai-understanding.png", full_page=False)
 
+        client.evaluate("document.querySelector('#confirmed-ingredients-only').checked = true")
         client.evaluate(
             "(() => { const canteen = document.querySelector('#canteen-select'); canteen.value = '家和堂'; canteen.dispatchEvent(new Event('change', {bubbles:true})); const budget = document.querySelector('#custom-budget'); budget.value = '30'; budget.dispatchEvent(new Event('input', {bubbles:true})); document.querySelector('[data-taste=\"all\"]').click(); document.querySelector('[data-pref=\"noMeat\"]').click(); document.querySelector('#generate-button').click(); })()"
         )
