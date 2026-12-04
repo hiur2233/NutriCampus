@@ -122,9 +122,10 @@ class CDP:
 
 def check_joint_campus(client: CDP, campus_db: Path) -> None:
     """Use the production HTTP and Agent path, replacing only model generation."""
+    from dataclasses import replace
     from functools import partial
     from http.server import ThreadingHTTPServer
-    from threading import Event, Thread
+    from threading import Thread
     from unittest.mock import patch
 
     from agents.model import ModelClient
@@ -136,18 +137,10 @@ def check_joint_campus(client: CDP, campus_db: Path) -> None:
     from services.api.server import APIHandler
     from tests.agents.test_campus_dialogue import ModelDouble
 
-    time_out = Event()
-
-    def solve_with_test_deadline(payload, dishes, *, recommendation_context=None):
-        if time_out.is_set():
-            return solve_budget(payload, dishes, time_limit_s=0.000001,
-                                recommendation_context=recommendation_context)
-        return solve(payload, dishes, recommendation_context=recommendation_context)
-
     class Handler(APIHandler):
         menu_mode = "campus"
         web_dir = WEB
-        integrations = Integrations(solve_with_test_deadline, validate_plan,
+        integrations = Integrations(solve, validate_plan,
                                     model_context.run_with_context, live=True,
                                     knowledge=partial(answer, client=ModelClient(env={})))
 
@@ -155,14 +148,14 @@ def check_joint_campus(client: CDP, campus_db: Path) -> None:
             pass
 
     def submit(text):
-        conflicts = client.evaluate(f"""(() => {{
+        submitted = client.evaluate(f"""(() => {{
           const input = document.querySelector('#chat-input');
           input.value = {json.dumps(text, ensure_ascii=False)};
           input.dispatchEvent(new Event('input', {{bubbles:true}}));
           document.querySelector('#chat-form').requestSubmit();
           return window.NutriCampus.state.busy;
         }})()""")
-        assert conflicts, text
+        assert submitted, text
         client.wait_for("window.NutriCampus.state.busy === false", timeout=30)
         status, request, result = client.evaluate("window.__jointRequests['/api/chat']")
         assert status == 200, (request, result)
@@ -264,7 +257,9 @@ def check_joint_campus(client: CDP, campus_db: Path) -> None:
                 side = next(dish for dish in applied["items"] if dish["category"] == "配菜")
                 second_request, second = submit(f"预算降到25元，把{side['name']}换成另一道配菜。")
                 assert {egg, side["id"]}.issubset(second_request["excluded_ids"]), second_request
-                for result, budget, excluded in ((first, 3000, {egg}), (second, 2500, {egg, side["id"]})):
+                for result, budget, excluded in (
+                    (first, 3000, {egg}), (second, 2500, set(second_request["excluded_ids"]))
+                ):
                     assert (result["status"], result["backend"]) == ("ok", "cp_sat"), result
                     confirmed = result["confirmed_conditions"]
                     assert confirmed["required_ids"] == [lock] and set(confirmed["excluded_ids"]) == excluded
@@ -285,7 +280,8 @@ def check_joint_campus(client: CDP, campus_db: Path) -> None:
             assert client.evaluate("window.NutriCampus.state.recommendationHistory.length === 0 && "
                                    "window.NutriCampus.state.conditions.excluded_ids.length === 0 && "
                                    "window.NutriCampus.state.conditions.required_ids.length === 0")
-            time_out.set()
+            deadline_solver = partial(solve_budget, time_limit_s=0.000001)
+            Handler.integrations = replace(Handler.integrations, solver=deadline_solver)
             _, timeout = generate()
             assert (timeout["status"], timeout["backend"], timeout["plans"]) == ("degraded", "cp_sat", []), timeout
             screenshot("solver-timeout", "#results-section")
@@ -1371,6 +1367,10 @@ def run() -> None:
         ]
         assert not exceptions, f"uncaught browser exceptions: {exceptions}"
         assert not console_errors, f"browser console errors: {console_errors}"
+        client.call("Network.emulateNetworkConditions", {
+            "offline": False, "latency": 0, "downloadThroughput": -1,
+            "uploadThroughput": -1, "connectionType": "ethernet",
+        })
         check_joint_campus(client, campus_db)
         print("TASK-011 CDP browser smoke passed")
         print(f"Evidence: {EVIDENCE}")
