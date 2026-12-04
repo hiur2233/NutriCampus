@@ -120,6 +120,180 @@ class CDP:
         self.socket.close()
 
 
+def check_joint_campus(client: CDP, campus_db: Path) -> None:
+    """Use the production HTTP and Agent path, replacing only model generation."""
+    from dataclasses import replace
+    from functools import partial
+    from http.server import ThreadingHTTPServer
+    from threading import Thread
+    from unittest.mock import patch
+
+    from agents.model import ModelClient
+    from services.api import campus_menu, core, model_context
+    from services.api.integrations import Integrations
+    from services.api.knowledge import answer
+    from services.api.optimization import solve, validate_plan, warmup
+    from services.api.optimization.budget_policy import solve_budget
+    from services.api.server import APIHandler
+    from tests.agents.test_campus_dialogue import ModelDouble
+
+    class Handler(APIHandler):
+        menu_mode = "campus"
+        web_dir = WEB
+        integrations = Integrations(solve, validate_plan,
+                                    model_context.run_with_context, live=True,
+                                    knowledge=partial(answer, client=ModelClient(env={})))
+
+        def log_message(self, *args):
+            pass
+
+    def submit(text):
+        submitted = client.evaluate(f"""(() => {{
+          const input = document.querySelector('#chat-input');
+          input.value = {json.dumps(text, ensure_ascii=False)};
+          input.dispatchEvent(new Event('input', {{bubbles:true}}));
+          document.querySelector('#chat-form').requestSubmit();
+          return window.NutriCampus.state.busy;
+        }})()""")
+        assert submitted, text
+        client.wait_for("window.NutriCampus.state.busy === false", timeout=30)
+        status, request, result = client.evaluate("window.__jointRequests['/api/chat']")
+        assert status == 200, (request, result)
+        return request, result
+
+    def generate():
+        client.evaluate("document.querySelector('#generate-button').click()")
+        client.wait_for("window.NutriCampus.state.busy === false", timeout=30)
+        status, request, result = client.evaluate("window.__jointRequests['/api/plan']")
+        assert status == 200, (request, result)
+        return request, result
+
+    def screenshot(name, selector):
+        client.evaluate(f"document.querySelector({json.dumps(selector)}).scrollIntoView({{block:'center'}})")
+        client.screenshot(EVIDENCE / f"joint-{name}.png", full_page=False)
+
+    records = {"model": "ModelDouble", "paid_requests": 0}
+    with patch.dict("os.environ", {"NUTRICAMPUS_CAMPUS_DB": str(campus_db)}), \
+            patch("agents.workflow.ModelClient", ModelDouble), \
+            patch("services.api.server.config.text_model_configured", return_value=True), \
+            ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        menu = campus_menu.enriched_menu()
+        assert len(menu) == 1197
+        warmup()
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            client.call("Emulation.setDeviceMetricsOverride",
+                        {"width": 1440, "height": 1000, "deviceScaleFactor": 1, "mobile": False})
+            client.call("Page.navigate", {"url": f"http://127.0.0.1:{server.server_port}/"})
+            client.wait_for("document.querySelector('#overview-dish-count')?.textContent === '1197' && "
+                            "window.NutriCampus?.state.busy === false", timeout=30)
+            client.evaluate("""(() => {
+              document.querySelector('.nav-item[data-view="plan"]').click();
+              document.querySelector('#reset-conversation').click();
+              const canteen = document.querySelector('#canteen-select');
+              canteen.value = '家和堂';
+              canteen.dispatchEvent(new Event('change', {bubbles:true}));
+              document.querySelector('[data-budget="3000"]').click();
+              document.querySelector('[data-taste="all"]').click();
+              const strict = document.querySelector('#confirmed-ingredients-only');
+              if (strict.checked) strict.click();
+              window.__jointRequests = {};
+              const send = window.fetch.bind(window);
+              window.fetch = async (url, options) => {
+                const response = await send(url, options);
+                const path = new URL(url, location.href).pathname;
+                if (['/api/chat', '/api/plan'].includes(path)) {
+                  window.__jointRequests[path] = [response.status, JSON.parse(options.body),
+                                                  await response.clone().json()];
+                }
+                return response;
+              };
+              document.querySelector('[data-pref="noMeat"]').click();
+            })()""")
+            reference_request, reference = generate()
+            assert reference_request["preference_basis"] == "reference", reference_request
+            assert reference["status"] == "ok" and reference["preference_basis"] == "reference", reference
+            screenshot("reference-form", "#results-section")
+            chat_request, strict = submit("预算降到25元。")
+            assert "preference_basis" not in chat_request and chat_request["prefs"] == ["noMeat"], chat_request
+            assert strict["status"] == "infeasible" and strict["plans"] == [], strict
+            assert strict["no_solution_reason"] == "ingredient_information", strict
+            screenshot("strict-chat", "#assistant-thread")
+            client.evaluate("document.querySelector('#confirmed-ingredients-only').click()")
+            strict_request, strict_form = generate()
+            assert "preference_basis" not in strict_request
+            assert strict_form["no_solution_reason"] == "ingredient_information" and not strict_form["plans"]
+            records["ingredient_filtering"] = {"form": reference["status"], "chat_http": 200,
+                                                "chat": strict["status"], "strict_form": strict_form["status"]}
+            client.evaluate("document.querySelector('[data-pref=\"noMeat\"]').click()")
+            egg = "FOOD-20261202-0001"
+            food = [row for row in menu if row["canteen"] == "家和堂"]
+            vegetables = [row["id"] for row in food if row["category"] == "蔬菜"]
+            noodles = [row["id"] for row in food if row["name"] == "南昌拌粉"]
+            assert sorted(noodles) == ["FOOD-20261202-0012", "FOOD-20261202-0367"]
+            records["swaps"] = {}
+            for lock in noodles:
+                client.evaluate("""(() => {
+                  document.querySelector('#reset-conversation').click();
+                  document.querySelector('[data-budget="3000"]').click();
+                })()""")
+                base = {"canteen": "家和堂", "budget_fen": 3000, "taste": "all", "prefs": []}
+                initial = next([lock, egg, vegetable] for vegetable in vegetables
+                               if core.validate_plan([lock, egg, vegetable], base, menu)["pass"])
+                client.evaluate(f"window.NutriCampus.state.conditions.required_ids = {json.dumps(initial)}")
+                _, seeded = generate()
+                assert set(seeded["plans"][0]["ids"]) == set(initial), seeded
+                for _ in initial:
+                    client.evaluate("""document.querySelector('.lock-dish-button[aria-pressed="true"]').click()""")
+                assert client.evaluate("window.NutriCampus.state.conditions.required_ids") == []
+                first_request, first = submit("保留南昌拌粉，把煎蛋换成另一道配菜。")
+                assert egg in first_request["excluded_ids"], first_request
+                assert lock in first_request["recommendation_context"]["required_ids"], first_request
+                client.wait_for("Boolean(document.querySelector('.swap-preview-card'))")
+                screenshot(f"{lock}-preview", "#swap-preview")
+                client.evaluate("document.querySelector('[data-swap-action=\"apply\"]').click()")
+                applied = client.evaluate("window.NutriCampus.state.currentPlan")
+                side = next(dish for dish in applied["items"] if dish["category"] == "配菜")
+                second_request, second = submit(f"预算降到25元，把{side['name']}换成另一道配菜。")
+                assert {egg, side["id"]}.issubset(second_request["excluded_ids"]), second_request
+                for result, budget, excluded in (
+                    (first, 3000, {egg}), (second, 2500, set(second_request["excluded_ids"]))
+                ):
+                    assert (result["status"], result["backend"]) == ("ok", "cp_sat"), result
+                    confirmed = result["confirmed_conditions"]
+                    assert confirmed["required_ids"] == [lock] and set(confirmed["excluded_ids"]) == excluded
+                    assert confirmed["budget_fen"] == budget and confirmed["canteen"] == "家和堂"
+                    assert result["plans"]
+                    for plan in result["plans"]:
+                        assert not excluded.intersection(plan["ids"])
+                        check = core.validate_plan(plan["ids"], confirmed, menu, required_ids=[lock])
+                        assert check["pass"] and check["price_fen"] == plan["price_fen"] <= budget
+                client.evaluate("document.querySelector('[data-swap-action=\"apply\"]').click()")
+                assert client.evaluate("window.NutriCampus.state.conditions.budget_fen") == 2500
+                assert client.evaluate("[...document.querySelectorAll('.nutrition-value')].some(node => node.innerText.includes(' g'))")
+                screenshot(f"{lock}-budget-and-nutrition", "#results-section")
+                records["swaps"][lock] = {"first_plan": first["plans"][0]["ids"],
+                                           "second_plan": second["plans"][0]["ids"],
+                                           "budget_fen": 2500, "excluded": second["confirmed_conditions"]["excluded_ids"]}
+            client.evaluate("document.querySelector('#reset-conversation').click()")
+            assert client.evaluate("window.NutriCampus.state.recommendationHistory.length === 0 && "
+                                   "window.NutriCampus.state.conditions.excluded_ids.length === 0 && "
+                                   "window.NutriCampus.state.conditions.required_ids.length === 0")
+            deadline_solver = partial(solve_budget, time_limit_s=0.000001)
+            Handler.integrations = replace(Handler.integrations, solver=deadline_solver)
+            _, timeout = generate()
+            assert (timeout["status"], timeout["backend"], timeout["plans"]) == ("degraded", "cp_sat", []), timeout
+            screenshot("solver-timeout", "#results-section")
+            records["timeout"] = {"status": timeout["status"], "backend": timeout["backend"], "plans": []}
+        finally:
+            server.shutdown()
+            thread.join()
+    (EVIDENCE / "joint-campus-results.json").write_text(json.dumps(records, ensure_ascii=False, indent=2) + "\n",
+                                                         encoding="utf-8")
+    print(f"Joint campus acceptance: {json.dumps(records, ensure_ascii=False)}")
+
+
 def run() -> None:
     edge = next((path for path in EDGE_CANDIDATES if path.is_file()), None)
     if edge is None:
@@ -1193,6 +1367,11 @@ def run() -> None:
         ]
         assert not exceptions, f"uncaught browser exceptions: {exceptions}"
         assert not console_errors, f"browser console errors: {console_errors}"
+        client.call("Network.emulateNetworkConditions", {
+            "offline": False, "latency": 0, "downloadThroughput": -1,
+            "uploadThroughput": -1, "connectionType": "ethernet",
+        })
+        check_joint_campus(client, campus_db)
         print("TASK-011 CDP browser smoke passed")
         print(f"Evidence: {EVIDENCE}")
     finally:
