@@ -15,6 +15,7 @@ _BUDGET = re.compile(
 _SWAP = re.compile(r"(?:请)?(?:(?:换掉|换下)(?P<front>.+)|(?:把)?(?P<back>.+?)(?:换掉|换成另一道(?P<kind>菜|配菜|蔬菜|主食)))")
 _PRIOR = re.compile(r"也不要(?:之前|上(?:一)?轮)换掉的(?P<name>.+)")
 _KEEP = re.compile(r"(?:请)?保留(?:原来的|原)?(?P<name>.+)")
+_SWAP_SLOT = re.compile(r"(?:请)?换(?:另一道|一道|个)(?P<kind>主食|配菜|蔬菜)")
 _PREF = re.compile(r"(?:这份|这次|这轮)?(?:不吃|不要|排除|不能吃)(鸡蛋|蛋类|肉|菌菇|蘑菇)")
 _FILLER = re.compile(
     r"其他条件不变|(?:请)?(?:帮我)?(?:按新预算)?(?:重新)?"
@@ -78,6 +79,8 @@ def parse_explicit(payload, dishes):
             prefs.add(_PREF_TAGS[match[1]])
         elif match := _KEEP.fullmatch(clause):
             commands.append(("keep", match["name"].strip(), None))
+        elif match := _SWAP_SLOT.fullmatch(clause):
+            commands.append(("swap_slot", match["kind"], None))
         elif match := _SWAP.fullmatch(clause):
             commands.append(("swap", (match["front"] or match["back"]).strip(), match["kind"]))
         elif match := _PRIOR.fullmatch(clause):
@@ -85,7 +88,7 @@ def parse_explicit(payload, dishes):
         else:
             return None
 
-    if "budget_fen" not in updates and not prefs and not any(action == "swap" for action, _, _ in commands):
+    if "budget_fen" not in updates and not prefs and not any(action != "exclude" for action, _, _ in commands):
         return None
 
     excluded, kept = set(), set()
@@ -93,7 +96,7 @@ def parse_explicit(payload, dishes):
     canteen = updates.get("canteen", payload.get("canteen"))
     pool = [row for row in dishes if not canteen or row["canteen"] == canteen]
     for action, name, kind in commands:
-        if action == "keep" and name in ("主食", "配菜", "蔬菜"):
+        if action == "swap_slot" or (action == "keep" and name in ("主食", "配菜", "蔬菜")):
             matches = [row for row in pool if row["id"] in previous and row["category"] == name]
         else:
             matches = [row for row in pool if _norm(row["name"]) == name]
@@ -104,6 +107,10 @@ def parse_explicit(payload, dishes):
         if len(matches) > 1:
             raise ExplicitConflict(f"有多道菜符合「{name}」，请确认是哪个档口或餐盘里的哪一道。")
         if not matches:
+            if action == "keep":
+                raise ExplicitConflict(f"当前餐盘未能确定「{name}」对应的菜品，请确认要保留哪一道。")
+            if action == "swap_slot":
+                raise ExplicitConflict(f"当前餐盘未能确定要换掉的「{name}」，请确认具体菜品。")
             return None
         if kind not in (None, "菜", matches[0]["category"]):
             raise ExplicitConflict(f"「{name}」与指定的换菜类别不一致，请确认要换哪一道。")

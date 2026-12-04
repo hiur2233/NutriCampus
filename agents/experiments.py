@@ -109,7 +109,16 @@ def workflow_agent(data):
     client = _client()
     if not client.ready:
         raise ValueError("实验的真实模型未启用")
-    result = execute(payload, Integrations.from_environment().plan, lambda: dishes, client)
+    integrations = Integrations.from_environment()
+
+    def solve(conditions, rows, *, required_ids=()):
+        context = conditions.get("recommendation_context", {})
+        locks = list(dict.fromkeys([*context.get("required_ids", []), *required_ids]))
+        return integrations.plan(
+            {**conditions, "recommendation_context": {**context, "required_ids": locks}}, rows
+        )
+
+    result = execute(payload, solve, lambda: dishes, client)
     return {**result, "usage": _usage(client)}
 
 

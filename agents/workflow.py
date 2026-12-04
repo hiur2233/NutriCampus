@@ -93,8 +93,9 @@ def execute(payload, solve, menu, client):
     mode = "rule"
     def emit(node, status, detail):
         events.append({"node": node, "status": status, "detail": detail})
-    def result(status, plans=None):
-        return {"status": status, "mode": mode, "plans": plans or [], "events": events, "warnings": warnings}
+    def result(status, plans=None, **details):
+        return {"status": status, "mode": mode, "plans": plans or [], "events": events,
+                "warnings": warnings, **details}
     if not isinstance(payload, dict) or not isinstance(payload.get("text"), str) or not 1 <= len(payload["text"].strip()) <= 500:
         raise ValueError("text 必须为 1–500 字的需求")
     if not client.ready:
@@ -117,9 +118,6 @@ def execute(payload, solve, menu, client):
         if explicit is not None:
             local_intent, kept = explicit
             confirmed = _refine(payload, local_intent, dishes)
-            if kept:
-                # Give the named keep set priority in the existing solver objective.
-                confirmed["previous_ids"] = sorted(kept)
         intent = client.complete(SUPERVISOR_PROMPT, {"conditions": payload, "menu": dishes})
         mode = client.runtime_mode
         try:
@@ -129,34 +127,35 @@ def execute(payload, solve, menu, client):
                 raise
         if confirmed is not None:
             effective = confirmed
+        required = kept | set(payload.get("recommendation_context", {}).get("required_ids", []))
+        if required.intersection(effective.get("excluded_ids", [])):
+            raise Clarify("同一道菜同时被要求保留和排除，请确认要保留哪一道。")
         emit(stage, "completed", "意图结构已核对；已确认排除与预算保持生效")
         stage = "Planning"
         emit(stage, "started", "调用注入的求解工具，不在 Agent 内重新配餐")
-        solved = solve(deepcopy(effective), deepcopy(dishes))
-        if kept and isinstance(solved, dict) and solved.get("status") == "degraded":
-            partial = solved.get("plans") or []
-            if not partial or any(not kept.issubset(p.get("ids") or []) for p in partial):
-                emit(stage, "failed", "未验证超时餐盘能保留指定菜品")
-                warnings.append("求解未完成，未找到可确认保留指定菜品的方案。")
-                return result("needs_clarification")
-        if not isinstance(solved, dict) or solved.get("status") not in ("ok", "infeasible") or not isinstance(solved.get("plans"), list):
+        lock_input = {"required_ids": sorted(kept)} if kept else {}
+        solved = solve(deepcopy(effective), deepcopy(dishes), **lock_input)
+        if (not isinstance(solved, dict)
+                or solved.get("status") not in ("ok", "infeasible", "needs_clarification", "degraded")
+                or not isinstance(solved.get("plans"), list)):
             raise ValueError("求解结果格式无效")
         if not all(isinstance(w, str) for w in solved.get("warnings", [])):
             raise ValueError("求解警告格式无效")
+        status = solved["status"]
+        termination = solved.get("termination")
+        if status == "degraded" and solved["plans"] and termination != "feasible_timeout":
+            raise ValueError("超时可行餐盘缺少对应的终止状态")
         warnings.extend(solved.get("warnings", []))
-        emit(stage, "completed", "求解返回无解" if solved["status"] == "infeasible" else "求解返回候选方案")
-        if solved["status"] == "infeasible":
+        if status in ("infeasible", "needs_clarification"):
             if solved["plans"]:
-                raise ValueError("无解状态不应带方案")
-            return result("infeasible")
+                raise ValueError("无解或待确认状态不应带方案")
+            emit(stage, "completed", "求解返回无解" if status == "infeasible" else "条件需用户确认")
+            return result(status)
         plans = deepcopy(solved["plans"])
-        if not 1 <= len(plans) <= 3:
+        if len(plans) > 3 or (status == "ok" and not plans):
             raise ValueError("方案数量无效")
-        if kept:
-            plans = [p for p in plans if kept.issubset(p.get("ids") or [])]
-            if not plans:
-                warnings.append("当前候选无法保留指定菜品，请确认是否可以更换该菜。")
-                return result("needs_clarification")
+        emit(stage, "completed" if status == "ok" else "failed",
+             "求解返回候选方案" if status == "ok" else "求解未完成，复核可行候选")
         stage = "Review"
         emit(stage, "started", "按菜单事实复核价格、原始条件与新排除条件")
         seen = set()
@@ -164,7 +163,7 @@ def execute(payload, solve, menu, client):
             if not isinstance(plan, dict) or not isinstance(plan.get("reason"), str) or not isinstance(plan.get("title"), str):
                 raise ValueError("方案文本无效")
             ids = plan.get("ids")
-            check = validate_plan(ids, effective, dishes)
+            check = validate_plan(ids, effective, dishes, required_ids=required)
             outer = validate_plan(ids, payload, dishes)
             if not check["pass"] or not outer["pass"] or plan.get("price_fen") != check["price_fen"]:
                 raise ValueError("方案违反硬条件或金额不符")
@@ -176,6 +175,13 @@ def execute(payload, solve, menu, client):
             # Nutrition stays the responsibility of the injected solver and A's outer check.
             if not isinstance(plan.get("nutrition"), dict):
                 raise ValueError("营养字段无效")
+        if status == "degraded":
+            mode = "rule"
+            emit(stage, "completed", "仅保留通过独立条件复核的候选")
+            details = {}
+            if termination in ("timeout", "feasible_timeout"):
+                details["termination"] = termination
+            return result(status, plans, **details)
         # Review needs food categories and the goal, not numbers it could quote.
         explanation_context = {
             "goal": effective.get("goal", "balanced"),
