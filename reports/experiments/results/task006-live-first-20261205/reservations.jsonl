@@ -1,0 +1,8 @@
+{"attempt": 1, "case_id": "intent-nc-nl-005", "model": "deepseek-flash", "reserved_cny": "0.0328", "utf8_message_bytes": 9186, "variant": "intent:llm"}
+{"attempt": 2, "case_id": "intent-nc-nl-008", "model": "deepseek-flash", "reserved_cny": "0.0328", "utf8_message_bytes": 9189, "variant": "intent:llm"}
+{"attempt": 3, "case_id": "intent-nc-nl-009", "model": "deepseek-flash", "reserved_cny": "0.0328", "utf8_message_bytes": 9189, "variant": "intent:llm"}
+{"attempt": 4, "case_id": "intent-nc-nl-019", "model": "deepseek-flash", "reserved_cny": "0.0328", "utf8_message_bytes": 9207, "variant": "intent:llm"}
+{"attempt": 5, "case_id": "intent-nc-nl-024", "model": "deepseek-flash", "reserved_cny": "0.0328", "utf8_message_bytes": 9180, "variant": "intent:llm"}
+{"attempt": 6, "case_id": "intent-nc-nl-026", "model": "deepseek-flash", "reserved_cny": "0.0328", "utf8_message_bytes": 9186, "variant": "intent:llm"}
+{"attempt": 7, "case_id": "rag-healthy-diet-principles", "model": "deepseek-flash", "reserved_cny": "0.0328", "utf8_message_bytes": 605, "variant": "rag:without_rag"}
+{"attempt": 8, "case_id": "rag-healthy-diet-principles", "model": "deepseek-flash", "reserved_cny": "0.0328", "utf8_message_bytes": 1467, "variant": "rag:with_rag"}
