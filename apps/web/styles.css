@@ -1138,12 +1138,19 @@ legend,
   gap: 5px;
 }
 
+.candidate-area {
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+}
+
 .candidate-tab {
   display: inline-flex;
-  min-width: 34px;
-  height: 32px;
+  min-width: 43px;
+  height: 40px;
   align-items: center;
   justify-content: center;
+  flex-direction: column;
   padding: 0 9px;
   border: 1px solid var(--line);
   border-radius: 9px;
@@ -1151,12 +1158,32 @@ legend,
   color: var(--ink-faint);
   font-family: var(--mono);
   font-size: 10px;
+  line-height: 1.1;
+}
+
+.candidate-tab strong {
+  font-size: 9px;
+}
+
+.candidate-tab small {
+  margin-top: 2px;
+  font-size: 7px;
+  font-weight: 500;
 }
 
 .candidate-tab.is-selected {
   border-color: var(--green-800);
   background: var(--green-800);
   color: white;
+}
+
+.candidate-note {
+  max-width: 270px;
+  margin: 0 0 3px;
+  color: var(--amber);
+  font-size: 8px;
+  line-height: 1.4;
+  text-align: right;
 }
 
 .results-skeleton {
@@ -1676,6 +1703,74 @@ legend,
   color: var(--ink-faint);
   font-size: 10px;
   line-height: 1.65;
+}
+
+.infeasible-state[data-cause="ingredient_unknown"],
+.infeasible-state[data-cause="taste_unknown"] {
+  border-color: #efdab8;
+  background:
+    radial-gradient(circle at 85% 10%, rgba(255, 231, 188, .38), transparent 12rem),
+    white;
+}
+
+.cause-counts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 16px;
+}
+
+.cause-counts span {
+  display: inline-flex;
+  min-width: 74px;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #f8faf8;
+}
+
+.cause-counts small {
+  color: var(--ink-faint);
+  font-size: 8px;
+}
+
+.cause-counts strong {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.cause-footnote {
+  max-width: 540px !important;
+  margin-top: 11px !important;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: var(--amber-bg);
+  color: #80511f !important;
+}
+
+.reason-warnings {
+  max-width: 600px;
+  margin: 15px auto 0;
+  text-align: left;
+}
+
+.reason-warnings summary {
+  cursor: pointer;
+  color: var(--ink-faint);
+  font-size: 8px;
+  text-align: center;
+}
+
+.reason-warnings p {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #f6f8f6;
+  font-size: 8px;
 }
 
 .state-actions {

@@ -222,6 +222,7 @@ def run() -> None:
         client.wait_for("Boolean(document.querySelector('.plan-card'))", timeout=20)
         assert "规则模式" in client.evaluate("document.querySelector('#service-pill').innerText")
         assert client.evaluate("document.querySelectorAll('.dish-row').length >= 1")
+        time.sleep(0.4)
         client.screenshot(EVIDENCE / "desktop-02-workbench.png")
         client.evaluate("document.querySelector('.nav-item[data-view=\"decision\"]').click()")
         client.wait_for("document.querySelectorAll('.pipeline-stage').length === 7")
@@ -287,10 +288,39 @@ def run() -> None:
         client.screenshot(EVIDENCE / "desktop-03-ai-understanding.png", full_page=False)
 
         client.evaluate(
+            "(() => { const canteen = document.querySelector('#canteen-select'); canteen.value = '家和堂'; canteen.dispatchEvent(new Event('change', {bubbles:true})); const budget = document.querySelector('#custom-budget'); budget.value = '30'; budget.dispatchEvent(new Event('input', {bubbles:true})); document.querySelector('[data-taste=\"all\"]').click(); document.querySelector('[data-pref=\"noMeat\"]').click(); document.querySelector('#generate-button').click(); })()"
+        )
+        client.wait_for("Boolean(document.querySelector('.infeasible-state[data-cause=\"ingredient_unknown\"]'))", timeout=30)
+        ingredient_reason = client.evaluate("document.querySelector('#infeasible-reason').innerText")
+        assert "配料标签不足" in client.evaluate("document.querySelector('.infeasible-state h3').innerText")
+        assert "明确不含肉的有 0 道" in ingredient_reason and "提高预算无法解决" in ingredient_reason
+        assert client.evaluate("!document.querySelector('[data-action=\"loosen-budget\"]')")
+        assert client.evaluate("Boolean(document.querySelector('[data-action=\"clear-prefs\"]'))")
+        client.evaluate("document.querySelector('.infeasible-state').scrollIntoView({block:'center'})")
+        client.evaluate("document.querySelector('#toast-region').replaceChildren()")
+        time.sleep(0.2)
+        client.screenshot(EVIDENCE / "desktop-16-ingredient-no-solution.png", full_page=False)
+        client.evaluate("document.querySelector('[data-action=\"clear-prefs\"]').click()")
+        client.wait_for(
+            "!document.querySelector('#generate-button').classList.contains('is-loading') && Boolean(document.querySelector('.plan-card'))",
+            timeout=45,
+        )
+        client.evaluate("document.querySelector('[data-pref=\"noEgg\"]').click()")
+        client.evaluate("document.querySelector('#generate-button').click()")
+        client.wait_for("Boolean(document.querySelector('.infeasible-state[data-cause=\"ingredient_unknown\"]'))", timeout=30)
+        assert "明确不含蛋的有 0 道" in client.evaluate("document.querySelector('#infeasible-reason').innerText")
+        client.evaluate("document.querySelector('[data-action=\"clear-prefs\"]').click()")
+        client.wait_for("window.NutriCampus.state.busy === false", timeout=45)
+        client.evaluate("document.querySelector('[data-taste=\"all\"]').click()")
+        client.evaluate(
+            "(() => { const canteen = document.querySelector('#canteen-select'); canteen.value = ''; canteen.dispatchEvent(new Event('change', {bubbles:true})); })()"
+        )
+
+        client.evaluate(
             "(() => { const input = document.querySelector('#custom-budget'); input.value = '0.01'; input.dispatchEvent(new Event('input', {bubbles:true})); document.querySelector('#generate-button').click(); })()"
         )
-        client.wait_for("Boolean(document.querySelector('.infeasible-state'))", timeout=20)
-        assert "没有可行餐盘" in client.evaluate("document.querySelector('.infeasible-state').innerText")
+        client.wait_for("Boolean(document.querySelector('.infeasible-state[data-cause=\"budget_too_low\"]'))", timeout=20)
+        assert "预算低于" in client.evaluate("document.querySelector('.infeasible-state').innerText")
         client.evaluate("document.querySelector('#toast-region').replaceChildren()")
         client.screenshot(EVIDENCE / "desktop-03-infeasible.png")
 
@@ -314,6 +344,11 @@ def run() -> None:
               toast: document.querySelector('#toast-region').innerText
             })"""))
             raise AssertionError(f"campus plan did not render: {state}")
+        candidate_prices = client.evaluate(
+            "[...document.querySelectorAll('.candidate-tab small')].map(node => node.innerText)"
+        )
+        assert len(candidate_prices) == 3 and all(price.startswith("¥") for price in candidate_prices)
+        assert not client.evaluate("document.querySelector('#candidate-note').hidden")
         client.evaluate(
             "(() => { const input = document.querySelector('#chat-input'); input.value = '换掉配菜，想试试鱼'; input.dispatchEvent(new Event('input', {bubbles:true})); document.querySelector('#chat-form').requestSubmit(); })()"
         )
