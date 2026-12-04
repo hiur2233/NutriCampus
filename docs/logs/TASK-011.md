@@ -289,6 +289,7 @@ python tests/frontend/e2e_cdp.py
 - 浏览器：`TASK-011 CDP browser smoke passed`；29 张 `recommendation-final-*` 截图与 `recommendation-context-results.json`。
 - 本地完整 C 优化回归 115 项：113 通过、1 跳过、1 项 Windows 工作树 CRLF 导致的固定 CSV 哈希不匹配；真实 CP-SAT 浏览器五轮及推荐专项全部通过。
 - 本轮实际使用 OR-Tools 9.15.6755；未调用 DeepSeek 或其他付费模型。
+- 独立 PR [#28](https://github.com/hiur2233/NutriCampus/pull/28) 的首轮 GitHub Actions 六项全部成功：backend Ubuntu/Windows、cp-sat Ubuntu/Windows、campus-reference、demo-screenshot；PR 当时为 `mergeable_state=clean`。
 
 剩余联调：
 
