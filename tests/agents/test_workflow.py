@@ -68,8 +68,9 @@ class WorkflowTests(unittest.TestCase):
     def test_keep_previous_and_confirmed_exclusions(self):
         p = deepcopy(PAYLOAD)
         p.update(prefs=["noEgg"], excluded_ids=["old"])
-        def solver(effective, rows):
+        def solver(effective, rows, *, required_ids=()):
             self.assertEqual(effective["previous_ids"], ["combo"])
+            self.assertFalse(required_ids)
             self.assertEqual(effective["prefs"], ["noEgg"])
             self.assertEqual(effective["excluded_ids"], ["old"])
             return core.plan(effective, rows)
@@ -102,7 +103,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(r["status"], "infeasible")
 
     def test_solver_failure(self):
-        def broken(*_):
+        def broken(*_, **kwargs):
             raise RuntimeError("test-only failure")
         self.assertEqual(self.execute(solve=broken)["status"], "degraded")
 
@@ -114,7 +115,7 @@ class WorkflowTests(unittest.TestCase):
     def test_fabricated_dish_and_price_are_rejected(self):
         for field, value in [("ids", ["imaginary"]), ("price_fen", 1)]:
             with self.subTest(field=field):
-                def solver(p, rows):
+                def solver(p, rows, **kwargs):
                     r = core.plan(p, rows)
                     r["plans"][0][field] = value
                     return r
@@ -156,7 +157,7 @@ class WorkflowTests(unittest.TestCase):
                 self.assertEqual(self.execute(FakeClient(review={"reasons": [reason]}))["status"], "degraded")
 
     def test_unexpected_tool_exception_is_safe(self):
-        def broken(*_):
+        def broken(*_, **kwargs):
             raise LookupError("test-only error")
         self.assertEqual(self.execute(solve=broken)["status"], "degraded")
 

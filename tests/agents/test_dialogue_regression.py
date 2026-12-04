@@ -49,9 +49,10 @@ class DialogueRegression(unittest.TestCase):
     def execute(self, text, *, payload=None, dishes=None, client=None, solver=None):
         calls = []
 
-        def traced(conditions, rows):
-            calls.append(deepcopy(conditions))
-            return (solver or plan)(conditions, rows)
+        def traced(conditions, rows, *, required_ids=()):
+            calls.append({**deepcopy(conditions), "new_required_ids": required_ids})
+            inherited = conditions.get("recommendation_context", {}).get("required_ids", [])
+            return (solver or plan)(conditions, rows, required_ids=[*inherited, *required_ids])
 
         result = execute({**(PAYLOAD if payload is None else payload), "text": text}, traced,
                          lambda: DISHES if dishes is None else dishes, client or FalseClarification())
@@ -62,6 +63,8 @@ class DialogueRegression(unittest.TestCase):
         first, seen = self.execute("保留玉米刀切，把麻辣豆腐换成另一道配菜。", payload=current)
         self.assertEqual(first["status"], "ok")
         self.assertEqual(seen[0]["excluded_ids"], ["first"])
+        self.assertEqual(seen[0]["previous_ids"], current["previous_ids"])
+        self.assertEqual(seen[0]["new_required_ids"], ["staple"])
         top = first["plans"][0]
         self.assertIn("staple", top["ids"])
         self.assertNotIn("first", top["ids"])
@@ -122,13 +125,45 @@ class DialogueRegression(unittest.TestCase):
         self.assertEqual(calls, [])
 
     def test_cannot_drop_kept_staple_even_when_a_candidate_passes_other_checks(self):
-        def without_staple(conditions, dishes):
+        def without_staple(conditions, dishes, *, required_ids):
             override = {**conditions, "previous_ids": [], "excluded_ids": [*conditions["excluded_ids"], "staple"]}
             return plan(override, dishes)
         result, calls = self.execute("保留玉米刀切，把麻辣豆腐换成另一道配菜。", solver=without_staple)
         self.assertTrue(calls)
         self.assertEqual(result["plans"], [])
-        self.assertIn(result["status"], ("needs_clarification", "infeasible"))
+        self.assertEqual(result["status"], "degraded")
+
+    def test_inherited_lock_survives_new_swap_and_budget(self):
+        payload = {**PAYLOAD, "excluded_ids": ["first"], "prefs": ["noEgg"],
+                   "previous_ids": ["staple", "second", "veg"],
+                   "recommendation_context": {"required_ids": ["staple"]}}
+        result, calls = self.execute("预算降到五元，换掉青菜豆腐。", payload=payload)
+        self.assertEqual(result["status"], "ok")
+        self.assertFalse(calls[0]["new_required_ids"])
+        self.assertEqual(calls[0]["prefs"], ["noEgg"])
+        for candidate in result["plans"]:
+            self.assertIn("staple", candidate["ids"])
+            self.assertFalse({"first", "second"}.intersection(candidate["ids"]))
+            self.assertLessEqual(candidate["price_fen"], 500)
+        result, calls = self.execute("换掉玉米刀切。", payload=payload)
+        self.assertEqual((result["status"], calls), ("needs_clarification", []))
+
+    def test_swap_slot_resolves_from_current_plate(self):
+        result, calls = self.execute("保留主食，换一道配菜。")
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(calls[0]["new_required_ids"], ["staple"])
+        self.assertEqual(calls[0]["excluded_ids"], ["first"])
+
+    def test_timeout_keeps_only_validated_incumbent(self):
+        def timeout(conditions, dishes, *, required_ids):
+            result = plan(conditions, dishes, required_ids=required_ids)
+            return {**result, "status": "degraded", "termination": "feasible_timeout"}
+
+        result, _ = self.execute("保留主食，换掉麻辣豆腐。", solver=timeout)
+        self.assertEqual((result["status"], result["mode"], result["termination"]),
+                         ("degraded", "rule", "feasible_timeout"))
+        self.assertTrue(result["plans"])
+        self.assertTrue(all("staple" in p["ids"] and "first" not in p["ids"] for p in result["plans"]))
 
     def test_review_timeout_never_claims_live_success(self):
         result, calls = self.execute("预算降到五元。", client=FalseClarification(review_failed=True))
