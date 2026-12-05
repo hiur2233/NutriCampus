@@ -1028,6 +1028,9 @@ function renderPlanCard(plan, result) {
   const mealBudget = state.conditions.budget_fen;
   const budgetLeft = Math.max(0, mealBudget - Number(plan.price_fen || 0));
   const warnings = [...(result.warnings || [])];
+  if (plan.items.some((dish) => dish.spice_evidence?.level === "reference")) {
+    warnings.push(SPICE_REFERENCE_NOTE);
+  }
   const isSaved = isCurrentPlanSaved(plan);
   const nutritionMethod = nutritionMethodLabel(plan.nutrition?.method, plan.nutrition?.quality);
   const requiredIds = new Set(state.conditions.required_ids);
@@ -1112,9 +1115,28 @@ function planModeLabel(result) {
   return "规则核验";
 }
 
+const SPICE_REFERENCE_NOTE = "辣度为参考，实际辣度可能因档口做法变化。不能作为过敏或严格忌辣的安全保证。";
+
+function dishSpiceValue(dish) {
+  if (typeof dish.spicy === "boolean") return dish.spicy;
+  return dish.spice_evidence?.level === "reference" ? dish.spice_evidence.value : null;
+}
+
+function dishSpiceLabel(dish) {
+  const value = dishSpiceValue(dish);
+  if (value == null) return "辣度未知";
+  const level = dish.spice_evidence?.level === "reference" ? "参考" : "已确认";
+  return level + (value ? "辣" : "不辣");
+}
+
+function dishSpiceDetail(dish) {
+  const basis = dish.spice_evidence?.basis || [];
+  return [dishSpiceLabel(dish), ...basis].join(" · ");
+}
+
 function renderDishRow(dish, requiredIds = new Set()) {
   const style = CATEGORY_STYLE[dish.category] || CATEGORY_STYLE["配菜"];
-  const spicy = dish.spicy === true ? "辣" : dish.spicy === false ? "不辣" : "";
+  const spicy = dish.spice_evidence ? dishSpiceLabel(dish) : dish.spicy === true ? "辣" : dish.spicy === false ? "不辣" : "";
   const meat = dish.meat === true ? "含肉" : dish.meat === false ? "不含肉" : "";
   const required = requiredIds.has(dish.id);
   return `
@@ -1236,16 +1258,16 @@ function diagnoseNoSolution(result = state.result) {
   }
 
   if (conditions.taste === "mild") {
-    const knownMild = withinBudget.filter((dish) => dish.spicy === false);
+    const knownMild = withinBudget.filter((dish) => dishSpiceValue(dish) === false);
     if (!knownMild.length) {
-      const unknown = withinBudget.filter((dish) => dish.spicy == null).length;
+      const unknown = withinBudget.filter((dish) => dishSpiceValue(dish) == null).length;
       return {
         kind: "taste_unknown",
         title: "辣度标签不足，不能确认“不吃辣”",
-        message: `${canteenLabel} 预算内有 ${withinBudget.length} 道参考菜，但明确“不辣”的有 0 道，辣度未知的有 ${unknown} 道。提高预算无法解决。`,
+        message: `${canteenLabel} 预算内有 ${withinBudget.length} 道参考菜，但确认或参考不辣的有 0 道，辣度未知的有 ${unknown} 道。提高预算无法解决。`,
         counts: { base: base.length, budget: withinBudget.length, safe: 0, unknown },
         actions: ["reset-taste", "open-menu-sources"],
-        footnote: "需要补充人工核验的辣度标签；当前不能把未知辣度当成不辣。"
+        footnote: "未知辣度不会纳入不辣筛选。"
       };
     }
   }
@@ -1254,7 +1276,7 @@ function diagnoseNoSolution(result = state.result) {
     (!conditions.prefs.includes("noEgg") || meetsPreference(dish, "egg")) &&
     (!conditions.prefs.includes("noMeat") || meetsPreference(dish, "meat")) &&
     (!conditions.prefs.includes("noMushroom") || meetsPreference(dish, "mushroom")) &&
-    (conditions.taste !== "mild" || dish.spicy === false)
+    (conditions.taste !== "mild" || dishSpiceValue(dish) === false)
   );
   const categories = new Set(filtered.map((dish) => dish.category));
   const hasCombo = categories.has("套餐");
@@ -1658,7 +1680,8 @@ function renderSourceSummary() {
 function buildSourceDisclosure(plan) {
   const sources = plan.items.map((dish) => {
     const details = [dishVerificationLabel(dish), dish.source || "来源未提供"];
-    if (typeof dish.spicy !== "boolean") details.push("辣度未知");
+    if (dish.spice_evidence) details.push(dishSpiceDetail(dish));
+    else if (typeof dish.spicy !== "boolean") details.push("辣度未知");
     if (typeof dish.meat !== "boolean") details.push("肉料未知");
     return `${dish.name} · ${details.join(" · ")}`;
   });
@@ -2257,7 +2280,7 @@ function showSwapPreview(preview) {
       <div class="swap-flow">
         <div class="swap-side"><small>替换前</small><strong>${escapeHTML(beforeNames)}</strong></div>
         ${icon("arrow-right")}
-        <div class="swap-side"><small>替换后</small><strong>${escapeHTML(afterNames)}</strong></div>
+        <div class="swap-side"><small>替换后${preview.afterPlan.items.some((dish) => dish.spice_evidence?.level === "reference") ? " · 辣度为参考" : ""}</small><strong>${escapeHTML(afterNames)}</strong></div>
       </div>
       <div class="swap-diff-grid">
         <div class="swap-diff"><small>价格差值</small><strong class="${priceDeltaClass(preview.priceDelta)}">${escapeHTML(formatPriceDelta(preview.priceDelta))}</strong></div>
@@ -2445,6 +2468,8 @@ function renderMenu() {
               ${escapeHTML(dish.source || "来源未提供")} · ${escapeHTML(dishVerificationLabel(dish))} · ${escapeHTML(dishNutritionLabel(dish))}
               ${dish.nutrition?.method === "reference_template_estimate" ? `<p>${escapeHTML(dishNutritionRanges(dish.nutrition))}</p>` : ""}
               ${dish.ingredient_reference ? `<p>${escapeHTML(dishIngredientReference(dish.ingredient_reference))}</p>` : ""}
+              ${dish.spice_evidence ? `<p>${escapeHTML(dishSpiceDetail(dish))}</p>` : ""}
+              ${dish.spice_evidence?.level === "reference" ? `<p>${escapeHTML(SPICE_REFERENCE_NOTE)}</p>` : ""}
             </div>
           </details>
         </div>
