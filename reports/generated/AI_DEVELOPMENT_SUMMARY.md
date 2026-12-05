@@ -1,34 +1,144 @@
 # AI 开发统计
 
-筛选条件：{'member': None, 'task': None, 'category': None, 'since': None, 'until': None}。共 21 条唯一事件。
+筛选条件：{'member': None, 'task': None, 'category': None, 'since': None, 'until': None}。共 318 条唯一事件。
 
-- algorithm：暂无证据
-- bugfix：1
-- code：3
-- data：暂无证据
-- dev_agent：4
-- experiment：暂无证据
-- framework：3
-- human：1
-- knowledge：暂无证据
-- model：3
-- model_call：暂无证据
-- product_agent：暂无证据
-- prompt：1
-- skill：1
-- test：3
-- tool：1
-- tool_function：暂无证据
-- visual：暂无证据
+- algorithm：7
+- bugfix：19
+- code：17
+- data：13
+- dev_agent：18
+- experiment：31
+- framework：4
+- human：4
+- knowledge：2
+- model：12
+- model_call：65
+- product_agent：4
+- prompt：9
+- skill：9
+- test：67
+- tool：25
+- tool_function：1
+- visual：11
 
-真实 API 调用 0 次，其中失败 0 次。
-- input_tokens：暂无证据（有记录 0/0 次）
-- output_tokens：暂无证据（有记录 0/0 次）
-- duration_ms：暂无证据（有记录 0/0 次）
+真实生成请求 68 次，其中记录失败或未有 HTTP 200 回执 3 次。
+模型调用类证据另记录非生成请求 1 次。业务状态与 HTTP 回执分开。
+- input_tokens：71666（60/62 条生成证据有记录，含聚合）
+- output_tokens：5428（60/62 条生成证据有记录，含聚合）
+- duration_ms：189928.194（61/62 条生成证据有记录，含聚合）
 - 费用：暂无证据
 
 ## Git 提交（按提交标题中的任务关联，不能推断个人作者或 AI 生成比例）
 
+- abe0e29c54a2 · 2026-12-05T13:40:39Z · Merge 1c51c7010baf1ec39831b7fae4a671c10ae7f0ae into 62517866107f907b58a23655b02282db9a9d15d0
+- 1c51c7010baf · 2026-12-05T21:40:31+08:00 · docs(TASK-013): retain validated task ownership syntax
+- 8c694c9fe8c3 · 2026-12-05T21:38:29+08:00 · docs(TASK-013): audit frozen delivery and reconcile model evidence
+- 62517866107f · 2026-12-05T13:51:33+08:00 · Merge pull request #33 from hiur2233/task/TASK-006-live-first
+- da3772cb1428 · 2026-12-05T13:47:57+08:00 · chore(TASK-006): reconcile completed live receipts and cancel unused batch
+- 1286fae94ccf · 2026-12-05T13:39:03+08:00 · Merge pull request #35 from hiur2233/main-1
+- 8cfc3975d6e5 · 2026-12-05T12:52:02+08:00 · Merge pull request #37 from hiur2233/task/TASK-008-campus-spice
+- 893a7279491c · 2026-12-05T12:48:58+08:00 · test(TASK-008): sync Review fallback and verify mild multi-turn planning
+- 0cfd06ce239b · 2026-12-05T12:45:32+08:00 · Merge pull request #36 from hiur2233/task/TASK-011-review-fallback
+- 7a5add2526d5 · 2026-12-05T12:21:07+08:00 · fix(TASK-008): prioritize the explicitly requested swap category
+- be4ed3cf09e1 · 2026-12-05T12:17:51+08:00 · test(TASK-008): reuse CI Edge session for spice acceptance
+- 3b875d06d752 · 2026-12-05T12:14:09+08:00 · test(TASK-008): exercise confirmed mild conditions through a single-side swap
+- 28b7e58d9711 · 2026-12-05T12:12:00+08:00 · feat(TASK-008): integrate campus spice evidence and mild planning
+- 00862665b84b · 2026-12-05T11:45:42+08:00 · fix(TASK-011): preserve validated Review fallback plans
+- 37944bbe9b9e · 2026-12-05T11:45:09+08:00 · test(TASK-006): prepare the authorized final workflow comparison
+- 733bc9e1ba53 · 2026-12-05T11:09:44+08:00 · test(TASK-006): archive completed DeepSeek intent and RAG comparisons
+- e1085453c902 · 2026-12-05T11:03:48+08:00 · Merge pull request #34 from hiur2233/task/TASK-009-review-fallback
+- a5b41e611217 · 2026-12-05T11:00:05+08:00 · Add files via upload
+- 2740e02ff53d · 2026-12-05T10:34:01+08:00 · fix(TASK-009): keep validated plates when Review fails
+- 0e40c84ed500 · 2026-12-05T01:30:44+08:00 · fix(TASK-006): resume only unsent RAG requests from the original ledger
+- 7dff84c21986 · 2026-12-05T01:15:43+08:00 · test(TASK-006): archive the interrupted first DeepSeek comparison
+- 68f4b63359b7 · 2026-12-05T01:01:22+08:00 · Merge pull request #32 from hiur2233/task/TASK-006-formal-offline
+- 1cec168df38f · 2026-12-05T00:51:38+08:00 · test(TASK-006): record formal offline comparisons and fault evidence
+- 040ba0b8891a · 2026-12-04T23:29:30+08:00 · Merge pull request #31 from hiur2233/Evander03-patch-1
+- c8ae2a837dfe · 2026-12-04T23:26:21+08:00 · Add files via upload
+- f89122bfd865 · 2026-12-04T22:10:07+08:00 · Merge pull request #30 from hiur2233/task/TASK-011-chat-preview-fixes
+- b9c032f0a1a6 · 2026-12-04T21:55:47+08:00 · fix(TASK-011): route knowledge and complete campus chat previews
+- dc9f7d66526c · 2026-12-04T21:03:25+08:00 · Merge pull request #29 from hiur2233/fix/task-011-chat-ingredient-scope
+- 6e68e964fe0a · 2026-12-04T21:00:08+08:00 · Find each lock button after the browser re-renders
+- daa16d452d02 · 2026-12-04T20:59:26+08:00 · Restore Edge networking before joint campus acceptance
+- e32ff7d2d638 · 2026-12-04T20:55:54+08:00 · Fix campus reference filtering in chat
+- e9d4341d6f7d · 2026-12-04T20:54:54+08:00 · Merge pull request #28 from hiur2233/task/TASK-011-recommendation-context
+- a769aa330a34 · 2026-12-04T20:34:49+08:00 · Merge pull request #27 from hiur2233/task/TASK-009-recommendation-context
+- 5d9aef62707c · 2026-12-04T20:27:24+08:00 · docs(TASK-011): record final CI and recommendation evidence
+- 87816559916f · 2026-12-04T20:24:05+08:00 · feat(TASK-011): integrate recommendation history and required dishes
+- 2b5c7ba9f1fd · 2026-12-04T19:48:59+08:00 · fix(TASK-009): preserve confirmed locks through Agent planning
+- 27189ed0152f · 2026-12-04T19:34:19+08:00 · Merge pull request #26 from hiur2233/task/TASK-008-recommendation-context
+- 6ac4eb61000c · 2026-12-04T19:15:14+08:00 · feat(TASK-008): integrate recommendation history and explicit locks
+- 349e26dcdff4 · 2026-12-04T19:05:16+08:00 · Merge pull request #24 from hiur2233/task/TASK-010-diverse-plans
+- 674a23ae09a5 · 2026-12-04T17:22:31+08:00 · test(TASK-010): 验证保留南昌拌粉并排除煎蛋
+- a06f73a5f4ce · 2026-12-04T14:52:09+08:00 · fix(TASK-010): 预算优先排序并支持会话内餐盘轮换
+- 934ad8718bb4 · 2026-12-04T14:10:06+08:00 · Merge pull request #22 from hiur2233/task/TASK-011-dialogue-state
+- 5d35aeaf5138 · 2026-12-04T14:05:20+08:00 · Merge pull request #21 from hiur2233/task/TASK-011-infeasible-guidance
+- f06ae798a69a · 2026-12-04T14:03:52+08:00 · Merge D webpage fixes and retain both sets of test evidence
+- b2967268293a · 2026-12-04T13:59:47+08:00 · test(TASK-011): select confirmed ingredients for strict no-solution smoke
+- ebf88793e61e · 2026-12-04T13:58:10+08:00 · Merge main into D guidance while preserving campus nutrition
+- dae612f7fb2e · 2026-12-04T13:55:42+08:00 · Merge pull request #25 from hiur2233/task/TASK-008-campus-nutrition
+- ff29b1b1f187 · 2026-12-04T13:53:54+08:00 · Merge pull request #23 from hiur2233/task/TASK-003-campus-enrichment
+- ad2a1a282e58 · 2026-12-04T13:48:34+08:00 · fix(TASK-008): move repeated dish status into source details
+- c245e75c9e42 · 2026-12-04T13:40:08+08:00 · fix(TASK-008): keep original campus snapshot stable for solver checks
+- 6eb29842e700 · 2026-12-04T13:32:48+08:00 · fix(TASK-008): make campus ingredient references usable for meal preferences
+- 262a2d5ddff1 · 2026-12-04T13:11:29+08:00 · feat(TASK-008): show campus nutrition and ingredient estimates
+- 9055a631129e · 2026-12-04T09:49:18+08:00 · fix(TASK-010): 保留省钱方案并优化预算内多样化推荐
+- 0c0cea3e6eee · 2026-12-03T22:20:13+08:00 · data(TASK-003): publish campus nutrition and ingredient estimates
+- 6871e45b3c19 · 2026-12-03T21:49:21+08:00 · fix(TASK-011): preserve dialogue state across meal swaps
+- 0e2bf9e3d36c · 2026-12-03T21:23:50+08:00 · Merge pull request #20 from hiur2233/task/TASK-009-final-dialogue
+- b0965f966cf2 · 2026-12-03T21:12:14+08:00 · fix(TASK-011): explain infeasible campus meals
+- 7b930383e522 · 2026-12-03T20:23:57+08:00 · fix(TASK-009): preserve confirmed conditions across meal swaps
+- 20afafef2e06 · 2026-12-03T19:44:59+08:00 · Merge pull request #19 from hiur2233/task/TASK-008-e-final
+- cd40aaf6eac5 · 2026-12-03T19:41:59+08:00 · Merge main into task/TASK-008-e-final for final validation
+- 9a15064cbbae · 2026-12-03T19:40:48+08:00 · Merge pull request #18 from hiur2233/task/TASK-008-system-freeze
+- 296044d08501 · 2026-12-03T19:27:57+08:00 · feat(TASK-008): 接入 E 组正式知识库与复核题集
+- beaf48cbc835 · 2026-12-03T19:06:36+08:00 · docs(TASK-008): 补录真实校园 DeepSeek 浏览器首轮验收
+- 3eab04f90261 · 2026-12-03T14:33:34+08:00 · docs(TASK-014): 归档第三阶段实测与五组开发证据
+- a638bf44ee0f · 2026-12-03T14:29:24+08:00 · fix(TASK-008): 稳定 Windows 校验和并完成两条大规模回归
+- e15655e34f86 · 2026-12-03T14:25:47+08:00 · feat(TASK-008): 集成第三阶段校园系统与 Windows 启动
+- cfda1dbac35c · 2026-12-03T14:11:54+08:00 · Merge pull request #16 from hiur2233/task/TASK-009-phase2
+- 596c02641674 · 2026-12-03T14:04:51+08:00 · Merge pull request #17 from hiur2233/task/TASK-010-campus-scale
+- ac3ea6e43d3c · 2026-12-03T14:04:31+08:00 · Merge pull request #14 from hiur2233/task/TASK-011-phase2-experience
+- 886b2140efc8 · 2026-12-03T13:55:45+08:00 · Merge remote-tracking branch 'origin/main' into task/TASK-009-phase2
+- 3c5af40d7a31 · 2026-12-03T13:50:41+08:00 · Merge pull request #15 from hiur2233/task/TASK-009-deepseek-live
+- ca767cf3ea00 · 2026-12-03T12:40:29+08:00 · feat(TASK-010): 完成校园菜单规模适配与真实参考菜单验证
+- d8a492161f6a · 2026-12-03T10:48:41+08:00 · feat(TASK-009): add BM25, menu drafts and experiment adapters
+- c41298a017bd · 2026-12-02T23:23:22+08:00 · feat(TASK-011): integrate campus reference menu
+- 088b884e030f · 2026-12-02T23:01:58+08:00 · fix(TASK-009): harden DeepSeek review and record live verification
+- b18b0ec7de59 · 2026-12-02T22:57:15+08:00 · Merge remote-tracking branch 'origin/main' into task/TASK-011-phase2-experience
+- 535d44acdb27 · 2026-12-02T22:53:09+08:00 · docs(TASK-011): record phase two pull request
+- fd397717ad1c · 2026-12-02T22:49:06+08:00 · Merge pull request #13 from hiur2233/task/TASK-008-campus-reference
+- 947d2c227d68 · 2026-12-02T22:45:28+08:00 · feat(TASK-011): improve campus menu and AI experience
+- b89d8ffe8765 · 2026-12-02T22:36:02+08:00 · docs(TASK-014): 归档最终真实菜单、求解和截图验收
+- 9fe74414f015 · 2026-12-02T22:32:40+08:00 · fix(TASK-003): 加量价目保留为候选，避免当成独立主食
+- 5791e96cd419 · 2026-12-02T22:27:59+08:00 · test(TASK-008): 按实际食堂请求截取页面并补测套餐和三槽
+- a2cf7830a5be · 2026-12-02T22:23:11+08:00 · feat(TASK-008): 接入授权的新版校园 OCR 菜单并运行真实联调
+- d6c3c7d2b5de · 2026-12-02T22:10:07+08:00 · docs(TASK-014): 修正校园实验与 CI 证据的运行标识
+- 54e3cf74a840 · 2026-12-02T22:07:44+08:00 · fix(TASK-008): 保留 OCR 价目单位并记录旧版菜单实测
+- 1edec2a487e5 · 2026-12-02T22:02:36+08:00 · test(TASK-008): 关闭 SQLite 连接后清理 Windows 测试目录
+- 613a1a39311c · 2026-12-02T21:58:25+08:00 · feat(TASK-008): 接入独立校园参考菜单与实验入口
+- 6eda46d25267 · 2026-12-02T16:33:36+08:00 · Merge pull request #12 from hiur2233/task/TASK-003-e-offline-intake
+- 4ebac2474222 · 2026-12-02T16:10:05+08:00 · feat(TASK-003): 审核 E 组离线交付并验证系统集成
+- b505e06fc773 · 2026-12-02T15:21:31+08:00 · Merge pull request #11 from hiur2233/task/TASK-010-optimization
+- 9f0026b2523d · 2026-12-02T15:21:14+08:00 · Merge pull request #10 from hiur2233/task/TASK-011-responsive-workbench
+- 57a37e8bb6ee · 2026-12-02T15:20:52+08:00 · Merge pull request #9 from hiur2233/task/TASK-009-agent
+- 6559a1b829fd · 2026-12-02T09:34:42+08:00 · docs(TASK-011): migrate evidence to D directory
+- 8e959479c741 · 2026-12-02T08:42:43+08:00 · Add files via upload
+- 3e556da27608 · 2026-12-02T00:43:22+08:00 · test(TASK-011): close remaining frontend verification gaps
+- 26a6ea585370 · 2026-12-02T00:30:44+08:00 · docs(TASK-011): record expanded CI status
+- 56f5a924346a · 2026-12-02T00:26:18+08:00 · docs(TASK-011): record expanded workbench evidence
+- 718c6eb787a5 · 2026-12-02T00:25:39+08:00 · feat(TASK-011): complete expanded frontend workbench
+- ccc469a9d2be · 2026-12-01T23:52:54+08:00 · docs(TASK-011): link pull request evidence
+- 0992246d15b0 · 2026-12-01T23:02:52+08:00 · docs(TASK-009): record verified GitHub upload
+- 27f36b2ed20c · 2026-12-01T22:59:47+08:00 · feat(TASK-011): build responsive meal planning workbench
+- f7b5f0a60450 · 2026-12-01T22:39:59+08:00 · docs(TASK-009): record GitHub write verification and network blocker
+- d3c7af71a994 · 2026-12-01T22:36:22+08:00 · feat(TASK-009): add guarded text agent workflow and tests
+- 7e684c995588 · 2026-12-01T22:07:00+08:00 · Merge pull request #8 from hiur2233/task/TASK-006-evaluation
+- bc218b262978 · 2026-12-01T21:58:39+08:00 · feat(TASK-006): add reproducible AI evaluation and run local baselines
+- 14cb518567ec · 2026-12-01T21:48:14+08:00 · Merge pull request #7 from hiur2233/task/TASK-008-adapter-validation
+- 2ddded7b300c · 2026-12-01T21:24:40+08:00 · fix(TASK-008): preserve constraints on fallback and test clean startup
+- 65e92f890067 · 2026-12-01T21:18:45+08:00 · Merge pull request #6 from hiur2233/task/TASK-008-system-integration
+- c409857e3ae7 · 2026-12-01T21:11:47+08:00 · feat(TASK-008): wire optional modules and validate menu intake
 - 59b20fd39169 · 2026-12-01T21:02:07+08:00 · fix(TASK-008): 完善后端参数校验、回归测试及AI开发证据
 - d41e23c755df · 2026-12-01T20:53:55+08:00 · fix(TASK-008): sync main, verify HTTP contract and record development evidence
 - bf2687dd9a87 · 2026-12-01T14:48:47+08:00 · Merge pull request #3 from hiur2233/task/TASK-008-local-http
