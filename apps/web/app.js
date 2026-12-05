@@ -2167,7 +2167,8 @@ function inferSwapTarget(text, plan, menu, manualId = null, preserveIds = []) {
     ["主食", /主食|米饭|饭/],
     ["配菜", /配菜|荤菜|肉菜|蛋白质/]
   ];
-  const category = categoryMatchers.find(([, pattern]) => pattern.test(text))?.[0];
+  const explicitSwapCategory = text.match(/换(?:掉|下|另一道|一道|个)\s*(主食|配菜|蔬菜)(?=$|[，,。；;！？!?])/u)?.[1];
+  const category = explicitSwapCategory || categoryMatchers.find(([, pattern]) => pattern.test(text))?.[0];
   if (category) {
     const dish = candidates.find((item) => item.category === category);
     if (dish) return { dish, reason: "category", desiredTerm: desiredTermFromText(text) };

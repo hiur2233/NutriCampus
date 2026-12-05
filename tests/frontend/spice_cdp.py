@@ -113,7 +113,8 @@ def check_spice(client, output):
             })()""")
             client.wait_for("!window.NutriCampus.state.busy && Boolean(window.__spiceRequests['/api/chat'])")
             chat_http, chat_request, chat = client.evaluate("window.__spiceRequests['/api/chat']")
-            assert chat_http == 200 and chat["backend"] == "cp_sat" and chat["status"] == "ok", chat
+            assert chat_http == 200 and chat.get("backend") == "cp_sat" and chat["status"] == "ok", (chat_request, chat)
+            assert chat_request["excluded_ids"] == [old_side["id"]], chat_request
             assert chat["confirmed_conditions"]["taste"] == "mild"
             assert old_side["id"] in chat["confirmed_conditions"]["excluded_ids"]
             for request in (plan_request, chat_request):
