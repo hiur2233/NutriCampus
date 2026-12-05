@@ -112,7 +112,7 @@ def run(output):
             screenshot("01-before-swap.png", ".plan-warnings")
             client.evaluate("""(() => {
               const input = document.querySelector('#chat-input');
-              input.value = '换一道配菜';
+              input.value = '保留主食，保留蔬菜，换一道配菜';
               input.dispatchEvent(new Event('input', {bubbles:true}));
               document.querySelector('#chat-form').requestSubmit();
             })()""")
@@ -134,6 +134,8 @@ def run(output):
             client.wait_for("window.NutriCampus.state.preview === null")
             final = client.evaluate("window.NutriCampus.state.currentPlan")
             assert old_side["id"] not in final["ids"]
+            assert any(d["category"] == "配菜" for d in final["items"])
+            assert set(plate["ids"]) - {old_side["id"]} <= set(final["ids"])
             assert final["ids"] == chat["plans"][0]["ids"]
             assert client.evaluate("window.NutriCampus.state.conditions.taste") == "mild"
             screenshot("03-after-swap.png", ".plan-warnings")

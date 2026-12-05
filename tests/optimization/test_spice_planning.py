@@ -102,7 +102,7 @@ class MildPlanningTests(unittest.TestCase):
                 response = connection.getresponse()
                 result = json.loads(response.read())
                 self.assertEqual(response.status, 200, result)
-                self.assertEqual((result["status"], result["backend"]), ("ok", "cp_sat"))
+                self.assertEqual((result["status"], result.get("backend")), ("ok", "cp_sat"), result)
                 return result
             finally:
                 connection.close()
@@ -110,7 +110,9 @@ class MildPlanningTests(unittest.TestCase):
         source = Path("services/api/campus_data")
         with TemporaryDirectory() as temp, patch.dict(os.environ, {
             "NUTRICAMPUS_CAMPUS_DB": str(Path(temp) / "campus.sqlite3"),
-        }), patch.object(workflow, "ModelClient", ModelDouble), ThreadingHTTPServer(("127.0.0.1", 0), Handler) as api:
+        }), patch.object(workflow, "ModelClient", ModelDouble), patch(
+            "services.api.server.config.text_model_configured", return_value=True
+        ), ThreadingHTTPServer(("127.0.0.1", 0), Handler) as api:
             campus_menu.import_catalog(source / "zjut-20261202.csv", source / "zjut-20261202-sources.csv")
             warmup()
             rows = campus_menu.enriched_menu()
@@ -122,10 +124,15 @@ class MildPlanningTests(unittest.TestCase):
                 plate = next(p for p in initial["plans"] if any(d["category"] == "配菜" for d in p["items"]))
                 side = next(d["id"] for d in plate["items"] if d["category"] == "配菜")
                 chat = post(api.server_port, "/api/chat", {
-                    **conditions, "previous_ids": plate["ids"], "text": "换一道配菜",
+                    **conditions, "previous_ids": plate["ids"], "text": "保留主食，保留蔬菜，换一道配菜",
                 })
                 self.assertEqual(chat["confirmed_conditions"]["taste"], "mild")
                 self.assertIn(side, chat["confirmed_conditions"]["excluded_ids"])
+                swapped = chat["plans"][0]
+                self.assertNotIn(side, swapped["ids"])
+                self.assertTrue(any(d["category"] == "配菜" for d in swapped["items"]))
+                self.assertTrue(set(plate["ids"]) - {side} <= set(swapped["ids"]))
+                print(f"HTTP/CP-SAT {plate['price_fen']} {plate['ids']} -> {swapped['price_fen']} {swapped['ids']}")
                 self.assertTrue(any(e["node"] == "Review" and e["status"] == "completed" for e in chat["events"]))
                 for result in (initial, chat):
                     for plan in result["plans"]:
