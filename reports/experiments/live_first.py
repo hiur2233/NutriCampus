@@ -150,8 +150,10 @@ def price(info, time):
 
 
 class Ledger:
-    def __init__(self, out):
+    def __init__(self, out, *, request_limit=MODEL_LIMIT, budget=BUDGET):
         self.out = out
+        self.request_limit = request_limit
+        self.budget = budget
         self.case = ""
         self.variant = ""
         self.reservations = 0
@@ -178,7 +180,7 @@ class Ledger:
         used = sum(len(item["content"].encode("utf-8")) for item in messages) if ok else 0
         if used + FRAMING_MARGIN > MAX_INPUT:
             self.halt = "input_budget"
-        if self.reservations >= MODEL_LIMIT or (self.reservations + 1) * RESERVE > BUDGET:
+        if self.reservations >= self.request_limit or (self.reservations + 1) * RESERVE > self.budget:
             self.halt = "call_or_fee_budget"
         if self.halt:
             raise BudgetStop(self.halt)
