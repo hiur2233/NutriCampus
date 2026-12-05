@@ -295,3 +295,29 @@ python tests/frontend/e2e_cdp.py
 
 - B 组真实 DeepSeek 成功语义仍需在授权额度下复测；本轮模型成功分支使用明确标记的替身。
 - 真实食堂供应、OCR 分类和营养仍为参考数据状态，不因推荐轮换而升级为人工核验事实。
+
+## 2026-12-05 Review 降级餐盘修复
+
+- 基线：PR #34 已合并，`origin/main@e108545`；分支 `task/TASK-011-review-fallback`。本轮只修改 D 组前端、浏览器测试和证据。
+- `/api/chat` 返回 `status=degraded` 且 `plans` 非空时，现在与 `status=ok` 一样进入可用餐盘路径。Review 失败不再落入追问或规则 `/api/plan` 覆盖分支。
+- 降级换菜预览可在服务端返回的多个已校验餐盘中切换；应用后仍显示所选候选索引，并继承 `confirmed_conditions` 中的预算、食堂、锁定和排除条件。
+- Review 解释失败与分析器超时分开显示：Review 事件失败显示“Review 解释降级”，`termination=feasible_timeout` 才显示“时限内可行方案”；页面不把解释失败宣传成完整 AI 成功。
+- 服务端真实 `warnings` 和执行事件继续原样展示。`degraded` 空餐盘、`infeasible`、`needs_clarification` 分别保留自身状态。
+
+真实浏览器结果：
+
+| 同名南昌拌粉 ID | Review 降级结果 | 应用选择 | 下一轮继承 |
+|---|---|---|---|
+| `FOOD-20261202-0012` | `degraded/rule`，`backend=cp_sat`，3 盘，价格 25/25/10 元 | 第 2 盘：南昌拌粉 · 生炒鸡 · 炒素菜 | 25 元、锁定 0012、累计排除、`previous_ids` 和 3 盘近期历史 |
+| `FOOD-20261202-0367` | `degraded/rule`，`backend=cp_sat`，3 盘，价格 25/25/13 元 | 第 2 盘：南昌拌粉 · 葱爆羊肉 · 拌笋丝 | 25 元、锁定 0367、累计排除、`previous_ids` 和 3 盘近期历史 |
+
+- 两轮降级预览均显示 Review 失败事件、服务端 warning 和候选切换按钮；应用前后 `/api/plan` 请求计数不变，确认没有额外请求覆盖原结果。
+- 额外覆盖 `degraded` 空餐盘、`needs_clarification`、`infeasible`、`feasible_timeout` 非空三盘与 `timeout` 空餐盘。
+- 完整浏览器命令：`python tests/frontend/e2e_cdp.py`；输出 `TASK-011 CDP browser smoke passed`、42 张 `review-fallback-final-*` 截图及 `joint-campus-results.json`。
+- 前端合同 7/7、Agent 46/46、A/C 推荐上下文 HTTP 5/5；后端完整套件本轮出现一次计时敏感用例失败，单独复跑该用例通过。
+- 使用 OR-Tools 9.15.6755 和显式模型替身，付费模型请求为 0。
+
+剩余问题：
+
+- 真实 DeepSeek 的 Review 失败文本与延迟仍需在授权额度下复测；前端状态机与事件分类已按真实 HTTP 形状完成。
+- 真实食堂供应、OCR 和营养仍按参考数据状态展示。

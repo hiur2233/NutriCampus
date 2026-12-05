@@ -191,6 +191,11 @@ class FrontendHTTPTest(unittest.TestCase):
         self.assertIn("required_ids", javascript)
         self.assertIn("recordDisplayedPlans", javascript)
         self.assertIn("toggle-required", javascript)
+        self.assertIn("function hasUsablePlans", javascript)
+        self.assertIn("function degradedInfo", javascript)
+        self.assertIn("Review 解释降级", javascript)
+        self.assertIn("data-swap-plan-index", javascript)
+        self.assertIn("不是完整的模型成功调用", javascript)
 
 
 if __name__ == "__main__":
