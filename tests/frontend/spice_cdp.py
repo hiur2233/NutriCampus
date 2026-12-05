@@ -1,11 +1,11 @@
 
 """Edge acceptance of campus mild planning and model-double swap over real HTTP."""
 import argparse
+from base64 import b64decode
 from http.server import ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
-import subprocess
 from tempfile import TemporaryDirectory
 from threading import Thread
 from unittest.mock import patch
@@ -15,13 +15,12 @@ from services.api import campus_menu, core, model_context, spice
 from services.api.integrations import Integrations
 from services.api.optimization import solve, validate_plan, warmup
 from services.api.server import APIHandler
-from tests.frontend.e2e_cdp import CDP, EDGE_CANDIDATES, ROOT, WEB, free_port, wait_for_json
+from tests.frontend import e2e_cdp
+from tests.frontend.e2e_cdp import ROOT, WEB, wait_for_json
 
 
-def run(output):
+def check_spice(client, output):
     output.mkdir(parents=True, exist_ok=True)
-    edge = next(path for path in EDGE_CANDIDATES if path.is_file())
-    debug_port = free_port()
     stages = []
 
     class ModelDouble:
@@ -56,23 +55,20 @@ def run(output):
         warmup()
         thread = Thread(target=api.serve_forever, daemon=True)
         thread.start()
-        proc = subprocess.Popen([
-            str(edge), "--headless", "--disable-gpu", "--no-sandbox", "--disable-gpu-sandbox",
-            "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-extensions", "--disable-component-update",
-            "--disable-background-networking", "--disable-sync", "--no-first-run", "--no-default-browser-check",
-            "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost",
-            f"--remote-debugging-port={debug_port}", f"--remote-allow-origins=http://127.0.0.1:{debug_port}",
-            f"--user-data-dir={Path(temp) / 'profile'}", f"http://127.0.0.1:{api.server_port}/",
-        ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
-        client = None
         try:
-            pages = wait_for_json(f"http://127.0.0.1:{debug_port}/json")
-            page = next(item for item in pages if item["type"] == "page" and item["url"].startswith("http://127.0.0.1"))
-            client = CDP(page["webSocketDebuggerUrl"])
-            client.call("Page.enable")
+            url = f"http://127.0.0.1:{api.server_port}/"
+            menu_response = wait_for_json(url + "api/menu")
+            assert len(menu_response["dishes"]) == 1197
+            client.call("Page.navigate", {"url": url})
             client.call("Emulation.setDeviceMetricsOverride",
                         {"width": 1440, "height": 1020, "deviceScaleFactor": 1, "mobile": False})
-            client.wait_for("window.NutriCampus?.state.menu?.length === 1197 && !window.NutriCampus.state.busy")
+            try:
+                client.wait_for("document.querySelector('#overview-dish-count')?.textContent === '1197' && "
+                                "window.NutriCampus?.state.busy === false", timeout=30)
+            except TimeoutError as error:
+                raise RuntimeError(client.evaluate("""({url:location.href,ready:document.readyState,
+                    count:document.querySelector('#overview-dish-count')?.textContent,
+                    status:window.NutriCampus?.state.connection,busy:window.NutriCampus?.state.busy})""")) from error
             client.evaluate("""(() => {
               document.querySelector('.nav-item[data-view="plan"]').click();
               const canteen = document.querySelector('#canteen-select');
@@ -106,7 +102,6 @@ def run(output):
             def screenshot(name, selector):
                 client.evaluate(f"document.querySelector({json.dumps(selector)}).scrollIntoView({{block:'center'}})")
                 png = client.call("Page.captureScreenshot", {"format": "png"})
-                from base64 import b64decode
                 (output / name).write_bytes(b64decode(png["data"]))
 
             screenshot("01-before-swap.png", ".plan-warnings")
@@ -147,11 +142,13 @@ def run(output):
               search.value = '煎蛋';
               search.dispatchEvent(new Event('input', {bubbles:true}));
             })()""")
-            client.wait_for("document.querySelector('#menu-list .menu-list-item .source-disclosure')")
-            client.evaluate("document.querySelector('#menu-list .menu-list-item .source-disclosure').open=true")
-            info = client.evaluate("document.querySelector('#menu-list .menu-list-item .source-disclosure').innerText")
+            detail = '#menu-list [data-dish-id="FOOD-20261202-0001"] .source-disclosure'
+            detail_node = f"document.querySelector({json.dumps(detail)})"
+            client.wait_for(f"Boolean({detail_node})")
+            client.evaluate(f"{detail_node}.open = true")
+            info = client.evaluate(f"{detail_node}.innerText")
             assert "参考不辣" in info and "按档口常见做法参考不辣" in info, info
-            screenshot("04-label-source.png", "#menu-list .menu-list-item .source-disclosure")
+            screenshot("04-label-source.png", detail)
             assert stages == ["Supervisor", "Review"], stages
             result = {"model": "ModelDouble", "paid_requests": 0, "menu_count": len(rows), "solver": "cp_sat",
                       "browser": client.call("Browser.getVersion")["userAgent"], "plan_http": plan_http,
@@ -162,16 +159,24 @@ def run(output):
             print(json.dumps({"initial_fen": plate["price_fen"], "swapped_fen": final["price_fen"],
                               "before": plate["ids"], "after": final["ids"], "stages": stages}, ensure_ascii=False))
         finally:
-            if client is not None:
-                client.close()
-            if proc.poll() is None:
-                proc.terminate()
-                proc.wait(timeout=8)
             api.shutdown()
             thread.join(timeout=8)
+
+
+def run(output, suite_output):
+    existing = e2e_cdp.check_joint_campus
+
+    def combined(client, campus_db):
+        existing(client, campus_db)
+        check_spice(client, output)
+
+    with patch.object(e2e_cdp, "check_joint_campus", combined), patch.object(e2e_cdp, "EVIDENCE", suite_output):
+        e2e_cdp.run()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", default=ROOT / "test-results/spice-edge", type=Path)
-    run(parser.parse_args().out)
+    parser.add_argument("--suite-out", default=ROOT / "test-results/windows-edge", type=Path)
+    args = parser.parse_args()
+    run(args.out, args.suite_out)

@@ -64,9 +64,7 @@ jobs:
         run: |
           python -m pip install websocket-client
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -c "from pathlib import Path; from tests.frontend import e2e_cdp as run; run.EVIDENCE = Path('test-results/windows-edge'); run.run()"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m tests.frontend.spice_cdp --out test-results/spice-edge
+          python -m tests.frontend.spice_cdp --suite-out test-results/windows-edge --out test-results/spice-edge
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Windows' && success()
         with:
