@@ -1,6 +1,6 @@
 # TASK-006 · 单次 LLM 与 Agent 实调计划
 
-状态为组长已授权，待本人 Windows 终端执行。工作流版本为 main e1085453c902de80511fab37025f3fee885e28db，含 PR #34 的 Review 降级。现有产品功能保持冻结。
+状态为已取消、未执行。2026-12-05 组长撤回此前对本批的执行安排，正式样本和真实请求均为 0。工作流版本为 main e1085453c902de80511fab37025f3fee885e28db，含 PR #34 的 Review 降级。现有产品功能保持冻结。
 
 ## 题集、处理与指标
 
@@ -8,7 +8,7 @@
 - 单次 LLM 组只执行直接生成。Agent 组执行 Supervisor，必要时使用本地 CP-SAT、独立约束校验和 Review。两臂一致使用官方 deepseek-flash 文本、关闭思考、JSON 输出、默认温度、单次 15 秒超时；固定一轮，保持原评分，无自动重试。
 - 组别按任务成功率、结构有效性、候选约束或价格违规、误追问、延迟和 Token 对照。空餐盘不计入候选分母。单列 Review 失败与独立验过的保留餐盘，金标 ok 时降级仍按原严格状态记失分。已确认条件按冻结条件与金标排除项分别核验。两条有解题只有预置上轮快照，无法用来推断连续会话成功率。故意注入的错误只用于离线机制检查。
 
-## 请求和费用
+## 原计划费用（历史估算，实际支出为零）
 
 | 处理 | 预计生成请求 | 预留请求上限 |
 | --- | --- | --- |
@@ -27,20 +27,8 @@
 
 隔离 Python 3.13.9 在 Windows 载入合并后的代码，用模型替身执行冻结的 28 个处理组，禁止建立网络连接。直接生成、Supervisor 和 Review 的替身调用依次为 14、14、2，最大提示词与数据内容合计 8335 UTF-8 字节。实际 CP-SAT 被调用 5 次，其中两次生成单次模型组的离线夹具，三次属于 Agent 路径。为 workflow-nc-nl-050 注入不合格的 Review 后，保留 3 个经检验的候选，约束违规为 0；原金标 ok 的严格通过仍为 false。替身输出没有纳入正式模型分数。
 
-## 在本人 Windows 终端执行
+## 归档与结论
 
-组长授权 `deepseek-flash` 文本最多 42 次、总额 ¥1.38，并保留余额 ¥2.50。Work 的出站配置无法发起该实验，请在本人 Windows Terminal 的 PowerShell 中从该工作树运行。第一条 Python 命令核对 Git 中的产品代码、题集哈希和 CP-SAT 依赖，不查询账户，也不发送模型请求。第二条先查询实际余额，余额至少 ¥3.88 才启动批次。
-
-~~~powershell
-Set-Location -LiteralPath 'D:\虚拟C盘\学习\人工智能\NutriCampus-final-acceptance'
-$py = "$env:USERPROFILE\anaconda3\python.exe"
-$entry = "import runpy,sys; from pathlib import Path; sys.path[0:0]=['.',str(Path(sys.base_prefix)/'Lib'/'site-packages')]; runpy.run_module('reports.experiments.live_workflow',run_name='__main__',alter_sys=True)"
-& $py -I -S -X utf8 -c $entry
-if ($LASTEXITCODE -eq 0) {
-    & $py -I -S -X utf8 -c $entry --execute --env-file '../NutriCampus-system-freeze/.env'
-}
-~~~
-
-输出目录固定为 test-results/task006-live-workflow-20261205。已有目录时执行入口拒绝启动新批次。如果中断，保留现有目录和账本。每次生成请求在发送前记录在 reservations.jsonl。完成时还会写入 manifest.json、calls.jsonl、observations.jsonl 和 summary.json。非零退出码也可能只表示存在实验失分，或仍有阻塞题。只需整理结果文件及账本即可复核。
+取消涵盖全部正式付费样本，真实版整例准确率、硬约束违规率、耗时及费用比较均缺测。离线替身与一条历史真实个案只提供机制验证，不能合并成正式批量数据。正式入口的 --execute 现在在读配置及联网前退出。原准备版本保留在提交 37944bbe9b9eab5e4f67c261dec932a0e7ea19d8，原计费计划及失败回归仍有据可查。
 
 Windows 离线完整回归以模型替身核对 28 个处理组。30 次模拟请求中注入一次 Review HTTP 500，核对真实 CP-SAT 的三次调用及保留的三套餐盘。单独注入 401 后停止计费调用，第 43 次请求也被本地拒绝。上述回归不联网。

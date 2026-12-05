@@ -444,6 +444,11 @@ function bindEvents() {
   dom["reset-conversation"].addEventListener("click", resetConversation);
 
   dom["swap-preview"].addEventListener("click", (event) => {
+    const option = event.target.closest("[data-swap-plan-index]");
+    if (option) {
+      selectSwapPreviewPlan(Number(option.dataset.swapPlanIndex));
+      return;
+    }
     const action = event.target.closest("[data-swap-action]")?.dataset.swapAction;
     if (action === "apply") applySwap();
     if (action === "cancel") cancelSwap();
@@ -1021,6 +1026,58 @@ function renderResults() {
   dom["chat-submit"].disabled = state.busy || state.connection === "offline";
 }
 
+function hasUsablePlans(result) {
+  return ["ok", "degraded"].includes(result?.status) && Boolean(result.plans?.length);
+}
+
+function degradedInfo(result) {
+  if (result?.status !== "degraded") return null;
+  const events = Array.isArray(result.events) ? result.events : [];
+  const reviewFailed = events.some((event) =>
+    String(event.node || "").toLowerCase().includes("review") && event.status === "failed"
+  );
+  const solverTimedOut = ["timeout", "feasible_timeout"].includes(result.termination)
+    || events.some((event) => {
+      const node = String(event.node || "").toLowerCase();
+      const detail = String(event.detail || "").toLowerCase();
+      return ["solve", "optimizer", "cp_sat"].some((part) => node.includes(part))
+        && /timeout|超时|时限/.test(detail);
+    });
+  if (reviewFailed) {
+    return {
+      kind: "review",
+      title: "Review 解释降级",
+      detail: "餐盘已通过预算、食堂、排除条件和独立校验；Review 模型解释失败，当前使用规则说明。本次不是完整的模型成功调用。",
+      icon: "info"
+    };
+  }
+  if (solverTimedOut) {
+    return {
+      kind: "solver_timeout",
+      title: "时限内可行方案",
+      detail: "求解达到时限，以下餐盘已通过独立校验，但未完成全部最优性证明。",
+      icon: "clock"
+    };
+  }
+  return {
+    kind: "service",
+    title: "服务降级",
+    detail: "返回餐盘已通过服务端独立校验，但本次请求存在降级项。",
+    icon: "alert"
+  };
+}
+
+function degradedChatMessage(result) {
+  const info = degradedInfo(result);
+  if (info?.kind === "review") {
+    return "Review 解释生成失败，已保留通过独立校验的合规餐盘并使用规则说明；这不是完整的 AI 调用成功。";
+  }
+  if (info?.kind === "solver_timeout") {
+    return "求解达到时限，已返回通过独立校验的可行餐盘，但未完成全部最优性证明。";
+  }
+  return "服务返回降级状态；可用餐盘已通过独立校验，请结合服务端提示核对。";
+}
+
 function renderPlanCard(plan, result) {
   if (!plan || !Array.isArray(plan.items)) {
     return renderErrorState("方案数据不完整", "服务端返回的方案缺少菜品明细，请重新生成。", "retry-plan");
@@ -1028,6 +1085,9 @@ function renderPlanCard(plan, result) {
   const mealBudget = state.conditions.budget_fen;
   const budgetLeft = Math.max(0, mealBudget - Number(plan.price_fen || 0));
   const warnings = [...(result.warnings || [])];
+  if (plan.items.some((dish) => dish.spice_evidence?.level === "reference")) {
+    warnings.push(SPICE_REFERENCE_NOTE);
+  }
   const isSaved = isCurrentPlanSaved(plan);
   const nutritionMethod = nutritionMethodLabel(plan.nutrition?.method, plan.nutrition?.quality);
   const requiredIds = new Set(state.conditions.required_ids);
@@ -1038,13 +1098,14 @@ function renderPlanCard(plan, result) {
   const orderLabel = result.policy === "budget_first_v2" && result.plans?.length > 1
     ? state.selectedPlanIndex === result.plans.length - 1 ? "省钱搭配" : "近预算搭配"
     : "";
+  const degradation = degradedInfo(result);
 
   return `
     <article class="plan-card" aria-label="${escapeHTML(candidateLabel)}">
-      ${result.status === "degraded" ? `
-        <div class="plan-degraded" role="status">
-          ${icon("clock")}
-          <span><strong>时限内可行方案</strong> 已返回并完成独立校验，但未完成全部最优性证明。</span>
+      ${degradation ? `
+        <div class="plan-degraded ${escapeHTML(degradation.kind)}" role="status">
+          ${icon(degradation.icon)}
+          <span><strong>${escapeHTML(degradation.title)}</strong> ${escapeHTML(degradation.detail)}</span>
         </div>
       ` : ""}
       <div class="plan-top">
@@ -1106,15 +1167,37 @@ function renderPlanCard(plan, result) {
 
 function planModeLabel(result) {
   if (state.adapterMode === "mock") return "Mock 合同夹具";
+  const degradation = degradedInfo(result);
+  if (degradation?.kind === "review") return "Review 降级 · 规则说明";
+  if (degradation?.kind === "solver_timeout") return "求解时限降级";
   if (result.mode === "live_model") return "模型参与";
   if (result.preference_basis === "reference") return "配料参考模式";
   if (state.conditions.prefs.length) return "严格忌口模式";
   return "规则核验";
 }
 
+const SPICE_REFERENCE_NOTE = "辣度为参考，实际辣度可能因档口做法变化。不能作为过敏或严格忌辣的安全保证。";
+
+function dishSpiceValue(dish) {
+  if (typeof dish.spicy === "boolean") return dish.spicy;
+  return dish.spice_evidence?.level === "reference" ? dish.spice_evidence.value : null;
+}
+
+function dishSpiceLabel(dish) {
+  const value = dishSpiceValue(dish);
+  if (value == null) return "辣度未知";
+  const level = dish.spice_evidence?.level === "reference" ? "参考" : "已确认";
+  return level + (value ? "辣" : "不辣");
+}
+
+function dishSpiceDetail(dish) {
+  const basis = dish.spice_evidence?.basis || [];
+  return [dishSpiceLabel(dish), ...basis].join(" · ");
+}
+
 function renderDishRow(dish, requiredIds = new Set()) {
   const style = CATEGORY_STYLE[dish.category] || CATEGORY_STYLE["配菜"];
-  const spicy = dish.spicy === true ? "辣" : dish.spicy === false ? "不辣" : "";
+  const spicy = dish.spice_evidence ? dishSpiceLabel(dish) : dish.spicy === true ? "辣" : dish.spicy === false ? "不辣" : "";
   const meat = dish.meat === true ? "含肉" : dish.meat === false ? "不含肉" : "";
   const required = requiredIds.has(dish.id);
   return `
@@ -1236,16 +1319,16 @@ function diagnoseNoSolution(result = state.result) {
   }
 
   if (conditions.taste === "mild") {
-    const knownMild = withinBudget.filter((dish) => dish.spicy === false);
+    const knownMild = withinBudget.filter((dish) => dishSpiceValue(dish) === false);
     if (!knownMild.length) {
-      const unknown = withinBudget.filter((dish) => dish.spicy == null).length;
+      const unknown = withinBudget.filter((dish) => dishSpiceValue(dish) == null).length;
       return {
         kind: "taste_unknown",
         title: "辣度标签不足，不能确认“不吃辣”",
-        message: `${canteenLabel} 预算内有 ${withinBudget.length} 道参考菜，但明确“不辣”的有 0 道，辣度未知的有 ${unknown} 道。提高预算无法解决。`,
+        message: `${canteenLabel} 预算内有 ${withinBudget.length} 道参考菜，但确认或参考不辣的有 0 道，辣度未知的有 ${unknown} 道。提高预算无法解决。`,
         counts: { base: base.length, budget: withinBudget.length, safe: 0, unknown },
         actions: ["reset-taste", "open-menu-sources"],
-        footnote: "需要补充人工核验的辣度标签；当前不能把未知辣度当成不辣。"
+        footnote: "未知辣度不会纳入不辣筛选。"
       };
     }
   }
@@ -1254,7 +1337,7 @@ function diagnoseNoSolution(result = state.result) {
     (!conditions.prefs.includes("noEgg") || meetsPreference(dish, "egg")) &&
     (!conditions.prefs.includes("noMeat") || meetsPreference(dish, "meat")) &&
     (!conditions.prefs.includes("noMushroom") || meetsPreference(dish, "mushroom")) &&
-    (conditions.taste !== "mild" || dish.spicy === false)
+    (conditions.taste !== "mild" || dishSpiceValue(dish) === false)
   );
   const categories = new Set(filtered.map((dish) => dish.category));
   const hasCombo = categories.has("套餐");
@@ -1313,6 +1396,23 @@ function renderPlanState(result) {
           <summary>查看服务端原始提示</summary>
           <p>${escapeHTML(warnings || "服务端未提供额外说明。")}</p>
         </details>
+      </div>
+    `;
+    hydrateIcons(dom["results-content"]);
+    state.currentPlan = null;
+    return;
+  }
+  if (result.status === "degraded") {
+    const degradation = degradedInfo(result);
+    dom["results-content"].innerHTML = `
+      <div class="empty-state degraded-empty" data-cause="${escapeHTML(degradation.kind)}">
+        <span class="state-icon">${icon(degradation.icon)}</span>
+        <h3>${escapeHTML(degradation.title)}，未返回可用餐盘</h3>
+        <p>${escapeHTML(warnings || degradation.detail)}</p>
+        <div class="state-actions">
+          <button class="button button-primary" type="button" data-action="retry-plan">${icon("refresh")} 重新生成</button>
+          <button class="button button-secondary" type="button" data-action="open-menu-sources">${icon("database")} 查看菜单来源</button>
+        </div>
       </div>
     `;
     hydrateIcons(dom["results-content"]);
@@ -1658,7 +1758,8 @@ function renderSourceSummary() {
 function buildSourceDisclosure(plan) {
   const sources = plan.items.map((dish) => {
     const details = [dishVerificationLabel(dish), dish.source || "来源未提供"];
-    if (typeof dish.spicy !== "boolean") details.push("辣度未知");
+    if (dish.spice_evidence) details.push(dishSpiceDetail(dish));
+    else if (typeof dish.spicy !== "boolean") details.push("辣度未知");
     if (typeof dish.meat !== "boolean") details.push("肉料未知");
     return `${dish.name} · ${details.join(" · ")}`;
   });
@@ -1990,7 +2091,7 @@ async function previewSwap(rawText) {
       return;
     }
 
-    if (chatResult.status === "ok" && chatResult.plans?.length) {
+    if (hasUsablePlans(chatResult)) {
       rememberRequest(chatMeta, "POST /api/chat", chatPayload, chatResult);
       renderEvents(chatResult.events || [], state.lastRequest);
       if (basePlan) {
@@ -2005,7 +2106,9 @@ async function previewSwap(rawText) {
         });
         showSwapPreview(preview);
         removeLoadingMessage(loading);
-        appendAssistantMessage("服务端已返回新餐盘和真实执行事件。价格差值如下，确认后才应用。");
+        appendAssistantMessage(chatResult.status === "degraded"
+          ? `${degradedChatMessage(chatResult)} 价格差值如下，确认后才应用。`
+          : "服务端已返回新餐盘和真实执行事件。价格差值如下，确认后才应用。");
       } else {
         removeLoadingMessage(loading);
         applyGeneratedResultDirectly(
@@ -2013,11 +2116,44 @@ async function previewSwap(rawText) {
           chatMeta,
           "POST /api/chat",
           chatPayload,
-          "已根据本轮条件生成配餐方案。推荐理由与实际事件可在下方查看。",
+          chatResult.status === "degraded"
+            ? `${degradedChatMessage(chatResult)} 建议与实际事件可在下方查看。`
+            : "已根据本轮条件生成配餐方案。推荐理由与实际事件可在下方查看。",
           requestConditions
         );
       }
       renderSourceSummary();
+      return;
+    }
+
+    if (chatResult.status === "degraded") {
+      rememberRequest(chatMeta, "POST /api/chat", chatPayload, chatResult);
+      renderEvents(chatResult.events || [], state.lastRequest);
+      removeLoadingMessage(loading);
+      if (!basePlan) {
+        state.result = chatResult;
+        state.currentPlan = null;
+        state.selectedPlanIndex = 0;
+        renderResults();
+        renderOverview();
+      }
+      appendAssistantMessage(`${degradedInfo(chatResult).title}：${(chatResult.warnings || []).join("；") || "服务未返回可用餐盘。"}`);
+      return;
+    }
+
+    if (chatResult.status === "needs_clarification"
+        && (state.status?.model_configured || state.adapterMode === "mock")) {
+      rememberRequest(chatMeta, "POST /api/chat", chatPayload, chatResult);
+      renderEvents(chatResult.events || [], state.lastRequest);
+      removeLoadingMessage(loading);
+      if (!basePlan) {
+        state.result = chatResult;
+        state.currentPlan = null;
+        state.selectedPlanIndex = 0;
+        renderResults();
+        renderOverview();
+      }
+      appendAssistantMessage((chatResult.warnings || []).join("；") || "请再确认本次配餐条件。");
       return;
     }
 
@@ -2030,6 +2166,13 @@ async function previewSwap(rawText) {
       rememberRequest(chatMeta, "POST /api/chat", chatPayload, chatResult);
       renderEvents(chatResult.events || [], state.lastRequest);
       removeLoadingMessage(loading);
+      if (!basePlan) {
+        state.result = chatResult;
+        state.currentPlan = null;
+        state.selectedPlanIndex = 0;
+        renderResults();
+        renderOverview();
+      }
       const conflictText = understanding.conflicts.length ? ` ${understanding.conflicts.join("；")}` : "";
       appendAssistantMessage(`当前条件下没有可行餐盘。${(chatResult.warnings || []).join("；") || "可以尝试提高预算、减少排除项或更换食堂。"}${conflictText}`);
       return;
@@ -2064,7 +2207,7 @@ async function previewSwap(rawText) {
     const planResult = response.payload;
     removeLoadingMessage(loading);
 
-    if (planResult.status === "ok" && planResult.plans?.length) {
+    if (hasUsablePlans(planResult)) {
       rememberRequest(response.meta, "POST /api/plan", fallback, planResult);
       renderEvents(planResult.events || [], state.lastRequest);
       if (basePlan && target) {
@@ -2079,18 +2222,22 @@ async function previewSwap(rawText) {
           preferenceBasis: fallbackBasis
         });
         showSwapPreview(preview);
-        appendAssistantMessage(referenceFallback
-          ? "已按你选择的配料参考模式找到换菜方案。预算、忌口和锁定仍生效，确认后才应用。"
-          : `对话服务未启用，已明确降级为“${target.dish.name}”的规则换菜预览。事件来自本次 /api/plan 响应。`);
+        appendAssistantMessage(planResult.status === "degraded"
+          ? `${degradedChatMessage(planResult)} 价格差值如下，确认后才应用。`
+          : referenceFallback
+            ? "已按你选择的配料参考模式找到换菜方案。预算、忌口和锁定仍生效，确认后才应用。"
+            : `对话服务未启用，已明确降级为“${target.dish.name}”的规则换菜预览。事件来自本次 /api/plan 响应。`);
       } else {
         applyGeneratedResultDirectly(
           planResult,
           response.meta,
           "POST /api/plan",
           fallback,
-          referenceFallback
-            ? "已按你选择的配料参考模式找到餐盘。预算、忌口和锁定仍生效，实际配料以食堂为准。"
-            : "对话服务未启用，已按上方条件摘要生成规则餐盘；这不是模型生成内容。",
+          planResult.status === "degraded"
+            ? `${degradedChatMessage(planResult)} 建议与实际事件可在下方查看。`
+            : referenceFallback
+              ? "已按你选择的配料参考模式找到餐盘。预算、忌口和锁定仍生效，实际配料以食堂为准。"
+              : "对话服务未启用，已按上方条件摘要生成规则餐盘；这不是模型生成内容。",
           fallbackConditions
         );
       }
@@ -2144,7 +2291,8 @@ function inferSwapTarget(text, plan, menu, manualId = null, preserveIds = []) {
     ["主食", /主食|米饭|饭/],
     ["配菜", /配菜|荤菜|肉菜|蛋白质/]
   ];
-  const category = categoryMatchers.find(([, pattern]) => pattern.test(text))?.[0];
+  const explicitSwapCategory = text.match(/换(?:掉|下|另一道|一道|个)\s*(主食|配菜|蔬菜)(?=$|[，,。；;！？!?])/u)?.[1];
+  const category = explicitSwapCategory || categoryMatchers.find(([, pattern]) => pattern.test(text))?.[0];
   if (category) {
     const dish = candidates.find((item) => item.category === category);
     if (dish) return { dish, reason: "category", desiredTerm: desiredTermFromText(text) };
@@ -2207,8 +2355,9 @@ function buildRuleFallbackPayload(chatPayload, plan, target, menu, understanding
   };
 }
 
-function createSwapPreview(result, beforePlan, text, context) {
-  const afterPlan = result.plans?.[0];
+function createSwapPreview(result, beforePlan, text, context, planIndex = 0) {
+  const afterPlan = result.plans?.[planIndex];
+  if (!afterPlan) return null;
   const beforeIds = new Set(beforePlan.ids || []);
   const afterIds = new Set(afterPlan?.ids || []);
   const removed = beforePlan.items.filter((dish) => !afterIds.has(dish.id));
@@ -2217,6 +2366,7 @@ function createSwapPreview(result, beforePlan, text, context) {
     text,
     beforePlan,
     afterPlan,
+    planIndex,
     removed,
     added,
     priceDelta: Number(afterPlan.price_fen || 0) - Number(beforePlan.price_fen || 0),
@@ -2240,30 +2390,44 @@ function nutritionDelta(before, after) {
 }
 
 function showSwapPreview(preview) {
+  if (!preview) return;
   state.preview = preview;
   const beforeNames = preview.removed.map((dish) => dish.name).join("、") || "无";
   const afterNames = preview.added.map((dish) => dish.name).join("、") || "无";
-  const mode = preview.context.origin === "live_model" ? "对话服务" : "规则回退";
+  const degradation = degradedInfo(preview.result);
+  const mode = degradation?.title || (preview.context.origin === "live_model" ? "对话服务" : "规则回退");
+  const warnings = preview.result.warnings || [];
   const proteinDelta = preview.nutritionDelta.protein;
   const proteinText = proteinDelta
     ? `${formatSigned(proteinDelta[0])}–${formatSigned(proteinDelta[1])} g`
     : "未知";
   dom["swap-preview"].innerHTML = `
-    <div class="swap-preview-card">
+    <div class="swap-preview-card${degradation ? " is-degraded" : ""}">
       <div class="swap-preview-top">
         <strong>换菜预览</strong>
         <span class="swap-mode">${escapeHTML(mode)}</span>
       </div>
+      ${degradation ? `<div class="swap-degraded-note" role="status">
+        ${icon(degradation.icon)}
+        <span><strong>${escapeHTML(degradation.title)}</strong> ${escapeHTML(degradation.detail)}${warnings.length ? ` 服务端提示：${escapeHTML(warnings.join("；"))}` : ""}</span>
+      </div>` : ""}
+      ${preview.result.plans?.length > 1 ? `<div class="swap-plan-options" role="tablist" aria-label="可应用的已校验餐盘">
+        ${preview.result.plans.map((plan, index) => `<button type="button" class="${index === preview.planIndex ? "is-selected" : ""}" data-swap-plan-index="${index}" role="tab" aria-selected="${index === preview.planIndex}">
+          <span>0${index + 1}</span><small>¥${escapeHTML(formatFen(plan.price_fen))}</small>
+        </button>`).join("")}
+      </div>` : ""}
       <div class="swap-flow">
         <div class="swap-side"><small>替换前</small><strong>${escapeHTML(beforeNames)}</strong></div>
         ${icon("arrow-right")}
-        <div class="swap-side"><small>替换后</small><strong>${escapeHTML(afterNames)}</strong></div>
+        <div class="swap-side"><small>替换后${preview.afterPlan.items.some((dish) => dish.spice_evidence?.level === "reference") ? " · 辣度为参考" : ""}</small><strong>${escapeHTML(afterNames)}</strong></div>
       </div>
       <div class="swap-diff-grid">
         <div class="swap-diff"><small>价格差值</small><strong class="${priceDeltaClass(preview.priceDelta)}">${escapeHTML(formatPriceDelta(preview.priceDelta))}</strong></div>
         <div class="swap-diff"><small>蛋白质区间差值</small><strong>${escapeHTML(proteinText)}</strong></div>
       </div>
-      <p class="swap-diff-note">新餐盘仍需通过服务端预算、供应和排除条件核验。营养区间不是“健康排名”。</p>
+      <p class="swap-diff-note">${degradation
+        ? "该餐盘已通过预算、供应、排除与锁定条件校验；降级不影响硬约束结果，营养区间不是“健康排名”。"
+        : "新餐盘仍需通过服务端预算、供应和排除条件核验。营养区间不是“健康排名”。"}</p>
       <div class="swap-actions">
         <button class="button button-secondary button-small" type="button" data-swap-action="cancel">暂不更换</button>
         <button class="button button-primary button-small" type="button" data-swap-action="apply">${icon("check")} 应用新餐盘</button>
@@ -2272,6 +2436,18 @@ function showSwapPreview(preview) {
   `;
   hydrateIcons(dom["swap-preview"]);
   dom["swap-preview"].scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function selectSwapPreviewPlan(index) {
+  if (!state.preview || index === state.preview.planIndex) return;
+  const next = createSwapPreview(
+    state.preview.result,
+    state.preview.beforePlan,
+    state.preview.text,
+    state.preview.context,
+    index
+  );
+  showSwapPreview(next);
 }
 
 function priceDeltaClass(delta) {
@@ -2306,7 +2482,7 @@ function applySwap() {
   });
   state.currentPlan = preview.afterPlan;
   state.result = preview.result;
-  state.selectedPlanIndex = 0;
+  state.selectedPlanIndex = preview.planIndex;
   state.preview = null;
   recordDisplayedPlans(
     state.result,
@@ -2445,6 +2621,8 @@ function renderMenu() {
               ${escapeHTML(dish.source || "来源未提供")} · ${escapeHTML(dishVerificationLabel(dish))} · ${escapeHTML(dishNutritionLabel(dish))}
               ${dish.nutrition?.method === "reference_template_estimate" ? `<p>${escapeHTML(dishNutritionRanges(dish.nutrition))}</p>` : ""}
               ${dish.ingredient_reference ? `<p>${escapeHTML(dishIngredientReference(dish.ingredient_reference))}</p>` : ""}
+              ${dish.spice_evidence ? `<p>${escapeHTML(dishSpiceDetail(dish))}</p>` : ""}
+              ${dish.spice_evidence?.level === "reference" ? `<p>${escapeHTML(SPICE_REFERENCE_NOTE)}</p>` : ""}
             </div>
           </details>
         </div>

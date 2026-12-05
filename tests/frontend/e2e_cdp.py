@@ -30,7 +30,7 @@ import websocket
 ROOT = Path(__file__).resolve().parents[2]
 WEB = ROOT / "apps" / "web"
 EVIDENCE = Path(__file__).resolve().parent / "evidence"
-SHOT_PREFIX = "recommendation-final-"
+SHOT_PREFIX = "review-fallback-final-"
 EDGE_CANDIDATES = (
     Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
     Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
@@ -135,7 +135,7 @@ def check_joint_campus(client: CDP, campus_db: Path) -> None:
     from services.api.optimization import solve, validate_plan, warmup
     from services.api.optimization.budget_policy import solve_budget
     from services.api.server import APIHandler
-    from tests.agents.test_campus_dialogue import ModelDouble
+    from tests.agents.test_campus_dialogue import ModelDouble, RejectedReviewDouble
 
     class Handler(APIHandler):
         menu_mode = "campus"
@@ -146,6 +146,27 @@ def check_joint_campus(client: CDP, campus_db: Path) -> None:
 
         def log_message(self, *args):
             pass
+
+    def degraded_empty_agent(payload, solve, menu):
+        return {
+            "status": "degraded",
+            "mode": "rule",
+            "plans": [],
+            "warnings": ["解释节点失败，且本次没有可返回的已校验餐盘。"],
+            "events": [{"node": "Review", "status": "failed", "detail": "解释请求失败"}]
+        }
+
+    def feasible_timeout_solver(payload, dishes):
+        result = solve_budget(payload, dishes)
+        if result["plans"]:
+            result["status"] = "degraded"
+            result["termination"] = "feasible_timeout"
+            result.setdefault("diagnostics", {})["termination"] = "feasible_timeout"
+            result["warnings"] = [
+                "求解达到时限；以下餐盘已通过独立校验，但未完成全部最优性证明。",
+                *result.get("warnings", [])
+            ]
+        return result
 
     def submit(text):
         submitted = client.evaluate(f"""(() => {{
@@ -170,6 +191,8 @@ def check_joint_campus(client: CDP, campus_db: Path) -> None:
 
     def screenshot(name, selector):
         client.evaluate(f"document.querySelector({json.dumps(selector)}).scrollIntoView({{block:'center'}})")
+        client.evaluate("document.querySelector('#toast-region')?.replaceChildren()")
+        time.sleep(0.08)
         client.screenshot(EVIDENCE / f"joint-{name}.png", full_page=False)
 
     records = {"model": "ModelDouble", "paid_requests": 0}
@@ -182,6 +205,7 @@ def check_joint_campus(client: CDP, campus_db: Path) -> None:
         warmup()
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
+        original_integrations = Handler.integrations
         try:
             client.call("Emulation.setDeviceMetricsOverride",
                         {"width": 1440, "height": 1000, "deviceScaleFactor": 1, "mobile": False})
@@ -199,11 +223,13 @@ def check_joint_campus(client: CDP, campus_db: Path) -> None:
               const strict = document.querySelector('#confirmed-ingredients-only');
               if (strict.checked) strict.click();
               window.__jointRequests = {};
+              window.__jointRequestLog = [];
               const send = window.fetch.bind(window);
               window.fetch = async (url, options) => {
                 const response = await send(url, options);
                 const path = new URL(url, location.href).pathname;
                 if (['/api/chat', '/api/plan'].includes(path)) {
+                  window.__jointRequestLog.push(path);
                   window.__jointRequests[path] = [response.status, JSON.parse(options.body),
                                                   await response.clone().json()];
                 }
@@ -262,35 +288,152 @@ def check_joint_campus(client: CDP, campus_db: Path) -> None:
                 client.evaluate("document.querySelector('[data-swap-action=\"apply\"]').click()")
                 applied = client.evaluate("window.NutriCampus.state.currentPlan")
                 side = next(dish for dish in applied["items"] if dish["category"] == "配菜")
-                second_request, second = submit(f"预算降到25元，把{side['name']}换成另一道配菜。")
+                plan_requests_before = client.evaluate(
+                    "window.__jointRequestLog.filter(path => path === '/api/plan').length"
+                )
+                with patch("agents.workflow.ModelClient", RejectedReviewDouble):
+                    second_request, second = submit(f"预算降到25元，把{side['name']}换成另一道配菜。")
                 assert {egg, side["id"]}.issubset(second_request["excluded_ids"]), second_request
+                assert (first["status"], first["backend"]) == ("ok", "cp_sat"), first
+                assert (second["status"], second["mode"], second["backend"]) == ("degraded", "rule", "cp_sat"), second
+                assert second.get("termination") == "optimal" and second["plans"], second
+                assert any(
+                    warning.startswith("模型解释未通过")
+                    for warning in second.get("warnings", [])
+                ), second
+                assert any(
+                    event["node"] == "Review" and event["status"] == "failed"
+                    for event in second.get("events", [])
+                ), second
+                assert all("已按本轮确认条件复核" in plan["reason"] for plan in second["plans"])
                 for result, budget, excluded in (
                     (first, 3000, {egg}), (second, 2500, set(second_request["excluded_ids"]))
                 ):
-                    assert (result["status"], result["backend"]) == ("ok", "cp_sat"), result
                     confirmed = result["confirmed_conditions"]
                     assert confirmed["required_ids"] == [lock] and set(confirmed["excluded_ids"]) == excluded
                     assert confirmed["budget_fen"] == budget and confirmed["canteen"] == "家和堂"
-                    assert result["plans"]
                     for plan in result["plans"]:
                         assert not excluded.intersection(plan["ids"])
                         check = core.validate_plan(plan["ids"], confirmed, menu, required_ids=[lock])
                         assert check["pass"] and check["price_fen"] == plan["price_fen"] <= budget
+                assert client.evaluate(
+                    "window.__jointRequestLog.filter(path => path === '/api/plan').length"
+                ) == plan_requests_before
+                client.wait_for("Boolean(document.querySelector('.swap-preview-card.is-degraded'))")
+                preview_text = client.evaluate("document.querySelector('#swap-preview').innerText")
+                assert "Review 解释降级" in preview_text
+                assert "模型解释未通过" in preview_text
+                assert "不是完整的模型成功调用" in preview_text
+                assert "求解达到时限" not in preview_text
+                event_text = client.evaluate("document.querySelector('#events-list').innerText")
+                assert "Review" in event_text and "FAILED" in event_text
+                assert client.evaluate("document.querySelectorAll('[data-swap-plan-index]').length") == len(second["plans"])
+                selected_index = 1 if len(second["plans"]) > 1 else 0
+                client.evaluate(
+                    f"document.querySelector('[data-swap-plan-index=\"{selected_index}\"]').click()"
+                )
+                assert client.evaluate("window.NutriCampus.state.preview.planIndex") == selected_index
+                assert client.evaluate("window.NutriCampus.state.preview.afterPlan.ids") == second["plans"][selected_index]["ids"]
+                screenshot(f"{lock}-review-degraded-preview", "#swap-preview")
                 client.evaluate("document.querySelector('[data-swap-action=\"apply\"]').click()")
                 assert client.evaluate("window.NutriCampus.state.conditions.budget_fen") == 2500
+                selected_plan = client.evaluate("window.NutriCampus.state.currentPlan")
+                assert selected_plan["ids"] == second["plans"][selected_index]["ids"]
+                assert client.evaluate("window.NutriCampus.state.selectedPlanIndex") == selected_index
+                assert not client.evaluate(
+                    "window.__jointRequestLog.slice(-1)[0] === '/api/plan'"
+                )
+                assistant_text = client.evaluate("document.querySelector('#assistant-thread').innerText")
+                assert "Review 解释生成失败" in assistant_text
+                assert "这不是完整的 AI 调用成功" in assistant_text
                 assert client.evaluate("[...document.querySelectorAll('.nutrition-value')].some(node => node.innerText.includes(' g'))")
+                card_text = client.evaluate("document.querySelector('.plan-card').innerText")
+                assert "Review 解释降级" in card_text and "时限内可行方案" not in card_text
                 screenshot(f"{lock}-budget-and-nutrition", "#results-section")
-                records["swaps"][lock] = {"first_plan": first["plans"][0]["ids"],
-                                           "second_plan": second["plans"][0]["ids"],
-                                           "budget_fen": 2500, "excluded": second["confirmed_conditions"]["excluded_ids"]}
+                third_request, third = submit("换掉蔬菜，其他条件不变。")
+                assert third_request["budget_fen"] == 2500 and third_request["canteen"] == "家和堂"
+                assert third_request["recommendation_context"]["required_ids"] == [lock]
+                assert set(second_request["excluded_ids"]).issubset(third_request["excluded_ids"])
+                selected_vegetable = next(
+                    item["id"] for item in selected_plan["items"] if item["category"] == "蔬菜"
+                )
+                assert selected_vegetable in third_request["excluded_ids"]
+                assert third_request["previous_ids"] == selected_plan["ids"]
+                assert any(
+                    set(plan_ids) == set(second["plans"][selected_index]["ids"])
+                    for plan_ids in third_request["recommendation_context"]["recent_plan_ids"]
+                )
+                if client.evaluate("Boolean(document.querySelector('.swap-preview-card'))"):
+                    client.evaluate("document.querySelector('[data-swap-action=\"cancel\"]').click()")
+                records["swaps"][lock] = {
+                    "first_plan": first["plans"][0]["ids"],
+                    "degraded_plans": [plan["ids"] for plan in second["plans"]],
+                    "selected_degraded_plan": selected_plan["ids"],
+                    "next_request": third_request,
+                    "budget_fen": 2500,
+                    "excluded": second["confirmed_conditions"]["excluded_ids"],
+                    "third_status": third["status"],
+                    "review_event": next(event for event in second["events"]
+                                         if event["node"] == "Review" and event["status"] == "failed")
+                }
             client.evaluate("document.querySelector('#reset-conversation').click()")
             assert client.evaluate("window.NutriCampus.state.recommendationHistory.length === 0 && "
                                    "window.NutriCampus.state.conditions.excluded_ids.length === 0 && "
                                    "window.NutriCampus.state.conditions.required_ids.length === 0")
+
+            Handler.integrations = replace(original_integrations, agent=degraded_empty_agent)
+            plan_count_before = client.evaluate(
+                "window.__jointRequestLog.filter(path => path === '/api/plan').length"
+            )
+            _, degraded_empty = submit("换掉蔬菜。")
+            assert (degraded_empty["status"], degraded_empty["plans"]) == ("degraded", []), degraded_empty
+            assert client.evaluate(
+                "window.__jointRequestLog.filter(path => path === '/api/plan').length"
+            ) == plan_count_before
+            client.wait_for("Boolean(document.querySelector('.degraded-empty'))")
+            assert "未返回可用餐盘" in client.evaluate("document.querySelector('.degraded-empty').innerText")
+            screenshot("degraded-empty", "#results-section")
+
+            Handler.integrations = original_integrations
+            _, clarification = submit("这次我也拿不准。")
+            assert clarification["status"] == "needs_clarification" and not clarification["plans"], clarification
+            assert "还需要确认条件" in client.evaluate("document.querySelector('#results-content').innerText")
+            screenshot("needs-clarification", "#results-section")
+
+            plan_count_before = client.evaluate(
+                "window.__jointRequestLog.filter(path => path === '/api/plan').length"
+            )
+            _, infeasible = submit("预算降到1元。")
+            assert infeasible["status"] == "infeasible" and not infeasible["plans"], infeasible
+            assert client.evaluate(
+                "window.__jointRequestLog.filter(path => path === '/api/plan').length"
+            ) == plan_count_before
+            assert client.evaluate("Boolean(document.querySelector('.infeasible-state'))")
+            screenshot("chat-infeasible", "#results-section")
+
+            Handler.integrations = replace(original_integrations, solver=feasible_timeout_solver)
+            client.evaluate("document.querySelector('#reset-conversation').click()")
+            client.evaluate("document.querySelector('[data-budget=\"3000\"]').click()")
+            _, feasible_timeout = generate()
+            assert (feasible_timeout["status"], feasible_timeout["backend"]) == ("degraded", "cp_sat"), feasible_timeout
+            assert feasible_timeout["termination"] == "feasible_timeout" and feasible_timeout["plans"], feasible_timeout
+            client.wait_for("Boolean(document.querySelector('.plan-card .plan-degraded.solver_timeout'))")
+            timeout_text = client.evaluate("document.querySelector('.plan-card .plan-degraded').innerText")
+            assert "时限内可行方案" in timeout_text and "Review 解释降级" not in timeout_text
+            screenshot("solver-feasible-timeout", "#results-section")
+            records["review_fallback"] = {
+                "degraded_empty_http": 200, "degraded_empty": degraded_empty,
+                "needs_clarification": clarification, "infeasible": infeasible
+            }
+            records["feasible_timeout"] = feasible_timeout
+
+            Handler.integrations = original_integrations
             deadline_solver = partial(solve_budget, time_limit_s=0.000001)
-            Handler.integrations = replace(Handler.integrations, solver=deadline_solver)
+            Handler.integrations = replace(original_integrations, solver=deadline_solver)
+            client.evaluate("document.querySelector('#reset-conversation').click()")
             _, timeout = generate()
             assert (timeout["status"], timeout["backend"], timeout["plans"]) == ("degraded", "cp_sat", []), timeout
+            assert client.evaluate("Boolean(document.querySelector('.degraded-empty'))")
             screenshot("solver-timeout", "#results-section")
             records["timeout"] = {"status": timeout["status"], "backend": timeout["backend"], "plans": []}
         finally:

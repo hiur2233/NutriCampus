@@ -14,6 +14,8 @@ from contextlib import closing
 from datetime import date, datetime
 from pathlib import Path
 
+from .spice import allows_mild
+
 ROOT = Path(__file__).resolve().parents[2]
 CATEGORIES = ("主食", "配菜", "蔬菜")
 PREF_TAGS = {"noEgg": "egg", "noMeat": "meat", "noMushroom": "mushroom"}
@@ -139,7 +141,7 @@ def validate_plan(ids, payload, dishes=None, *, required_ids=()):
         errors.append("包含已排除菜品")
     if any(d[tag] is not False for d in items for tag in c["tags"]):
         errors.append("配料存在或信息未知")
-    if c["taste"] == "mild" and any(d["spicy"] is not False for d in items):
+    if c["taste"] == "mild" and any(not allows_mild(d) for d in items):
         errors.append("不满足不辣要求")
     if c["taste"] == "spicy" and all(d["spicy"] is not True for d in items):
         errors.append("缺少已确认辣菜")
@@ -205,7 +207,7 @@ def plan(payload, dishes=None, *, required_ids=()):
             continue
         if any(d[tag] is not False for tag in c["tags"]):
             continue
-        if c["taste"] == "mild" and d["spicy"] is not False:
+        if c["taste"] == "mild" and not allows_mild(d):
             continue
         pools[d["canteen"]][d["category"]].append(d)
 

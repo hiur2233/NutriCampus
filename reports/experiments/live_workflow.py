@@ -7,7 +7,6 @@ import json
 import os
 from pathlib import Path
 import subprocess
-import sys
 from types import SimpleNamespace
 from unittest.mock import patch
 from urllib import error, request
@@ -18,7 +17,7 @@ from services.api.optimization import warmup
 
 from .live_first import (
     BALANCE_FLOOR, CHINA, DEADLINE, FRAMING_MARGIN, MAX_INPUT, MAX_OUTPUT, MODEL, RESERVE,
-    BudgetStop, Ledger, allow_official_requests, append_json, balance, local_configuration,
+    BudgetStop, Ledger, append_json, balance,
     message_bytes,
 )
 from .run import ROOT, encode, read_json, revision, run_cases, sha, summarize, validate_dataset
@@ -173,20 +172,13 @@ def main():
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--env-file", type=Path)
     args = parser.parse_args()
-    cases, info = preflight()
+    if args.execute:
+        parser.error("The paid workflow batch was cancelled and never started.")
+    _, info = preflight()
     info["cp_sat_preflight"] = warmup()
-    if not args.execute:
-        print(encode(info))
-        return 0
-    if not args.env_file or OUT.exists():
-        parser.error("Execution requires --env-file and an unused experiment directory")
-    env = local_configuration(args.env_file)
-    sys.addaudithook(allow_official_requests)
-    before = balance(env["MODEL_API_KEY"])
-    if not before["available"] or Decimal(before["cny"]) - BUDGET < BALANCE_FLOOR:
-        raise RuntimeError("Insufficient balance for the authorized batch and retained reserve")
-    print("BATCH_START", encode({"balance_before": before, "reserve_cny": info["planned_reserve_cny"]}), flush=True)
-    return execute(cases, info, env, OUT, before)
+    info["paid_batch_status"] = "cancelled_unrun"
+    print(encode(info))
+    return 0
 
 
 if __name__ == "__main__":

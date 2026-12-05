@@ -1,0 +1,978 @@
+{
+  "model": "ModelDouble",
+  "paid_requests": 0,
+  "ingredient_filtering": {
+    "form": "ok",
+    "chat_http": 200,
+    "chat": "infeasible",
+    "strict_form": "infeasible"
+  },
+  "swaps": {
+    "FOOD-20261202-0012": {
+      "first_plan": [
+        "FOOD-20261202-0012",
+        "FOOD-20261202-0377",
+        "FOOD-20261202-0044"
+      ],
+      "degraded_plans": [
+        [
+          "FOOD-20261202-0012",
+          "FOOD-20261202-0381",
+          "FOOD-20261202-0044"
+        ],
+        [
+          "FOOD-20261202-0012",
+          "FOOD-20261202-0061",
+          "FOOD-20261202-0385"
+        ],
+        [
+          "FOOD-20261202-0012",
+          "FOOD-20261202-0002",
+          "FOOD-20261202-0034"
+        ]
+      ],
+      "selected_degraded_plan": [
+        "FOOD-20261202-0012",
+        "FOOD-20261202-0061",
+        "FOOD-20261202-0385"
+      ],
+      "next_request": {
+        "budget_fen": 2500,
+        "canteen": "家和堂",
+        "taste": "all",
+        "goal": "balanced",
+        "prefs": [],
+        "excluded_ids": [
+          "FOOD-20261202-0001",
+          "FOOD-20261202-0033",
+          "FOOD-20261202-0377",
+          "FOOD-20261202-0044",
+          "FOOD-20261202-0385"
+        ],
+        "previous_ids": [
+          "FOOD-20261202-0012",
+          "FOOD-20261202-0061",
+          "FOOD-20261202-0385"
+        ],
+        "recommendation_context": {
+          "recent_plan_ids": [
+            [
+              "FOOD-20261202-0012",
+              "FOOD-20261202-0381",
+              "FOOD-20261202-0044"
+            ],
+            [
+              "FOOD-20261202-0012",
+              "FOOD-20261202-0061",
+              "FOOD-20261202-0385"
+            ],
+            [
+              "FOOD-20261202-0012",
+              "FOOD-20261202-0002",
+              "FOOD-20261202-0034"
+            ]
+          ],
+          "required_ids": [
+            "FOOD-20261202-0012"
+          ]
+        },
+        "text": "换掉蔬菜，其他条件不变。"
+      },
+      "budget_fen": 2500,
+      "excluded": [
+        "FOOD-20261202-0001",
+        "FOOD-20261202-0033",
+        "FOOD-20261202-0377"
+      ],
+      "third_status": "needs_clarification",
+      "review_event": {
+        "node": "Review",
+        "status": "failed",
+        "detail": "解释包含未经核对的数值、引用或超范围内容"
+      }
+    },
+    "FOOD-20261202-0367": {
+      "first_plan": [
+        "FOOD-20261202-0367",
+        "FOOD-20261202-0381",
+        "FOOD-20261202-0045"
+      ],
+      "degraded_plans": [
+        [
+          "FOOD-20261202-0367",
+          "FOOD-20261202-0082",
+          "FOOD-20261202-0385"
+        ],
+        [
+          "FOOD-20261202-0367",
+          "FOOD-20261202-0066",
+          "FOOD-20261202-0045"
+        ],
+        [
+          "FOOD-20261202-0367",
+          "FOOD-20261202-0002",
+          "FOOD-20261202-0034"
+        ]
+      ],
+      "selected_degraded_plan": [
+        "FOOD-20261202-0367",
+        "FOOD-20261202-0066",
+        "FOOD-20261202-0045"
+      ],
+      "next_request": {
+        "budget_fen": 2500,
+        "canteen": "家和堂",
+        "taste": "all",
+        "goal": "balanced",
+        "prefs": [],
+        "excluded_ids": [
+          "FOOD-20261202-0001",
+          "FOOD-20261202-0033",
+          "FOOD-20261202-0381",
+          "FOOD-20261202-0045"
+        ],
+        "previous_ids": [
+          "FOOD-20261202-0367",
+          "FOOD-20261202-0066",
+          "FOOD-20261202-0045"
+        ],
+        "recommendation_context": {
+          "recent_plan_ids": [
+            [
+              "FOOD-20261202-0367",
+              "FOOD-20261202-0082",
+              "FOOD-20261202-0385"
+            ],
+            [
+              "FOOD-20261202-0367",
+              "FOOD-20261202-0066",
+              "FOOD-20261202-0045"
+            ],
+            [
+              "FOOD-20261202-0367",
+              "FOOD-20261202-0002",
+              "FOOD-20261202-0034"
+            ]
+          ],
+          "required_ids": [
+            "FOOD-20261202-0367"
+          ]
+        },
+        "text": "换掉蔬菜，其他条件不变。"
+      },
+      "budget_fen": 2500,
+      "excluded": [
+        "FOOD-20261202-0001",
+        "FOOD-20261202-0033",
+        "FOOD-20261202-0381"
+      ],
+      "third_status": "needs_clarification",
+      "review_event": {
+        "node": "Review",
+        "status": "failed",
+        "detail": "解释包含未经核对的数值、引用或超范围内容"
+      }
+    }
+  },
+  "review_fallback": {
+    "degraded_empty_http": 200,
+    "degraded_empty": {
+      "status": "degraded",
+      "mode": "rule",
+      "plans": [],
+      "warnings": [
+        "浙江工业大学校园参考菜单。价格和供应情况以食堂实际为准。",
+        "解释节点失败，且本次没有可返回的已校验餐盘。"
+      ],
+      "events": [
+        {
+          "node": "Review",
+          "status": "failed",
+          "detail": "解释请求失败"
+        },
+        {
+          "node": "validate",
+          "status": "skipped",
+          "detail": "按 SQLite 菜单独立复核 0 个方案"
+        }
+      ],
+      "confirmed_conditions": {
+        "budget_fen": 2500,
+        "canteen": "家和堂",
+        "taste": "all",
+        "goal": "balanced",
+        "prefs": [],
+        "excluded_ids": [],
+        "required_ids": []
+      },
+      "menu_mode": "campus"
+    },
+    "needs_clarification": {
+      "status": "needs_clarification",
+      "mode": "rule",
+      "plans": [],
+      "warnings": [
+        "浙江工业大学校园参考菜单。价格和供应情况以食堂实际为准。",
+        "请确认目标菜品。"
+      ],
+      "events": [
+        {
+          "node": "menu",
+          "status": "started",
+          "detail": "通过注入工具读取一次菜单快照"
+        },
+        {
+          "node": "menu",
+          "status": "completed",
+          "detail": "获得 1197 条供餐记录"
+        },
+        {
+          "node": "Supervisor",
+          "status": "started",
+          "detail": "理解需求并核对已确认条件"
+        },
+        {
+          "node": "Supervisor",
+          "status": "completed",
+          "detail": "需用户确认，未执行后续求解"
+        },
+        {
+          "node": "validate",
+          "status": "skipped",
+          "detail": "按 SQLite 菜单独立复核 0 个方案"
+        }
+      ],
+      "confirmed_conditions": {
+        "budget_fen": 2500,
+        "canteen": "家和堂",
+        "taste": "all",
+        "goal": "balanced",
+        "prefs": [],
+        "excluded_ids": [],
+        "required_ids": []
+      },
+      "menu_mode": "campus"
+    },
+    "infeasible": {
+      "status": "infeasible",
+      "mode": "rule",
+      "plans": [],
+      "warnings": [
+        "浙江工业大学校园参考菜单。价格和供应情况以食堂实际为准。",
+        "无经核验的每份配方营养数据，营养保持未知。",
+        "已证明当前预算、供应、食堂和排除条件下无可行餐盘。",
+        "剩余菜品无法组成预算内的同食堂完整套餐或主食、配菜、蔬菜组合。"
+      ],
+      "events": [
+        {
+          "node": "menu",
+          "status": "started",
+          "detail": "通过注入工具读取一次菜单快照"
+        },
+        {
+          "node": "menu",
+          "status": "completed",
+          "detail": "获得 1197 条供餐记录"
+        },
+        {
+          "node": "Supervisor",
+          "status": "started",
+          "detail": "理解需求并核对已确认条件"
+        },
+        {
+          "node": "Supervisor",
+          "status": "completed",
+          "detail": "意图结构已核对；已确认排除与预算保持生效"
+        },
+        {
+          "node": "Planning",
+          "status": "started",
+          "detail": "调用注入的求解工具，不在 Agent 内重新配餐"
+        },
+        {
+          "node": "solve",
+          "status": "completed",
+          "detail": "cp_sat: optimal；独立校验 0 个餐盘"
+        },
+        {
+          "node": "validate",
+          "status": "skipped",
+          "detail": "按 SQLite 菜单独立复核 0 个方案"
+        },
+        {
+          "node": "Planning",
+          "status": "completed",
+          "detail": "求解返回无解"
+        },
+        {
+          "node": "validate",
+          "status": "skipped",
+          "detail": "按 SQLite 菜单独立复核 0 个方案"
+        }
+      ],
+      "confirmed_conditions": {
+        "budget_fen": 100,
+        "canteen": "家和堂",
+        "taste": "all",
+        "goal": "balanced",
+        "prefs": [],
+        "excluded_ids": [],
+        "required_ids": []
+      },
+      "backend": "cp_sat",
+      "termination": "optimal",
+      "eligible_count": 6,
+      "policy": "budget_first_v2",
+      "recent_plate_count": 0,
+      "menu_mode": "campus"
+    }
+  },
+  "feasible_timeout": {
+    "status": "degraded",
+    "mode": "rule",
+    "plans": [
+      {
+        "ids": [
+          "FOOD-20261202-0321",
+          "FOOD-20261202-0381",
+          "FOOD-20261202-0043"
+        ],
+        "title": "小馆招牌炸酱面 · 香干瘦肉 · 回锅土豆",
+        "reason": "预算内接近可行价格上限的搭配；同一近预算范围内优先避开近期餐盘，再减少重复配菜。价格不代表营养优劣。",
+        "price_fen": 3000,
+        "items": [
+          {
+            "id": "FOOD-20261202-0321",
+            "name": "小馆招牌炸酱面",
+            "canteen": "家和堂",
+            "window": "三楼/奉天朱家小馆牛肉面",
+            "category": "主食",
+            "price_fen": 1100,
+            "origin": "collected",
+            "source": "SRC-CANTEEN-20261202-042",
+            "source_ids": [
+              "SRC-CANTEEN-20261202-042"
+            ],
+            "review_state": "needs_review",
+            "price_unit": "份",
+            "price_basis": "serving",
+            "school": "浙江工业大学",
+            "canteen_id": "家和堂",
+            "window_id": "三楼/奉天朱家小馆牛肉面",
+            "meal_slots": [
+              "lunch_dinner"
+            ],
+            "supply_status": "unknown",
+            "reference_eligible": true,
+            "spicy": null,
+            "meat": null,
+            "egg": null,
+            "mushroom": null,
+            "available": null,
+            "nutrition": {
+              "protein": [
+                8,
+                14
+              ],
+              "carbs": [
+                70,
+                120
+              ],
+              "fiber": [
+                4,
+                10
+              ],
+              "fat": [
+                2,
+                12
+              ],
+              "unit": "g",
+              "method": "reference_template_estimate",
+              "reference_serving_g": 400,
+              "quality": "reference_template"
+            },
+            "ingredient_reference": {
+              "meat": "unknown",
+              "egg": "unknown",
+              "mushroom": "likely_absent"
+            }
+          },
+          {
+            "id": "FOOD-20261202-0381",
+            "name": "香干瘦肉",
+            "canteen": "家和堂",
+            "window": "三楼/江西小炒",
+            "category": "配菜",
+            "price_fen": 1500,
+            "origin": "collected",
+            "source": "SRC-CANTEEN-20261202-045",
+            "source_ids": [
+              "SRC-CANTEEN-20261202-045"
+            ],
+            "review_state": "needs_review",
+            "price_unit": "份",
+            "price_basis": "serving",
+            "school": "浙江工业大学",
+            "canteen_id": "家和堂",
+            "window_id": "三楼/江西小炒",
+            "meal_slots": [
+              "lunch_dinner"
+            ],
+            "supply_status": "unknown",
+            "reference_eligible": true,
+            "spicy": null,
+            "meat": null,
+            "egg": null,
+            "mushroom": null,
+            "available": null,
+            "nutrition": {
+              "protein": [
+                12,
+                25
+              ],
+              "carbs": [
+                8,
+                25
+              ],
+              "fiber": [
+                1,
+                4
+              ],
+              "fat": [
+                8,
+                22
+              ],
+              "unit": "g",
+              "method": "reference_template_estimate",
+              "reference_serving_g": 200,
+              "quality": "reference_template"
+            },
+            "ingredient_reference": {
+              "meat": "likely_present",
+              "egg": "likely_absent",
+              "mushroom": "likely_absent"
+            }
+          },
+          {
+            "id": "FOOD-20261202-0043",
+            "name": "回锅土豆",
+            "canteen": "家和堂",
+            "window": "一楼/家和一楼自选菜",
+            "category": "蔬菜",
+            "price_fen": 400,
+            "origin": "collected",
+            "source": "SRC-CANTEEN-20261202-030",
+            "source_ids": [
+              "SRC-CANTEEN-20261202-030"
+            ],
+            "review_state": "needs_review",
+            "price_unit": "份",
+            "price_basis": "serving",
+            "school": "浙江工业大学",
+            "canteen_id": "家和堂",
+            "window_id": "一楼/家和一楼自选菜",
+            "meal_slots": [
+              "lunch_dinner"
+            ],
+            "supply_status": "unknown",
+            "reference_eligible": true,
+            "spicy": null,
+            "meat": null,
+            "egg": null,
+            "mushroom": null,
+            "available": null,
+            "nutrition": {
+              "protein": [
+                2,
+                5
+              ],
+              "carbs": [
+                4,
+                14
+              ],
+              "fiber": [
+                2,
+                6
+              ],
+              "fat": [
+                3,
+                12
+              ],
+              "unit": "g",
+              "method": "reference_template_estimate",
+              "reference_serving_g": 150,
+              "quality": "reference_template"
+            },
+            "ingredient_reference": {
+              "meat": "unknown",
+              "egg": "likely_absent",
+              "mushroom": "likely_absent"
+            }
+          }
+        ],
+        "nutrition": {
+          "protein": [
+            22,
+            44
+          ],
+          "carbs": [
+            82,
+            159
+          ],
+          "fiber": [
+            7,
+            20
+          ],
+          "fat": [
+            13,
+            46
+          ],
+          "unit": "g",
+          "method": "reference_template_estimate",
+          "quality": "reference_template"
+        }
+      },
+      {
+        "ids": [
+          "FOOD-20261202-0480",
+          "FOOD-20261202-0082",
+          "FOOD-20261202-0385"
+        ],
+        "title": "五花肉炒饭 · 麻婆豆腐 · 炒素菜",
+        "reason": "预算内接近可行价格上限的搭配；同一近预算范围内优先避开近期餐盘，再减少重复配菜。价格不代表营养优劣。",
+        "price_fen": 3000,
+        "items": [
+          {
+            "id": "FOOD-20261202-0480",
+            "name": "五花肉炒饭",
+            "canteen": "家和堂",
+            "window": "三楼/粒粒香炒饭铺",
+            "category": "主食",
+            "price_fen": 1500,
+            "origin": "collected",
+            "source": "SRC-CANTEEN-20261202-049",
+            "source_ids": [
+              "SRC-CANTEEN-20261202-049"
+            ],
+            "review_state": "needs_review",
+            "price_unit": "份",
+            "price_basis": "serving",
+            "school": "浙江工业大学",
+            "canteen_id": "家和堂",
+            "window_id": "三楼/粒粒香炒饭铺",
+            "meal_slots": [
+              "lunch_dinner"
+            ],
+            "supply_status": "unknown",
+            "reference_eligible": true,
+            "spicy": null,
+            "meat": null,
+            "egg": null,
+            "mushroom": null,
+            "available": null,
+            "nutrition": {
+              "protein": [
+                15,
+                30
+              ],
+              "carbs": [
+                40,
+                80
+              ],
+              "fiber": [
+                3,
+                8
+              ],
+              "fat": [
+                10,
+                28
+              ],
+              "unit": "g",
+              "method": "reference_template_estimate",
+              "reference_serving_g": 500,
+              "quality": "reference_template"
+            },
+            "ingredient_reference": {
+              "meat": "likely_present",
+              "egg": "unknown",
+              "mushroom": "likely_absent"
+            }
+          },
+          {
+            "id": "FOOD-20261202-0082",
+            "name": "麻婆豆腐",
+            "canteen": "家和堂",
+            "window": "一楼/家和一楼自选菜",
+            "category": "配菜",
+            "price_fen": 300,
+            "origin": "collected",
+            "source": "SRC-CANTEEN-20261202-030",
+            "source_ids": [
+              "SRC-CANTEEN-20261202-030"
+            ],
+            "review_state": "needs_review",
+            "price_unit": "份",
+            "price_basis": "serving",
+            "school": "浙江工业大学",
+            "canteen_id": "家和堂",
+            "window_id": "一楼/家和一楼自选菜",
+            "meal_slots": [
+              "lunch_dinner"
+            ],
+            "supply_status": "unknown",
+            "reference_eligible": true,
+            "spicy": null,
+            "meat": null,
+            "egg": null,
+            "mushroom": null,
+            "available": null,
+            "nutrition": {
+              "protein": [
+                8,
+                18
+              ],
+              "carbs": [
+                4,
+                16
+              ],
+              "fiber": [
+                1,
+                5
+              ],
+              "fat": [
+                6,
+                18
+              ],
+              "unit": "g",
+              "method": "reference_template_estimate",
+              "reference_serving_g": 150,
+              "quality": "reference_template"
+            },
+            "ingredient_reference": {
+              "meat": "likely_present",
+              "egg": "likely_absent",
+              "mushroom": "likely_absent"
+            }
+          },
+          {
+            "id": "FOOD-20261202-0385",
+            "name": "炒素菜",
+            "canteen": "家和堂",
+            "window": "三楼/江西小炒",
+            "category": "蔬菜",
+            "price_fen": 1200,
+            "origin": "collected",
+            "source": "SRC-CANTEEN-20261202-045",
+            "source_ids": [
+              "SRC-CANTEEN-20261202-045"
+            ],
+            "review_state": "needs_review",
+            "price_unit": "份",
+            "price_basis": "serving",
+            "school": "浙江工业大学",
+            "canteen_id": "家和堂",
+            "window_id": "三楼/江西小炒",
+            "meal_slots": [
+              "lunch_dinner"
+            ],
+            "supply_status": "unknown",
+            "reference_eligible": true,
+            "spicy": null,
+            "meat": null,
+            "egg": null,
+            "mushroom": null,
+            "available": null,
+            "nutrition": {
+              "protein": [
+                2,
+                5
+              ],
+              "carbs": [
+                4,
+                14
+              ],
+              "fiber": [
+                2,
+                6
+              ],
+              "fat": [
+                3,
+                12
+              ],
+              "unit": "g",
+              "method": "reference_template_estimate",
+              "reference_serving_g": 150,
+              "quality": "reference_template"
+            },
+            "ingredient_reference": {
+              "meat": "likely_absent",
+              "egg": "likely_absent",
+              "mushroom": "likely_absent"
+            }
+          }
+        ],
+        "nutrition": {
+          "protein": [
+            25,
+            53
+          ],
+          "carbs": [
+            48,
+            110
+          ],
+          "fiber": [
+            6,
+            19
+          ],
+          "fat": [
+            19,
+            58
+          ],
+          "unit": "g",
+          "method": "reference_template_estimate",
+          "quality": "reference_template"
+        }
+      },
+      {
+        "ids": [
+          "FOOD-20261202-0100",
+          "FOOD-20261202-0001",
+          "FOOD-20261202-0033"
+        ],
+        "title": "煎饺 · 煎蛋 · 大白菜",
+        "reason": "当前硬约束与不同菜名搭配要求下的省钱方案。价格不代表营养优劣。",
+        "price_fen": 400,
+        "items": [
+          {
+            "id": "FOOD-20261202-0100",
+            "name": "煎饺",
+            "canteen": "家和堂",
+            "window": "一楼/家和早餐",
+            "category": "主食",
+            "price_fen": 100,
+            "origin": "collected",
+            "source": "SRC-CANTEEN-20261202-031",
+            "source_ids": [
+              "SRC-CANTEEN-20261202-031"
+            ],
+            "review_state": "needs_review",
+            "price_unit": "只",
+            "price_basis": "serving",
+            "school": "浙江工业大学",
+            "canteen_id": "家和堂",
+            "window_id": "一楼/家和早餐",
+            "meal_slots": [
+              "lunch_dinner"
+            ],
+            "supply_status": "unknown",
+            "reference_eligible": true,
+            "spicy": null,
+            "meat": null,
+            "egg": null,
+            "mushroom": null,
+            "available": null,
+            "nutrition": {
+              "protein": [
+                10,
+                20
+              ],
+              "carbs": [
+                40,
+                70
+              ],
+              "fiber": [
+                2,
+                6
+              ],
+              "fat": [
+                8,
+                22
+              ],
+              "unit": "g",
+              "method": "reference_template_estimate",
+              "reference_serving_g": 200,
+              "quality": "reference_template"
+            },
+            "ingredient_reference": {
+              "meat": "unknown",
+              "egg": "unknown",
+              "mushroom": "likely_absent"
+            }
+          },
+          {
+            "id": "FOOD-20261202-0001",
+            "name": "煎蛋",
+            "canteen": "家和堂",
+            "window": "一楼/一楼面馆",
+            "category": "配菜",
+            "price_fen": 200,
+            "origin": "collected",
+            "source": "SRC-CANTEEN-20261202-029",
+            "source_ids": [
+              "SRC-CANTEEN-20261202-029"
+            ],
+            "review_state": "needs_review",
+            "price_unit": "个",
+            "price_basis": "serving",
+            "school": "浙江工业大学",
+            "canteen_id": "家和堂",
+            "window_id": "一楼/一楼面馆",
+            "meal_slots": [
+              "lunch_dinner"
+            ],
+            "supply_status": "unknown",
+            "reference_eligible": true,
+            "spicy": null,
+            "meat": null,
+            "egg": null,
+            "mushroom": null,
+            "available": null,
+            "nutrition": {
+              "protein": [
+                8,
+                16
+              ],
+              "carbs": [
+                4,
+                15
+              ],
+              "fiber": [
+                1,
+                4
+              ],
+              "fat": [
+                7,
+                18
+              ],
+              "unit": "g",
+              "method": "reference_template_estimate",
+              "reference_serving_g": 150,
+              "quality": "reference_template"
+            },
+            "ingredient_reference": {
+              "meat": "likely_absent",
+              "egg": "likely_present",
+              "mushroom": "likely_absent"
+            }
+          },
+          {
+            "id": "FOOD-20261202-0033",
+            "name": "大白菜",
+            "canteen": "家和堂",
+            "window": "一楼/家和一楼自选菜",
+            "category": "蔬菜",
+            "price_fen": 100,
+            "origin": "collected",
+            "source": "SRC-CANTEEN-20261202-030",
+            "source_ids": [
+              "SRC-CANTEEN-20261202-030"
+            ],
+            "review_state": "needs_review",
+            "price_unit": "份",
+            "price_basis": "serving",
+            "school": "浙江工业大学",
+            "canteen_id": "家和堂",
+            "window_id": "一楼/家和一楼自选菜",
+            "meal_slots": [
+              "lunch_dinner"
+            ],
+            "supply_status": "unknown",
+            "reference_eligible": true,
+            "spicy": null,
+            "meat": null,
+            "egg": null,
+            "mushroom": null,
+            "available": null,
+            "nutrition": {
+              "protein": [
+                2,
+                5
+              ],
+              "carbs": [
+                4,
+                14
+              ],
+              "fiber": [
+                2,
+                6
+              ],
+              "fat": [
+                3,
+                12
+              ],
+              "unit": "g",
+              "method": "reference_template_estimate",
+              "reference_serving_g": 150,
+              "quality": "reference_template"
+            },
+            "ingredient_reference": {
+              "meat": "likely_absent",
+              "egg": "likely_absent",
+              "mushroom": "likely_absent"
+            }
+          }
+        ],
+        "nutrition": {
+          "protein": [
+            20,
+            41
+          ],
+          "carbs": [
+            48,
+            99
+          ],
+          "fiber": [
+            5,
+            16
+          ],
+          "fat": [
+            18,
+            52
+          ],
+          "unit": "g",
+          "method": "reference_template_estimate",
+          "quality": "reference_template"
+        }
+      }
+    ],
+    "warnings": [
+      "浙江工业大学校园参考菜单。价格和供应情况以食堂实际为准。",
+      "求解达到时限；以下餐盘已通过独立校验，但未完成全部最优性证明。",
+      "营养区间按参考份量估算，资料不足项显示未知。"
+    ],
+    "events": [
+      {
+        "node": "solve",
+        "status": "completed",
+        "detail": "cp_sat: optimal；独立校验 3 个餐盘"
+      },
+      {
+        "node": "validate",
+        "status": "completed",
+        "detail": "按 SQLite 菜单独立复核 3 个方案"
+      }
+    ],
+    "backend": "cp_sat",
+    "termination": "feasible_timeout",
+    "eligible_count": 425,
+    "policy": "budget_first_v2",
+    "max_feasible_price_fen": 3000,
+    "near_floor_fen": 2700,
+    "recent_plate_count": 0,
+    "confirmed_conditions": {
+      "budget_fen": 3000,
+      "canteen": "家和堂",
+      "taste": "all",
+      "goal": "balanced",
+      "prefs": [],
+      "excluded_ids": [],
+      "required_ids": []
+    },
+    "menu_mode": "campus"
+  },
+  "timeout": {
+    "status": "degraded",
+    "backend": "cp_sat",
+    "plans": []
+  }
+}
