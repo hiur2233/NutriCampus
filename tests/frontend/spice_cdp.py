@@ -33,7 +33,8 @@ def check_spice(client, output):
                 return {"needs_clarification": True, "question": "请确认目标菜品。"}
             assert prompt == workflow.REVIEW_PROMPT
             stages.append("Review")
-            return {"reasons": ["这份搭配包含不同类别的食物。"] * len(context["plans"])}
+            reason = "这份搭配包含不同类别的食物。" if stages.count("Review") == 1 else "含蛋白质30克"
+            return {"reasons": [reason] * len(context["plans"])}
 
     class Handler(APIHandler):
         menu_mode = "campus"
@@ -77,10 +78,12 @@ def check_spice(client, output):
               document.querySelector('[data-budget="2000"]').click();
               document.querySelector('[data-taste="mild"]').click();
               window.__spiceRequests = {};
+              window.__spicePlanCount = 0;
               const send = window.fetch.bind(window);
               window.fetch = async (url, options) => {
                 const response = await send(url, options);
                 const path = new URL(url, location.href).pathname;
+                if (path === '/api/plan') window.__spicePlanCount++;
                 if (['/api/chat', '/api/plan'].includes(path)) {
                   window.__spiceRequests[path] = [response.status, JSON.parse(options.body),
                                                    await response.clone().json()];
@@ -135,6 +138,50 @@ def check_spice(client, output):
             assert final["ids"] == chat["plans"][0]["ids"]
             assert client.evaluate("window.NutriCampus.state.conditions.taste") == "mild"
             screenshot("03-after-swap.png", ".plan-warnings")
+
+            def submit_second_swap():
+                client.evaluate("""(() => {
+                  delete window.__spiceRequests['/api/chat'];
+                  const input = document.querySelector('#chat-input');
+                  input.value = '保留主食，保留蔬菜，换一道配菜';
+                  input.dispatchEvent(new Event('input', {bubbles:true}));
+                  document.querySelector('#chat-form').requestSubmit();
+                })()""")
+                client.wait_for("!window.NutriCampus.state.busy && Boolean(window.__spiceRequests['/api/chat'])")
+                return client.evaluate("window.__spiceRequests['/api/chat']")
+
+            first_side = next(d for d in final["items"] if d["category"] == "配菜")
+            plan_count = client.evaluate("window.__spicePlanCount")
+            fallback_http, fallback_request, fallback = submit_second_swap()
+            assert fallback_http == 200 and fallback.get("backend") == "cp_sat", (fallback_request, fallback)
+            assert fallback["status"] == "degraded" and fallback["mode"] == "rule" and fallback["plans"], fallback
+            assert any(e["node"] == "Review" and e["status"] == "failed" for e in fallback["events"])
+            assert not any(e["node"] == "Review" and e["status"] == "completed" for e in fallback["events"])
+            assert fallback.get("termination") not in ("timeout", "feasible_timeout")
+            assert client.evaluate("window.__spicePlanCount") == plan_count
+            assert (fallback_request["canteen"], fallback_request["budget_fen"], fallback_request["taste"]) == ("家和堂", 2000, "mild")
+            confirmed = fallback["confirmed_conditions"]
+            assert confirmed["taste"] == "mild" and confirmed["budget_fen"] == 2000
+            excluded = {old_side["id"], first_side["id"]}
+            assert set(confirmed["excluded_ids"]) == excluded
+            assert set(confirmed["required_ids"]) == set(final["ids"]) - {first_side["id"]}
+            for candidate in fallback["plans"]:
+                assert candidate["price_fen"] <= 2000 and excluded.isdisjoint(candidate["ids"])
+                assert all(spice.allows_mild(dish) for dish in candidate["items"])
+                for check in (core.validate_plan, validate_plan):
+                    verified = check(candidate["ids"], confirmed, rows, required_ids=confirmed["required_ids"])
+                    assert (verified["pass"], verified["price_fen"]) == (True, candidate["price_fen"])
+            client.wait_for("document.querySelector('.swap-preview-card.is-degraded')?.innerText.includes('Review 解释降级')"
+                            " && document.querySelector('.swap-preview-card').innerText.includes('辣度为参考')")
+            screenshot("05-review-degraded-preview.png", ".swap-preview-card")
+            client.evaluate("document.querySelector('[data-swap-action=apply]').click()")
+            client.wait_for("window.NutriCampus.state.preview === null && "
+                            "document.querySelector('.plan-degraded.review')?.innerText.includes('Review 解释降级')")
+            recovered = client.evaluate("window.NutriCampus.state.currentPlan")
+            assert recovered["ids"] == fallback["plans"][0]["ids"]
+            assert client.evaluate("window.NutriCampus.state.conditions.taste") == "mild"
+            assert client.evaluate("window.__spicePlanCount") == plan_count
+            screenshot("06-review-degraded-applied.png", ".plan-degraded.review")
             client.evaluate("""(() => {
               document.querySelector('.nav-item[data-view="menu"]').click();
               document.querySelector('#menu-canteen').value = '家和堂';
@@ -150,15 +197,19 @@ def check_spice(client, output):
             info = client.evaluate(f"{detail_node}.innerText")
             assert "参考不辣" in info and "按档口常见做法参考不辣" in info, info
             screenshot("04-label-source.png", detail)
-            assert stages == ["Supervisor", "Review"], stages
+            assert stages == ["Supervisor", "Review", "Supervisor", "Review"], stages
             result = {"model": "ModelDouble", "paid_requests": 0, "menu_count": len(rows), "solver": "cp_sat",
                       "browser": client.call("Browser.getVersion")["userAgent"], "plan_http": plan_http,
                       "chat_http": chat_http, "plan_request": plan_request, "chat_request": chat_request,
-                      "initial": plate, "swapped": final, "removed": old_side, "model_stages": stages}
+                      "initial": plate, "swapped": final, "removed": old_side, "model_stages": stages,
+                      "fallback_http": fallback_http, "fallback_request": fallback_request,
+                      "fallback": fallback, "recovered": recovered}
             (output / "acceptance.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n",
                                                       encoding="utf-8")
             print(json.dumps({"initial_fen": plate["price_fen"], "swapped_fen": final["price_fen"],
-                              "before": plate["ids"], "after": final["ids"], "stages": stages}, ensure_ascii=False))
+                              "before": plate["ids"], "after": final["ids"],
+                              "recovered_fen": recovered["price_fen"], "recovered_ids": recovered["ids"],
+                              "fallback_status": fallback["status"], "stages": stages}, ensure_ascii=False))
         finally:
             api.shutdown()
             thread.join(timeout=8)
