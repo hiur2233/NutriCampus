@@ -40,6 +40,9 @@ class ReviewClaimError(ValueError):
     pass
 
 
+RULE_REVIEW_REASON = "餐盘已按本轮确认条件复核。营养与来源以页面标注为准。"
+
+
 class Clarify(ValueError):
     pass
 
@@ -191,12 +194,28 @@ def execute(payload, solve, menu, client):
                 for plan in plans
             ],
         }
-        reviewed = client.complete(REVIEW_PROMPT, explanation_context)
-        reasons = reviewed.get("reasons")
-        if not isinstance(reasons, list) or len(reasons) != len(plans) or any(not isinstance(r, str) or not 1 <= len(r.strip()) <= 500 for r in reasons):
-            raise ReviewFormatError
-        if any(UNSUPPORTED_REVIEW_CLAIM.search(reason) for reason in reasons):
-            raise ReviewClaimError
+        try:
+            reviewed = client.complete(REVIEW_PROMPT, explanation_context)
+            reasons = reviewed.get("reasons") if isinstance(reviewed, dict) else None
+            if (not isinstance(reasons, list) or len(reasons) != len(plans)
+                    or any(not isinstance(reason, str) or not 1 <= len(reason.strip()) <= 500
+                           for reason in reasons)):
+                raise ReviewFormatError
+            if any(UNSUPPORTED_REVIEW_CLAIM.search(reason) for reason in reasons):
+                raise ReviewClaimError
+        except Exception as exc:
+            detail = {
+                ModelError: "解释请求失败、超时或返回无效 JSON",
+                TimeoutError: "解释请求超时",
+                ReviewFormatError: "解释条数或格式不符合约定",
+                ReviewClaimError: "解释包含未经核对的数值、引用或超范围内容",
+            }.get(type(exc), "解释生成失败")
+            emit("Review", "failed", detail)
+            warnings.append("模型解释未通过，已保留通过独立校验的餐盘，并使用规则说明。")
+            for plan in plans:
+                plan["reason"] = RULE_REVIEW_REASON
+            mode = "rule"
+            return result("degraded", plans)
         for plan, reason in zip(plans, reasons):
             plan["reason"] = reason
         emit(stage, "completed", "方案事实保留工具结果，模型仅生成一般饮食解释")
@@ -206,11 +225,8 @@ def execute(payload, solve, menu, client):
         warnings.append(str(exc))
         return result("needs_clarification")
     except Exception as exc:
-        detail = {
-            ModelError: "模型调用失败或返回无效 JSON",
-            ReviewFormatError: "解释条数或格式不符合约定",
-            ReviewClaimError: "解释包含未经核对的数值、引用或超范围内容",
-        }.get(type(exc), "节点未通过检查；未采用不可靠结果")
+        detail = ("模型调用失败或返回无效 JSON" if isinstance(exc, ModelError)
+                  else "节点未通过检查；未采用不可靠结果")
         emit(stage, "failed", detail)
         mode = "rule"
         warnings.append("未能可靠完成本次对话，请在条件表单确认限制后重试。")

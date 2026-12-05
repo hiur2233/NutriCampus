@@ -119,17 +119,26 @@ class WorkflowTests(unittest.TestCase):
                     r = core.plan(p, rows)
                     r["plans"][0][field] = value
                     return r
-                self.assertEqual(self.execute(solve=solver)["status"], "degraded")
+                client = FakeClient(fail_at=2)
+                result = self.execute(client, solve=solver)
+                self.assertEqual((result["status"], result["plans"], client.calls), ("degraded", [], 1))
 
     def test_timeouts_at_both_model_nodes(self):
-        for stage in (1, 2):
-            with self.subTest(stage=stage):
-                self.assertEqual(self.execute(FakeClient(fail_at=stage))["status"], "degraded")
+        result = self.execute(FakeClient(fail_at=1))
+        self.assertEqual((result["status"], result["plans"]), ("degraded", []))
+        self.assert_review_fallback(self.execute(FakeClient(fail_at=2)))
+
+    def test_unexpected_review_exception_preserves_validated_plans(self):
+        for error in (TimeoutError("test-only timeout"), RuntimeError("test-only failure")):
+            with self.subTest(error=type(error).__name__):
+                client = FakeClient()
+                with patch.object(client, "complete", side_effect=[INTENT, error]):
+                    self.assert_review_fallback(self.execute(client))
 
     def test_review_structure(self):
-        for review in [{}, {"reasons": []}, {"reasons": [1]}, {"reasons": ["x", "y"]}]:
+        for review in [[], {}, {"reasons": []}, {"reasons": [1]}, {"reasons": ["x", "y"]}]:
             with self.subTest(review=review):
-                self.assertEqual(self.execute(FakeClient(review=review))["status"], "degraded")
+                self.assert_review_fallback(self.execute(FakeClient(review=review)))
 
     def test_review_receives_categories_without_unneeded_meal_numbers(self):
         client = FakeClient()
@@ -144,7 +153,14 @@ class WorkflowTests(unittest.TestCase):
         client = FakeClient(review={"reasons": ["含蛋白质30克"]})
         client.runtime_mode = "live_model"  # Simulate the mode flag without sending a request.
         result = self.execute(client)
-        self.assertEqual((result["status"], result["mode"], result["plans"]), ("degraded", "rule", []))
+        self.assert_review_fallback(result)
+
+    def assert_review_fallback(self, result):
+        self.assertEqual((result["status"], result["mode"]), ("degraded", "rule"))
+        self.assertNotIn("termination", result)
+        self.assertEqual([(p["ids"], p["price_fen"]) for p in result["plans"]], [(["combo"], 1200)])
+        self.assertIn("已按本轮确认条件复核", result["plans"][0]["reason"])
+        self.assertTrue(any(e["node"] == "Planning" and e["status"] == "completed" for e in result["events"]))
         self.assertTrue(any(e["node"] == "Review" and e["status"] == "failed" for e in result["events"]))
 
     def test_review_allows_character_in_non_numeric_context(self):
@@ -154,7 +170,7 @@ class WorkflowTests(unittest.TestCase):
     def test_unsupported_numeric_or_link_claims(self):
         for reason in ("只要一元", "含蛋白质30克", "来源https://invented.invalid", "按目标体重控制进食"):
             with self.subTest(reason=reason):
-                self.assertEqual(self.execute(FakeClient(review={"reasons": [reason]}))["status"], "degraded")
+                self.assert_review_fallback(self.execute(FakeClient(review={"reasons": [reason]})))
 
     def test_unexpected_tool_exception_is_safe(self):
         def broken(*_, **kwargs):
