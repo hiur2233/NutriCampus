@@ -1,0 +1,139 @@
+{
+  "source": "freeze-live-20261205-002516-731023/acceptance.json",
+  "source_sha256": "a39a3de75326b79674b4c24410ef1a38301015110e90ae9ad7feef8cf5217b6b",
+  "commit": "040ba0b8891a9c4f4d7588052ffe913dced87225",
+  "menu_count": 1197,
+  "knowledge_count": 9,
+  "browser_cases": [
+    {
+      "case": "natural_language",
+      "status": "passed",
+      "http": 200,
+      "business_status": "ok",
+      "mode": "live_model",
+      "duration_ms": 16668.9,
+      "model_requests": 2
+    },
+    {
+      "case": "swap_first",
+      "status": "passed",
+      "http": 200,
+      "business_status": "ok",
+      "mode": "live_model",
+      "duration_ms": 21083.6,
+      "model_requests": 2
+    },
+    {
+      "case": "swap_second",
+      "status": "failed",
+      "model_requests": 2
+    },
+    {
+      "case": "bm25",
+      "status": "passed",
+      "http": 200,
+      "business_status": null,
+      "mode": "live_model",
+      "duration_ms": 8214.2,
+      "model_requests": 1
+    }
+  ],
+  "actual_request_count": 7,
+  "billed_input_tokens": 2797,
+  "billed_output_tokens": 502,
+  "peak_rate_estimate_cny": "0.00961",
+  "calls": [
+    {
+      "run_id": "campus-browser-20261205-01",
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "http_status": 200,
+      "duration_ms": 9765.984,
+      "input_tokens": 382,
+      "output_tokens": 53,
+      "status": "success",
+      "mode": "live",
+      "case": "natural_language",
+      "input_content_bytes": 1354
+    },
+    {
+      "run_id": "campus-browser-20261205-02",
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "http_status": 200,
+      "duration_ms": 6665.229,
+      "input_tokens": 262,
+      "output_tokens": 75,
+      "status": "success",
+      "mode": "live",
+      "case": "natural_language",
+      "input_content_bytes": 1018
+    },
+    {
+      "run_id": "campus-browser-20261205-03",
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "http_status": 200,
+      "duration_ms": 6830.859,
+      "input_tokens": 589,
+      "output_tokens": 40,
+      "status": "success",
+      "mode": "live",
+      "case": "swap_first",
+      "input_content_bytes": 1877
+    },
+    {
+      "run_id": "campus-browser-20261205-04",
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "http_status": 200,
+      "duration_ms": 13928.754,
+      "input_tokens": 262,
+      "output_tokens": 88,
+      "status": "success",
+      "mode": "live",
+      "case": "swap_first",
+      "input_content_bytes": 1018
+    },
+    {
+      "run_id": "campus-browser-20261205-05",
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "http_status": 200,
+      "duration_ms": 7517.597,
+      "input_tokens": 652,
+      "output_tokens": 47,
+      "status": "success",
+      "mode": "live",
+      "case": "swap_second",
+      "input_content_bytes": 2023
+    },
+    {
+      "run_id": "campus-browser-20261205-06",
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "http_status": 200,
+      "duration_ms": 10368.3,
+      "input_tokens": 262,
+      "output_tokens": 82,
+      "status": "success",
+      "mode": "live",
+      "case": "swap_second",
+      "input_content_bytes": 1018
+    },
+    {
+      "run_id": "campus-browser-20261205-07",
+      "model": "deepseek-flash",
+      "provider": "deepseek",
+      "http_status": 200,
+      "duration_ms": 8202.024,
+      "input_tokens": 388,
+      "output_tokens": 117,
+      "status": "success",
+      "mode": "live",
+      "case": "bm25",
+      "input_content_bytes": 1537
+    }
+  ],
+  "limitation": "保留已公开级别的请求回执及业务状态。账单未取得，业务失败的详细原始记录保留在原证据包。 运行编号在公开副本中用同一批的七个稳定别名；原 ID 保留在内部回执。"
+}

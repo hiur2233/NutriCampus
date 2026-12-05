@@ -14,7 +14,7 @@ Windows 启动时配置本机 `.env`，模型服务商为 deepseek、地址为 `
 
     python -m agents.rag "适合校园同学的一般膳食搭配有哪些？"
 
-上述入口用本机模型配置；本轮没有在 A 的 HTTP v1 增加知识端点、引用字段或改变 `/api/chat` 返回。产品网页若要展示独立问答和引用，由 A 决定公共接入。实验中的无检索变体允许模型在空上下文作答，只用于对照。
+产品通过 `POST /api/knowledge` 返回 BM25 结果、链接与适用范围，正式语料为 9 条。无检索变体只用于既有实验对照。
 
 ## 菜单照片草稿
 
@@ -35,8 +35,8 @@ Windows 启动时配置本机 `.env`，模型服务商为 deepseek、地址为 `
 
 这些入口接收 TASK-006 的 `input`，不读取金标。单次模型实验保留模型申报的 ID 和价格，交由评分器独立判分。Agent 复用产品文字工作流和 A 注入的求解器，记录实际调用量。RAG 两个对照使用同一答复提示。
 
-`--settings` 对应规则使用 `mode:local`，实调用 `mode:live` 并记录 provider、model、prompt_version；替身标记 `mock`。调用样例使用 A 管理的运行器及已获准的题集。当前项目正式语料没有批准片段，暂不注册正式的 `rag:with_rag`；合成语料冒烟记录与正式语料明示区分。确认额度后再整批运行冻结题集。
+`--settings` 对应规则使用 `mode:local`，实调用 `mode:live` 并记录 provider、model、prompt_version；替身标记 `mock`。调用样例使用 A 管理的运行器及已获准的题集。正式 BM25 对照已归档，合成冒烟另列。单次 LLM vs Agent 正式付费批次已取消。
 
-    python -m reports.experiments.run --cases test-results/approved-cases.json --settings test-results/approved-settings.json --adapter intent:rules=agents.experiments:intent_rules --adapter intent:llm=agents.experiments:intent_llm --out test-results/intent-accepted --repeat 1
+已执行数据及原始账本见 [实验归档](../reports/delivery/EXPERIMENTS.md)。
 
 局部回归使用 `python -m unittest discover -s tests/agents -v`。现有测试替身不会触发真实供应商消耗。
