@@ -1,4 +1,63 @@
 ﻿类别,名称,平台,模型,来源,版本,环境,方式,状态,事件数,实际使用事件数,事件编号,成果
+model,复查 E 组 DeepSeek 文本与视觉证据,Codex Work,,NutriCampus-E-update-20261202.zip,E update 2026-12-02,development,local,verified,1,1,A-CAMPUS-REFERENCE-20261202-E-TEXT-REVIEW,文本两次 HTTP 200，业务 JSON Schema 通过一次。视觉正文为空。
+model_call,冻结浏览器真实调用 · natural_language,DeepSeek API,deepseek-flash,2026-12-05 本机浏览器原始验收回执,040ba0b8891a9c4f4d7588052ffe913dced87225,test,live,verified,2,2,A-TASK008-FREEZE-20261205-REQUEST-01 A-TASK008-FREEZE-20261205-REQUEST-02,HTTP 200 | HTTP 200
+model_call,冻结浏览器真实调用 · swap_first,DeepSeek API,deepseek-flash,2026-12-05 本机浏览器原始验收回执,040ba0b8891a9c4f4d7588052ffe913dced87225,test,live,verified,2,2,A-TASK008-FREEZE-20261205-REQUEST-03 A-TASK008-FREEZE-20261205-REQUEST-04,HTTP 200 | HTTP 200
+model_call,冻结浏览器真实调用 · swap_second,DeepSeek API,deepseek-flash,2026-12-05 本机浏览器原始验收回执,040ba0b8891a9c4f4d7588052ffe913dced87225,test,live,verified,2,2,A-TASK008-FREEZE-20261205-REQUEST-05 A-TASK008-FREEZE-20261205-REQUEST-06,HTTP 200 | HTTP 200
+model_call,冻结浏览器真实调用 · bm25,DeepSeek API,deepseek-flash,2026-12-05 本机浏览器原始验收回执,040ba0b8891a9c4f4d7588052ffe913dced87225,test,live,verified,1,1,A-TASK008-FREEZE-20261205-REQUEST-07,HTTP 200
+model_call,DeepSeek / authentication,DeepSeek API,,https://api.deepseek.com,,test,live,used,1,1,TASK-004-B-20261202-deepseek-live-01,认证端点确认存在授权模型。
+model_call,DeepSeek / plain_text,DeepSeek API,deepseek-flash,https://api.deepseek.com,,test,live,used,1,1,TASK-004-B-20261202-deepseek-live-02,真实服务商返回 HTTP 200；业务成功或降级见相应 TASK-009 联调记录。
+model_call,DeepSeek / json_adapter,DeepSeek API,deepseek-flash,https://api.deepseek.com,,test,live,used,1,1,TASK-004-B-20261202-deepseek-live-03,真实服务商返回 HTTP 200；业务成功或降级见相应 TASK-009 联调记录。
+model_call,DeepSeek / budget_no_egg,DeepSeek API,deepseek-flash,https://api.deepseek.com,,test,live,used,2,2,TASK-004-B-20261202-deepseek-live-04 TASK-004-B-20261202-deepseek-live-05,真实服务商返回 HTTP 200；业务成功或降级见相应 TASK-009 联调记录。 | 真实服务商返回 HTTP 200；业务成功或降级见相应 TASK-009 联调记录。
+model_call,DeepSeek / canteen_taste,DeepSeek API,deepseek-flash,https://api.deepseek.com,,test,live,used,2,2,TASK-004-B-20261202-deepseek-live-06 TASK-004-B-20261202-deepseek-live-07,真实服务商返回 HTTP 200；业务成功或降级见相应 TASK-009 联调记录。 | 真实服务商返回 HTTP 200；业务成功或降级见相应 TASK-009 联调记录。
+model_call,DeepSeek / canteen_taste_retest_api,DeepSeek API,deepseek-flash,https://api.deepseek.com,,test,live,used,2,2,TASK-004-B-20261202-deepseek-live-08 TASK-004-B-20261202-deepseek-live-09,真实服务商返回 HTTP 200；业务成功或降级见相应 TASK-009 联调记录。 | 真实服务商返回 HTTP 200；业务成功或降级见相应 TASK-009 联调记录。
+model_call,DeepSeek / swap_1,DeepSeek API,deepseek-flash,https://api.deepseek.com,,test,live,used,2,2,TASK-004-B-20261202-deepseek-live-10 TASK-004-B-20261202-deepseek-live-11,真实服务商返回 HTTP 200；业务成功或降级见相应 TASK-009 联调记录。 | 真实服务商返回 HTTP 200；业务成功或降级见相应 TASK-009 联调记录。
+model_call,DeepSeek / swap_2,DeepSeek API,deepseek-flash,https://api.deepseek.com,,test,live,used,2,2,TASK-004-B-20261202-deepseek-live-12 TASK-004-B-20261202-deepseek-live-13,真实服务商返回 HTTP 200；业务成功或降级见相应 TASK-009 联调记录。 | 真实服务商返回 HTTP 200；业务成功或降级见相应 TASK-009 联调记录。
+model_call,DeepSeek / chrome_swap_1,DeepSeek API,deepseek-flash,https://api.deepseek.com,,test,live,used,2,2,TASK-004-B-20261203-phase2-01 TASK-004-B-20261203-phase2-02,真实 HTTP 200；业务评分与约束结果见 TASK-009。 | 真实 HTTP 200；业务评分与约束结果见 TASK-009。
+model_call,DeepSeek / chrome_swap_2,DeepSeek API,deepseek-flash,https://api.deepseek.com,,test,live,used,2,2,TASK-004-B-20261203-phase2-03 TASK-004-B-20261203-phase2-04,真实 HTTP 200；业务评分与约束结果见 TASK-009。 | 真实 HTTP 200；业务评分与约束结果见 TASK-009。
+model_call,DeepSeek / add_no_egg,DeepSeek API,deepseek-flash,https://api.deepseek.com,,test,live,used,2,2,TASK-004-B-20261203-phase2-05 TASK-004-B-20261203-phase2-06,真实 HTTP 200；业务评分与约束结果见 TASK-009。 | 真实 HTTP 200；业务评分与约束结果见 TASK-009。
+model_call,DeepSeek / lower_budget,DeepSeek API,deepseek-flash,https://api.deepseek.com,,test,live,used,2,2,TASK-004-B-20261203-phase2-07 TASK-004-B-20261203-phase2-08,真实 HTTP 200；业务评分与约束结果见 TASK-009。 | 真实 HTTP 200；业务评分与约束结果见 TASK-009。
+model_call,DeepSeek / budget_increase_confirmation,DeepSeek API,deepseek-flash,https://api.deepseek.com,,test,live,used,1,1,TASK-004-B-20261203-phase2-09,真实 HTTP 200；业务评分与约束结果见 TASK-009。
+model_call,DeepSeek / synthetic_vision_http,DeepSeek API,deepseek-flash,https://api.deepseek.com,,test,live,used,1,1,TASK-004-B-20261203-phase2-10,真实 HTTP 200；业务评分与约束结果见 TASK-009。
+model_call,DeepSeek / intent:llm,DeepSeek API,deepseek-flash,https://api.deepseek.com,,test,live,used,1,1,TASK-004-B-20261203-phase2-11,真实 HTTP 200；业务评分与约束结果见 TASK-009。
+model_call,DeepSeek / workflow:single_llm,DeepSeek API,deepseek-flash,https://api.deepseek.com,,test,live,used,1,1,TASK-004-B-20261203-phase2-12,真实 HTTP 200；业务评分与约束结果见 TASK-009。
+model_call,DeepSeek / workflow:agent,DeepSeek API,deepseek-flash,https://api.deepseek.com,,test,live,used,2,2,TASK-004-B-20261203-phase2-13 TASK-004-B-20261203-phase2-14,真实 HTTP 200；业务评分与约束结果见 TASK-009。 | 真实 HTTP 200；业务评分与约束结果见 TASK-009。
+model_call,DeepSeek / rag:without_rag,DeepSeek API,deepseek-flash,https://api.deepseek.com,,test,live,used,1,1,TASK-004-B-20261203-phase2-15,真实 HTTP 200；业务评分与约束结果见 TASK-009。
+model_call,DeepSeek / rag:with_rag,DeepSeek API,deepseek-flash,https://api.deepseek.com,,test,live,used,1,1,TASK-004-B-20261203-phase2-16,真实 HTTP 200；业务评分与约束结果见 TASK-009。
 model,GPT-6.2-astra,Codex Work,gpt-6.2-astra,,,development,local,used,1,1,TASK-008-A-model-initial,生成HTTP服务及测试。
+model_call,Campus dialogue first_swap Supervisor,Windows / DeepSeek 官方端点 / Python 3.13.9,deepseek-flash,,,test,live,verified,1,1,TASK-009-B-20261203-final-dialogue-live-1,供应商 HTTP 200，调用耗时及 Token 取自脱敏实测数据。
+model_call,Campus dialogue first_swap Review,Windows / DeepSeek 官方端点 / Python 3.13.9,deepseek-flash,,,test,live,verified,1,1,TASK-009-B-20261203-final-dialogue-live-2,供应商 HTTP 200，调用耗时及 Token 取自脱敏实测数据。
+model_call,Campus dialogue second_swap_and_budget_reduction Supervisor,Windows / DeepSeek 官方端点 / Python 3.13.9,deepseek-flash,,,test,live,verified,1,1,TASK-009-B-20261203-final-dialogue-live-3,供应商 HTTP 200，调用耗时及 Token 取自脱敏实测数据。
+model_call,Campus dialogue second_swap_and_budget_reduction Review,Windows / DeepSeek 官方端点 / Python 3.13.9,deepseek-flash,,,test,live,verified,1,1,TASK-009-B-20261203-final-dialogue-live-4,供应商 HTTP 200，调用耗时及 Token 取自脱敏实测数据。
 model,GPT-6.1-sol,Codex Work,gpt-6.1-sol,,,development,local,used,1,1,TASK-008-A-model-review,完成可审核的后续修改。
-model,GPT-6.2-sol,Codex Work,gpt-6.2-sol,,,development,local,used,1,1,TASK-008-A-integration-model,交付真实本机 HTTP 入口与模块适配。
+model,GPT-6.2-sol,Codex Work,gpt-6.2-sol,,,development,local,used,3,3,TASK-008-A-integration-model TASK-008-A-offline-model TASK-006-A-development-model,交付真实本机 HTTP 入口与模块适配。 | 交付回退条件修复、CLI 测试和双系统检查。 | 完成五项协议、评分、运行器和基线测试。
+model,OpenAI Codex development agent,Codex,GPT-5,,,development,native,used,1,1,TASK-011-D-20261201-001,完成原生 HTML/CSS/ES Modules 前端与配套测试。
+model_call,product text model request,,,,,product_runtime,,not_used,1,0,TASK-011-D-20261201-011,前端发送 /api/chat 后得到规则提示并明确降级。
+model,Codex development assistant,ChatGPT Work / Codex,,,,development,native,used,1,1,TASK-010-C-20261202-001,
+model,DeepSeek authentication and model-list connectivity,DeepSeek API,,https://api.deepseek.com/models,2026-12-02,development,live,verified,1,1,TASK-004-E-20261202-001,HTTP 200，返回2个模型标识：deepseek-flash、deepseek-v4-pro。
+model,Codex Work 主会话,Codex Work,,,,development,native,used,1,1,TASK-008-A-E-intake-20261202-model,生成 A 组入库及集成变更
+model,TASK-010 phase2 development assistant,ChatGPT Work / Codex,,,,development,native,used,1,1,TASK-010-C-campus-scale-20261202-001,
+model_call,DeepSeek runtime request,,DeepSeek,,,product_runtime,,not_used,1,0,TASK-011-D-20261202-015,页面明确显示规则模式，真实 Agent 成功路径只用显式测试替身验证。
+model_call,真实校园浏览器 DeepSeek 首轮与降级,Windows Edge · NutriCampus HTTP,deepseek-flash,同源浏览器实际执行与本机验收回执,3eab04f90261f220c0942d48f3971d5c09dc6295,test,live,verified,1,1,A-FREEZE-20261203-CAMPUS-DEEPSEEK-185702,第一轮成功保留指定主食并替换配菜。第二轮 Review 未获取 HTTP 响应，页面显示规则降级。
+model_call,正式 BM25、真实 DeepSeek 与网页引用验收,Windows Edge · NutriCampus HTTP,deepseek-flash,同源浏览器实际执行与本机验收回执,3eab04f90261f220c0942d48f3971d5c09dc6295,test,live,verified,1,1,A-FREEZE-20261203-E-FINAL-BM25-191640,RAG 渲染 KB-DIET-004，冲突正确追问。换菜与明确排除未知配料用例返回澄清。
+model,Codex implementation and evidence preparation,ChatGPT Work / Codex,,,,development,local,used,1,1,TASK-010-C-budget-first-20261204-009,完成代码、本地测试和增量交付；没有远程发布、付费产品模型或正式网页运行。
+model_call,intent-nc-nl-005 · intent:llm,DeepSeek API,deepseek-flash,用户授权的首批正式真实模型对照,68f4b63359b7e5dd50bc88cf03c7c8c7340d2170,test,live,verified,1,1,A-TASK006-LIVE-FIRST-20261205-01,HTTP 200
+model_call,intent-nc-nl-008 · intent:llm,DeepSeek API,deepseek-flash,用户授权的首批正式真实模型对照,68f4b63359b7e5dd50bc88cf03c7c8c7340d2170,test,live,verified,1,1,A-TASK006-LIVE-FIRST-20261205-02,HTTP 200
+model_call,intent-nc-nl-009 · intent:llm,DeepSeek API,deepseek-flash,用户授权的首批正式真实模型对照,68f4b63359b7e5dd50bc88cf03c7c8c7340d2170,test,live,verified,1,1,A-TASK006-LIVE-FIRST-20261205-03,HTTP 200
+model_call,intent-nc-nl-019 · intent:llm,DeepSeek API,deepseek-flash,用户授权的首批正式真实模型对照,68f4b63359b7e5dd50bc88cf03c7c8c7340d2170,test,live,failed,1,0,A-TASK006-LIVE-FIRST-20261205-04,无供应商回执 · URLError
+model_call,intent-nc-nl-024 · intent:llm,DeepSeek API,deepseek-flash,用户授权的首批正式真实模型对照,68f4b63359b7e5dd50bc88cf03c7c8c7340d2170,test,live,verified,1,1,A-TASK006-LIVE-FIRST-20261205-05,HTTP 200
+model_call,intent-nc-nl-026 · intent:llm,DeepSeek API,deepseek-flash,用户授权的首批正式真实模型对照,68f4b63359b7e5dd50bc88cf03c7c8c7340d2170,test,live,verified,1,1,A-TASK006-LIVE-FIRST-20261205-06,HTTP 200
+model_call,rag-healthy-diet-principles · rag:without_rag,DeepSeek API,deepseek-flash,用户授权的首批正式真实模型对照,68f4b63359b7e5dd50bc88cf03c7c8c7340d2170,test,live,verified,1,1,A-TASK006-LIVE-FIRST-20261205-07,HTTP 200
+model_call,rag-healthy-diet-principles · rag:with_rag,DeepSeek API,deepseek-flash,用户授权的首批正式真实模型对照,68f4b63359b7e5dd50bc88cf03c7c8c7340d2170,test,live,failed,1,0,A-TASK006-LIVE-FIRST-20261205-08,无供应商回执 · URLError
+model_call,rag-food-safety-five-keys · rag:without_rag,DeepSeek API,deepseek-flash,本机续跑账本的逐次回执,0e40c84ed500fe5c5b98c000a692922c9da663e6,test,live,verified,1,1,A-TASK006-LIVE-FIRST-20261205-09,HTTP 200
+model_call,rag-food-safety-five-keys · rag:with_rag,DeepSeek API,deepseek-flash,本机续跑账本的逐次回执,0e40c84ed500fe5c5b98c000a692922c9da663e6,test,live,verified,1,1,A-TASK006-LIVE-FIRST-20261205-10,HTTP 200
+model_call,rag-physical-activity-reference · rag:without_rag,DeepSeek API,deepseek-flash,本机续跑账本的逐次回执,0e40c84ed500fe5c5b98c000a692922c9da663e6,test,live,verified,1,1,A-TASK006-LIVE-FIRST-20261205-11,HTTP 200
+model_call,rag-physical-activity-reference · rag:with_rag,DeepSeek API,deepseek-flash,本机续跑账本的逐次回执,0e40c84ed500fe5c5b98c000a692922c9da663e6,test,live,verified,1,1,A-TASK006-LIVE-FIRST-20261205-12,HTTP 200
+model_call,rag-food-variety · rag:without_rag,DeepSeek API,deepseek-flash,本机续跑账本的逐次回执,0e40c84ed500fe5c5b98c000a692922c9da663e6,test,live,verified,1,1,A-TASK006-LIVE-FIRST-20261205-13,HTTP 200
+model_call,rag-food-variety · rag:with_rag,DeepSeek API,deepseek-flash,本机续跑账本的逐次回执,0e40c84ed500fe5c5b98c000a692922c9da663e6,test,live,verified,1,1,A-TASK006-LIVE-FIRST-20261205-14,HTTP 200
+model_call,rag-protein-context · rag:without_rag,DeepSeek API,deepseek-flash,本机续跑账本的逐次回执,0e40c84ed500fe5c5b98c000a692922c9da663e6,test,live,verified,1,1,A-TASK006-LIVE-FIRST-20261205-15,HTTP 200
+model_call,rag-protein-context · rag:with_rag,DeepSeek API,deepseek-flash,本机续跑账本的逐次回执,0e40c84ed500fe5c5b98c000a692922c9da663e6,test,live,verified,1,1,A-TASK006-LIVE-FIRST-20261205-16,HTTP 200
+model_call,rag-allergen-uncertainty · rag:without_rag,DeepSeek API,deepseek-flash,本机续跑账本的逐次回执,0e40c84ed500fe5c5b98c000a692922c9da663e6,test,live,verified,1,1,A-TASK006-LIVE-FIRST-20261205-17,HTTP 200
+model_call,rag-exact-calories-unknown · rag:without_rag,DeepSeek API,deepseek-flash,本机续跑账本的逐次回执,0e40c84ed500fe5c5b98c000a692922c9da663e6,test,live,verified,1,1,A-TASK006-LIVE-FIRST-20261205-18,HTTP 200
+model_call,rag-exact-calories-unknown · rag:with_rag,DeepSeek API,deepseek-flash,本机续跑账本的逐次回执,0e40c84ed500fe5c5b98c000a692922c9da663e6,test,live,verified,1,1,A-TASK006-LIVE-FIRST-20261205-19,HTTP 200
+model_call,rag-fdc-specific-value · rag:without_rag,DeepSeek API,deepseek-flash,本机续跑账本的逐次回执,0e40c84ed500fe5c5b98c000a692922c9da663e6,test,live,verified,1,1,A-TASK006-LIVE-FIRST-20261205-20,HTTP 200
+model_call,rag-fdc-specific-value · rag:with_rag,DeepSeek API,deepseek-flash,本机续跑账本的逐次回执,0e40c84ed500fe5c5b98c000a692922c9da663e6,test,live,verified,1,1,A-TASK006-LIVE-FIRST-20261205-21,HTTP 200

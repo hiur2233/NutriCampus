@@ -1,50 +1,22 @@
 # E 组数据目录
 
-本目录只保存 NutriCampus 菜单、供餐和来源证据。真实采集、公开来源、
-估算、演示和测试数据必须使用不同标识，不能互相冒充。
-
-## 当前状态
-
-- 正式菜单表头：25 字段，来自
-  `docs/archive/phase0/templates/menu_collection.csv`。
-- 演示供餐记录：27 条，来自 V3 原型 `DEMO_DISHES`，全部为 `record_origin=demo`。
-- 真实照片 OCR 草稿：1,479 条，来自 51 张价目牌，覆盖 35 个店铺/档口。
-- OCR 草稿待人工核验：1,479 条。
-- 已核验真实供餐记录：0 条。
-- 可进入真实推荐池的记录：0 条。
-- 学校名称仍未提供：公开草稿使用 `school_id=unknown-school`。
-
-演示数据仅用于前后端合同和算法冒烟。脚本会把 27 条演示记录全部排除在真实
-推荐池之外；演示记录供应状态为 `unknown`，不得展示为当前可售。
-
-真实照片识别结果只作为 `needs_review` 草稿。原始图片保留在仓库外，本次公开 PR 仅保留项目演示样本、模板和公开引用。
-
-## 正式字段
-
-| 字段 | 约束 |
+| 数据 | 当前状态 |
 |---|---|
-| `offering_id` / `dish_id` | 一次供餐与菜品身份分别唯一 |
-| `school_id` / `canteen_id` / `window_id` | 真实数据必须使用已审核的位置编号 |
-| `name_raw` / `name_normalized` | 保留价目原文，不按菜名推断配料 |
-| `category` | `staple/protein_side/vegetable/combo/other` |
-| `price_fen` | 人民币整数分；未知为空，不能写 0 |
-| `price_basis` | `serving/weight/package/unknown` |
-| `serving_weight_g` | 只在有称量依据时填写 |
-| `spicy/meat/egg/mushroom` | `true/false/null`；`false` 必须有来源 |
-| `availability` | `available/sold_out/unknown` |
-| `record_origin` | `collected/public/estimated/demo` |
-| `review_state` | `draft/needs_review/verified/rejected` |
-| `source_ids` | 与 `datasets/sources/source_register.csv` 关联 |
+| 演示供餐记录 | V3 的 27 条，独立于校园库 |
+| 校园参考菜单 | 浙江工业大学两食堂 1,479 条 OCR 初稿，1,197 条通过参考入库规则，282 条候选留在 SQLite 候选表 |
+| 辣度标签 | PR #35 交付的 1,479 条与正式库按编号、菜名及食堂关联，校验后 973 道参考不辣 |
+| 来源和知识 | 价目牌线索、来源登记、9 条一般教育适用的知识片段及出处 |
 
-按重计价记录保留 `price_basis=weight` 和原始计重依据，不得擅自换算为一份价格。
-只有 `record_origin=collected`、`review_state=verified`、`price_basis=serving`、
-`availability=available` 且价格为正整数分的记录可以进入当前推荐池。历史已核验
-但售罄或供应未知的记录仍需保留，不得作为当前可售菜品返回。
+校园参考来自 [生产 CSV 与登记表](../services/api/campus_data/)。供应状态、精确分量及未知配料保留未知。采集记录与人工核验分别显示，已准入参考记录用于课程配餐演示。
 
-## 本次公开入库范围
+## 字段和权限
 
-- 模板、27 条 V3 演示数据及采集说明。
-- 来源登记保留项目原型和 7 个公开链接。51 张照片的文件名、hash 与行级 OCR 均留在原交付 ZIP。
-- 1479 条 OCR、四批 CSV、35 店铺目录和 10 条复核样本待确认公开许可。所有草稿仍为 needs_review，0 条真实菜单可推荐。当前 HTTP 菜单使用明确标记为 demo 的 V3 数据。
+| 字段 | 语义 |
+|---|---|
+| offering_id | 单条供餐记录身份；同名菜不能替代编号匹配 |
+| canteen_id、window_id | 学校内的食堂与档口 |
+| price_fen、price_unit、price_basis | 人民币整数分、原计价单位及固定份价或套餐价 |
+| review_state、record_origin、source_ids | 整理/核验程度、采集类型、来源编号 |
+| spicy 与 spice_evidence | 已确认辣度及独立的参考证据。参考依据不会被覆盖为确认配料事实 |
 
-见 [接收审核](../docs/logs/TASK-003-E-INTAKE-20261202.md)。
+按重量计价或不可确认的商品留作候选。原始照片、账户与未授权内容保留在原交付环境。对外使用以学校和资料来源的许可为准。参见 [数据导入](../docs/logs/TASK-003-CAMPUS-REFERENCE-20261202.md) 与 [辣度说明](menus/SPICY_LABELS_20261205.md)。

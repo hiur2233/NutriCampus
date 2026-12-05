@@ -1,2 +1,10 @@
 ﻿类别,名称,平台,模型,来源,版本,环境,方式,状态,事件数,实际使用事件数,事件编号,成果
 skill,本轮无专门 Skill,Codex Work,,,,development,,not_used,1,0,TASK-008-A-integration-skill,无实际 Skill 执行。
+skill,Library 文件读取,Codex Work,,Work 自带文件读取说明,,development,native,used,1,1,TASK-008-A-offline-skill-input,输入资料核对完成。
+skill,未使用专门 Skill,Codex Work,,,,development,,not_used,1,0,TASK-006-A-skill,当前任务用常规开发工具完成。
+skill,plugin-management:plugin-management,Codex,,plugin-management/0.1.0/skills/plugin-management/SKILL.md,0.1.0,development,manual,used,1,1,TASK-009-B-20261201-008,GitHub插件已找到但尚未连接；没有冒充已授权或已提交。
+skill,frontend-design,Codex,,,,development,,not_used,1,0,TASK-011-D-20261201-002,
+skill,browser:control-browser,ChatGPT Work / Codex,,skill://plugin_connector_1p_51c1ba70f47481919149861084681943/control-browser/SKILL.md,,development,manual,used,1,1,TASK-010-C-20261202-002,仓库读取成功；后续上传尝试失败。未安装外部Skill。
+skill,Spreadsheets,Codex,,C:/Users/MI/.codex/plugins/cache/openai-primary-runtime/spreadsheets/26.1201.11735/skills/spreadsheets/SKILL.md,26.1201.11735,development,manual,not_used,1,0,TASK-012-E-20261202-007,该Skill面向工作簿创建、公式和渲染交付；本任务只需仓库内CSV/JSON验证，因此未加载或安装依赖，也未计为已使用。
+skill,openai-library:library,ChatGPT Work / Codex,,skill://plugin_connector_1p_1b8ff8edfc1481918b252c8277e23125/library/SKILL.md,,development,manual,used,1,1,TASK-010-C-campus-scale-20261202-002,未获得真实菜单，不把合成数据冒充真实快照。
+skill,Browser workflow rules consulted; browser execution unused,ChatGPT Work / Codex,,skill://plugin_connector_1p_51c1ba70f47481919149861084681943/control-browser/SKILL.md,,development,local,not_used,1,0,TASK-010-C-budget-first-20261204-008,不将规则查阅计作已执行网页浏览，不计浏览器截图或页面验收。

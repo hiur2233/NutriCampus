@@ -32,7 +32,7 @@ python -m services.api.server
 
 将示例路径替换为实际文件路径。每次导入原子替换单日期、单餐次快照。更换餐次前由负责人重新核对并导入。结构校验涵盖来源与审核字段、币种单位要求中的整数分、日期、供应和重复编号；事实由人工对照原始资料。未核验供应无法进入配餐，采集菜的营养量缺少依据时显示未知。演示数据有独立标识。
 
-执行 `python -m unittest discover -s tests/backend -v`。集成测试通过真实本机 HTTP 调用测试数据库，用本地替身验证未交付模块的接入路径。实际模型、浏览器与真实菜单需再联调。
+执行 `python -m unittest discover -s tests/backend -v`。集成测试通过真实本机 HTTP 调用测试数据库，用本地替身验证未交付模块的接入路径。冻结版校园模式已验证真实 HTTP、Edge、SQLite 与 CP-SAT。模型替身覆盖降级流程。历史真实模型结果及失败见 [最终交付](../../reports/delivery/INDEX.md)。
 
 
 ## Windows 一键启动
@@ -49,7 +49,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start-campus.ps1
 powershell -ExecutionPolicy Bypass -File .\scripts\start-campus.ps1 -Live
 ```
 
-模型调用失败时在工作台的条件表单生成规则方案。规则配餐继续读取校园 SQLite 和同一约束。使用 `POST /api/knowledge` 的 `{"question":"…"}` 入口调用已合并的 BM25。当前批准语料为 0，服务返回明确的资料不足和空引用。网页知识入口由 D 组维护。
+模型调用失败时在工作台的条件表单生成规则方案。规则配餐继续读取校园 SQLite 和同一约束。使用 `POST /api/knowledge` 的 `{"question":"…"}` 入口调用已合并的 BM25。正式语料为 9 条获准教育用片段。规则模式返回 BM25 摘录及来源，证据不足时空引用。网页知识入口已接入。
 
 ## 浙江工业大学校园参考菜单
 
@@ -69,7 +69,7 @@ python -m services.api.server --port 8000 --web-dir apps/web --menu-mode campus
 
 `--menu-mode demo` 打开独立的 27 道演示菜。`--menu-mode snapshot` 保留旧单餐快照。`NUTRICAMPUS_MENU_MODE` 可以设置默认选择，命令行优先。校园库缺失会报错，避免在答辩时误用演示数据。
 
-筛选仅使用预算、食堂、明确排除和配料等硬约束。A 使用 C 导出的 10,000 条容量，1197 条校园数据可直接参与求解。超过真实容量时接口返回带原因的降级结果。缺少 OR-Tools 时由 C 使用有时限的枚举。离线性能对比使用以下命令，结果记录逐次状态、请求范围、求解器、耗时和约束检查。
+预算、食堂、明确排除与严格配料约束逐层复核。不吃辣采用已确认或参考不辣，未知及辣菜排除。A 使用 C 导出的 10,000 条容量，1197 条校园数据可直接参与求解。超过真实容量时接口返回带原因的降级结果。缺少 OR-Tools 时由 C 使用有时限的枚举。离线性能对比使用以下命令，结果记录逐次状态、请求范围、求解器、耗时和约束检查。
 
 ```powershell
 python -m reports.experiments.campus_reference --repeat 3 --require-cp-sat --out test-results/campus-reference.json

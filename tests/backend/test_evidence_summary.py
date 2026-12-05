@@ -30,7 +30,7 @@ class ReportsTest(unittest.TestCase):
             self.assertEqual(n,3)
             self.assertEqual(len(list(out.iterdir())),12)
             summary=(out/"AI_DEVELOPMENT_SUMMARY.md").read_text(encoding="utf8")
-            self.assertIn("真实 API 调用 2 次，其中失败 1 次",summary)
+            self.assertIn("真实生成请求 2 次，其中记录失败或未有 HTTP 200 回执 1 次",summary)
             self.assertIn("USD 已知费用：0.2",summary)
             self.assertIn("input_tokens：暂无证据",summary)
             with (out/"MODEL_USAGE_SUMMARY.csv").open(encoding="utf-8-sig",newline="") as stream:
@@ -39,6 +39,26 @@ class ReportsTest(unittest.TestCase):
             self.assertNotIn("run-2",(out/"PRESENTATION_MATERIALS.md").read_text(encoding="utf8"))
             self.assertEqual(reports.render(root,out,member="A"),0)
             self.assertIn("暂无证据",(out/"MODEL_USAGE_SUMMARY.csv").read_text(encoding="utf-8-sig"))
+
+    def test_aggregate_run_and_authentication_are_counted_separately(self):
+        batch = event(4, "live", "verified")
+        batch["metrics"].update(calls=4, http_200=3, input_tokens=110)
+        auth = event(5, "live", "verified")
+        auth["name"] = "DeepSeek / authentication"
+        helper = event(6, "mock", "verified")
+        helper["metrics"]["calls"] = 30
+        with tempfile.TemporaryDirectory() as tmp, patch.object(
+            reports, "load_events", return_value=[batch, auth, helper],
+        ):
+            directory = Path(tmp)
+            reports.render(directory, directory)
+            summary = (directory / "AI_DEVELOPMENT_SUMMARY.md").read_text("utf8")
+            self.assertIn("真实生成请求 4 次，其中记录失败或未有 HTTP 200 回执 1 次", summary)
+            self.assertIn("非生成请求 1 次", summary)
+            with (directory / "MODEL_USAGE_SUMMARY.csv").open(encoding="utf-8-sig", newline="") as stream:
+                rows = list(csv.DictReader(stream))
+            self.assertEqual([(r["request_kind"], r["requests"]) for r in rows],
+                             [("generation", "4"), ("authentication", "1"), ("not_live", "0")])
 
     def test_spreadsheet_formula_is_neutralized(self):
         self.assertEqual(reports.csv_value(" =DANGEROUS()"),"' =DANGEROUS()")

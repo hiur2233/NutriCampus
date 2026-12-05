@@ -1,5 +1,7 @@
 # TASK-006 人工智能实验协议
 
+最终批次状态见 [实验对照归档](../delivery/EXPERIMENTS.md)。真实意图与 RAG 已完成。单次 LLM vs Agent 的正式付费批次取消，离线机制可复核。
+
 从仓库根目录使用 Python 3.11+ 运行，无需模型或额外依赖即可复现实验基线。
 
 ```powershell
@@ -21,7 +23,7 @@ python -m unittest discover -s tests/backend -v
 
 ## E 组题集与预期答案
 
-E 组继续独占 `experiments/cases/`，A 的内置场景仅引用 V3 演示菜单，不占用正式题集目录。请 E 组在该目录提交同一版 JSON，一次冻结题目、量化目标与来源编号，A 在联调 PR 复核。当前尚无 E 组已确认题集。
+E 组继续独占 `experiments/cases/`，A 的内置场景仅引用 V3 演示菜单，不占用正式题集目录。请 E 组在该目录提交同一版 JSON，一次冻结题目、量化目标与来源编号，A 在联调 PR 复核。E 组已交付开发集、冻结集及运行集，具体版本以各冻结清单为准。
 
 - 顶层为 `version`、`source`、`split` 字符串，以及 `cases` 数组。单条为 `id`、`experiment`、`input`、`expected`；正式题另记脱敏的 `label_source` 与核验状态。题号全局唯一。将开发集与冻结测试集分开。输入中不附金标。
 - 意图题的 `input.text` 提供用户句，可带 `payload` 和 `dishes`。金标为 `expected.slots` 对象，金额为分，集合槽位为字符串数组。

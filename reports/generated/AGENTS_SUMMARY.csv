@@ -1,5 +1,19 @@
 ﻿类别,名称,平台,模型,来源,版本,环境,方式,状态,事件数,实际使用事件数,事件编号,成果
+product_agent,B 工作流的 A 组接口与出站边界,Codex Work,,NutriCampus 第三阶段,a638bf44ee0fd1c50237a1d3198eee665bdea97b,development,native,used,1,1,A-FREEZE-20261203-AGENT-EGRESS,回归验证 1197 条本地菜单下模型简表限制和求解事件，产品知识接口在 0 批准语料时明确拒答。
 dev_agent,backend,Codex Work,,,,development,native,used,1,1,TASK-008-A-backend-agent,server.py/test_http.py随PR #3合并。
 dev_agent,summary,Codex Work,,unittest,,development,native,used,1,1,TASK-014-A-summary,提交汇总器及2项测试
 dev_agent,validate,Codex Work,,unittest,,development,native,used,1,1,TASK-014-A-validate,提交校验器及7项测试
-dev_agent,本轮无开发子 Agent,Codex Work,,,,development,,not_used,1,0,TASK-008-A-integration-agent,无新的委派。
+dev_agent,本轮无开发子 Agent,Codex Work,,,,development,,not_used,2,0,TASK-008-A-integration-agent TASK-008-A-offline-agent,无新的委派。 | 无本轮委派。
+dev_agent,未使用开发子 Agent,Codex Work,,,,development,,not_used,1,0,TASK-006-A-agent,未进行委派。
+dev_agent,development-subagents,Codex,,,,development,,not_used,1,0,TASK-011-D-20261201-003,未创建开发子 Agent。
+product_agent,test_double_agent,browser fetch stub,,tests/frontend/e2e_cdp.py,test-only,test,mock,simulated,1,0,TASK-011-D-20261202-008,前端成功展示对话服务换菜预览及 test_double_agent 事件；随后取消预览，不改变真实餐盘。
+dev_agent,/root/independent_validator,ChatGPT Work / Codex,,,,development,native,verified,2,2,TASK-010-C-20261202-003 TASK-010-C-campus-scale-20261202-003,产出已被主线程完整42项测试复核。 | 产出经主线程最终85测试及相应独立实测复核。
+dev_agent,/root/experiment_harness,ChatGPT Work / Codex,,,,development,native,verified,2,2,TASK-010-C-20261202-004 TASK-010-C-campus-scale-20261202-004,产出已被主线程完整42项测试复核。 | 产出经主线程最终85测试及相应独立实测复核。
+dev_agent,/root/solver_tests,ChatGPT Work / Codex,,,,development,native,verified,2,2,TASK-010-C-20261202-005 TASK-010-C-campus-scale-20261202-005,产出已被主线程完整42项测试复核。 | 产出经主线程最终85测试及相应独立实测复核。
+dev_agent,e_reviewer context delivery,Codex,,collaboration subagent,,development,native,failed,1,0,TASK-012-E-20261202-004,子Agent未收到有效任务上下文，只返回询问，没有产生审查结论。
+dev_agent,e_data_reviewer2 independent review,Codex,,collaboration subagent,,development,native,used,1,1,TASK-012-E-20261202-005,报告P1默认金标/多轮状态/证据基线问题及P2/P3问题，均已用于本轮修复。
+dev_agent,Initial canteen OCR agent grouping,Codex,,collaboration subagents,,development,native,failed,1,0,TASK-003-E-20261202-004,3个无上下文Agent未收到任务；家和堂一楼与养贤府整目录Agent触发413；均未计入识别成果。
+dev_agent,Split canteen OCR agents,Codex,,collaboration subagents,,development,native,used,1,1,TASK-003-E-20261202-006,5个子Agent成功覆盖全部51张图片，返回1498条原始OCR记录。
+dev_agent,开发子 Agent,Codex Work,,,,development,,not_used,1,0,TASK-008-A-E-intake-20261202-dev-agent,无本轮开发子 Agent 运行
+product_agent,B Agent 工作流 HTTP 联调,Codex Work,,,,test,mock,simulated,1,0,TASK-008-A-E-intake-20261202-http-agent,两次替身响应，工作流为规则模式，零真实模型调用
+product_agent,phase two agent event rendering test double,browser fetch stub,,tests/frontend/e2e_cdp.py,test-only,test,mock,simulated,1,0,TASK-011-D-20261202-014,测试替身事件、引用和模型成功换菜预览均正常显示。
