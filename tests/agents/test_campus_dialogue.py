@@ -25,8 +25,23 @@ class ModelDouble:
         return {"reasons": ["搭配能提供不同类别的食物。"] * len(context["plans"])}
 
 
+class RejectedReviewDouble(ModelDouble):
+    runtime_mode = "live_model"  # Exercise the downgrade from live without a provider call.
+
+    def complete(self, prompt, context):
+        if prompt == workflow.REVIEW_PROMPT:
+            return {"reasons": ["含蛋白质30克"] * len(context["plans"])}
+        return super().complete(prompt, context)
+
+
 class CampusDialogueTest(unittest.TestCase):
     def test_both_noodle_ids_then_swap_again_and_reduce_budget(self):
+        self.run_campus_dialogues(ModelDouble)
+
+    def test_second_swap_keeps_three_checked_plates_when_review_is_rejected(self):
+        self.run_campus_dialogues(RejectedReviewDouble)
+
+    def run_campus_dialogues(self, second_turn_model):
         class Handler(APIHandler):
             menu_mode = "campus"
             integrations = Integrations(solve, validate_plan, model_context.run_with_context, live=True)
@@ -49,12 +64,12 @@ class CampusDialogueTest(unittest.TestCase):
                 thread = Thread(target=server.serve_forever)
                 thread.start()
                 try:
-                    self.check_dialogues(server.server_port, rows)
+                    self.check_dialogues(server.server_port, rows, second_turn_model)
                 finally:
                     server.shutdown()
                     thread.join()
 
-    def check_dialogues(self, port, rows):
+    def check_dialogues(self, port, rows, second_turn_model):
         base = {"canteen": "家和堂", "budget_fen": 3000, "taste": "all", "prefs": []}
         egg = "FOOD-20261202-0001"
         campus = [dish for dish in rows if dish["canteen"] == base["canteen"]]
@@ -78,10 +93,19 @@ class CampusDialogueTest(unittest.TestCase):
                     "recommendation_context": {"required_ids": confirmed["required_ids"]},
                     "previous_ids": before["ids"],
                 }
-                second = self.chat(port, {
-                    **next_conditions, "text": f"预算降到25元，把{side['name']}换成另一道配菜。",
-                })
-                self.assert_checked(second, rows, lock, {egg, side["id"]}, 2500)
+                with patch("agents.workflow.ModelClient", second_turn_model):
+                    second = self.chat(port, {
+                        **next_conditions, "text": f"预算降到25元，把{side['name']}换成另一道配菜。",
+                    })
+                review_rejected = second_turn_model is RejectedReviewDouble
+                self.assert_checked(second, rows, lock, {egg, side["id"]}, 2500,
+                                    status="degraded" if review_rejected else "ok")
+                if review_rejected:
+                    self.assertEqual((second["mode"], len(second["plans"])), ("rule", 3))
+                    self.assertNotIn(second.get("termination"), ("timeout", "feasible_timeout"))
+                    self.assertTrue(all("已按本轮确认条件复核" in plate["reason"] for plate in second["plans"]))
+                    self.assertTrue(any(event["node"] == "Review" and event["status"] == "failed"
+                                        for event in second["events"]))
                 print(f"{lock}: {[p['price_fen'] for p in first['plans']]} → "
                       f"{[p['price_fen'] for p in second['plans']]}")
                 no_solution = self.chat(port, {**next_conditions, "text": "预算降到1元。"})
@@ -98,8 +122,8 @@ class CampusDialogueTest(unittest.TestCase):
         finally:
             conn.close()
 
-    def assert_checked(self, result, rows, lock, excluded, budget):
-        self.assertEqual((result["status"], result["backend"]), ("ok", "cp_sat"), result)
+    def assert_checked(self, result, rows, lock, excluded, budget, *, status="ok"):
+        self.assertEqual((result["status"], result["backend"]), (status, "cp_sat"), result)
         conditions = result["confirmed_conditions"]
         self.assertEqual(conditions["required_ids"], [lock])
         self.assertEqual(set(conditions["excluded_ids"]), excluded)
