@@ -1249,6 +1249,12 @@ legend,
   margin-right: 4px;
 }
 
+.plan-degraded.review {
+  border-bottom-color: #d8cce5;
+  background: var(--purple-soft);
+  color: #5f4a74;
+}
+
 .plan-top {
   position: relative;
   display: grid;
@@ -2074,6 +2080,11 @@ legend,
   animation: view-in .25s ease both;
 }
 
+.swap-preview-card.is-degraded {
+  border-color: #d8cce5;
+  box-shadow: 0 8px 22px rgba(79, 57, 100, .1);
+}
+
 .swap-preview-top {
   display: flex;
   align-items: center;
@@ -2124,6 +2135,58 @@ legend,
   font-size: 9px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.swap-degraded-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 0 0 9px;
+  padding: 8px;
+  border: 1px solid #d8cce5;
+  border-radius: 8px;
+  background: var(--purple-soft);
+  color: #5f4a74;
+  font-size: 8px;
+  line-height: 1.5;
+}
+
+.swap-degraded-note [data-icon] {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  font-size: 11px;
+}
+
+.swap-plan-options {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 9px;
+}
+
+.swap-plan-options button {
+  display: inline-flex;
+  min-width: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 5px 6px;
+  border: 1px solid #ddd4e8;
+  border-radius: 7px;
+  background: white;
+  color: var(--ink-faint);
+  font-size: 8px;
+}
+
+.swap-plan-options button.is-selected {
+  border-color: var(--purple);
+  background: var(--purple-soft);
+  color: var(--purple);
+  font-weight: 700;
+}
+
+.swap-plan-options small {
+  font-family: var(--mono);
+  font-size: 7px;
 }
 
 .swap-flow > [data-icon] {
