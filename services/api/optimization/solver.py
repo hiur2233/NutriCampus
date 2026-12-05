@@ -7,6 +7,7 @@ import sys
 import time
 
 from services.api.core import CATEGORIES, GOAL_REASONS, _preference
+from ..spice import allows_mild
 from .nutrition import nutrition
 from .validation import conditions, validate_dishes, validate_plan
 
@@ -42,7 +43,7 @@ def _eligible(d, c):
             and d["price_fen"] <= c["budget"]
             and c["canteen"] in ("", "all", "所有食堂", d["canteen"])
             and all(d[t] is False for t in c["tags"])
-            and (c["taste"] != "mild" or d["spicy"] is False))
+            and (c["taste"] != "mild" or allows_mild(d)))
 
 
 def objective(items, c):
@@ -142,7 +143,7 @@ def _prepare(dishes, c, prune, *, required=(), history_count=0):
              "ingredient_scope_count": sum(
                  d["available"] is True and d["id"] not in c["excluded"]
                  and c["canteen"] in ("", "all", "所有食堂", d["canteen"])
-                 and (c["taste"] != "mild" or d["spicy"] is False)
+                 and (c["taste"] != "mild" or allows_mild(d))
                  for d in dishes)}
     return sorted(reduced, key=lambda d: d["id"]), facts
 

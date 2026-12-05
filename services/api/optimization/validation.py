@@ -9,6 +9,8 @@ from __future__ import annotations
 from copy import deepcopy
 import re
 
+from ..spice import allows_mild
+
 
 CATEGORIES = ("主食", "配菜", "蔬菜")
 PREF_TAGS = {"noEgg": "egg", "noMeat": "meat", "noMushroom": "mushroom"}
@@ -161,7 +163,7 @@ def validate_plan(ids, payload, dishes, *, required_ids=()):
         violations.append("包含已排除菜品")
     if any(dish[tag] is not False for dish in items for tag in current["tags"]):
         violations.append("配料存在或信息未知")
-    if current["taste"] == "mild" and any(dish["spicy"] is not False for dish in items):
+    if current["taste"] == "mild" and any(not allows_mild(dish) for dish in items):
         violations.append("不满足不辣要求")
     if current["taste"] == "spicy" and not any(dish["spicy"] is True for dish in items):
         violations.append("缺少已确认辣菜")

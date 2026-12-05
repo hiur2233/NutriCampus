@@ -11,6 +11,8 @@
 
 Conditions：budget_fen 为1到100000整数，默认2000；canteen 空字符串表示不限；taste 为 all/mild/spicy；goal 为 balanced/strength/activity；prefs 为 noEgg/noMeat/noMushroom 子集；excluded_ids、previous_ids 是菜品ID数组，默认空。text 最长500字。未知的明确排除配料不得入选。
 Dish：id 为供餐记录ID；name/canteen/window/category 为字符串；category 为 主食/配菜/蔬菜/套餐；price_fen 正整数固定份价，available 布尔，spicy/meat/egg/mushroom 均可为 null。origin 为 demo/collected，source 为证据引用。供餐列表可含售罄项。
+校园 Dish 可附 spice_evidence，level 为 confirmed、reference 或 unknown，value 为布尔值或 null，basis 为原始判断依据列表。spicy 仅承载已确认辣度。taste=mild 接受已确认或参考不辣，排除辣菜及未知辣度。实际辣度可能因档口做法变化，参考信息不能作为过敏或严格忌辣的保证。
+
 Result：status 为 ok/infeasible/needs_clarification/degraded，mode 为 rule/live_model；plans、events、warnings 始终为数组。无解 plans=[]；追问文案写 warnings。每个方案含 ids、title、items（Dish数组）、price_fen、reason、nutrition。营养项 protein/carbs/fiber/fat 为每份克数上下限或 null，method 为 template_demo/recipe_estimate/unknown。前端只渲染实际返回事件 {node,status,detail}，status 为 started/completed/failed/skipped；演示夹具显式标记。无供应商凭据时降级为 rule；图片无法识别返回 503。
 知识入口 `POST /api/knowledge` 接收 `{"question":"1 至 500 字"}`，返回 `answer`、`citations`、`sources`、`abstained`、`mode`。
 BM25 使用 E 组批准的 9 条教育用片段。`sources` 保留片段 ID、原站链接、适用范围、

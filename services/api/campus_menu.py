@@ -13,7 +13,7 @@ import re
 import sqlite3
 import unicodedata
 
-from . import campus_nutrition, config, core
+from . import campus_nutrition, config, core, spice
 from .optimization.validation import MAX_DISHES as C_OPTIMIZER_MAX_DISHES
 
 
@@ -216,7 +216,8 @@ def menu():
 
 def enriched_menu():
     """Build the API menu with reference data alongside the unchanged catalog."""
-    return [campus_nutrition.attach(item) for item in menu()]
+    labels = spice.load_labels()
+    return [campus_nutrition.attach(spice.attach(item, labels)) for item in menu()]
 
 
 def solver_candidates(payload, dishes):
@@ -227,7 +228,7 @@ def solver_candidates(payload, dishes):
             and conditions["canteen"] in ("", "all", "所有食堂", item["canteen"])
             and item["id"] not in conditions["excluded"]
             and all(item[tag] is False for tag in conditions["tags"])
-            and (conditions["taste"] != "mild" or item["spicy"] is False)]
+            and (conditions["taste"] != "mild" or spice.allows_mild(item))]
 
 
 def public_dish(item):
